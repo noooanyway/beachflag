@@ -39,7 +39,7 @@ export async function recalculateBeachState(
         gte: new Date(now.getTime() - REPORT_LOOKBACK_HOURS * 60 * 60_000)
       }
     },
-    include: { source: true },
+    include: { source: true, photoEvidence: true },
     orderBy: { reportedAt: "desc" }
   });
   const activeOverride = await prisma.adminOverride.findFirst({

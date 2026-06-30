@@ -31,4 +31,14 @@ export interface PublicReport {
   reportConfidence?: number;
   distanceMeters?: number | null;
   note?: string;
+  photoEvidence?: {
+    id: string;
+    fileUrl: string;
+    evidenceTrustScore: number;
+    validationStatus: string;
+    duplicateDetected: boolean;
+    distanceToBeachMeters: number | null;
+    fileLastModifiedAt: string | null;
+    submittedAtServer: string;
+  } | null;
 }

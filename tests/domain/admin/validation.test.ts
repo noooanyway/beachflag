@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createAdminOverrideSchema,
+  rejectPhotoEvidenceSchema,
   updateAdminBeachSchema
 } from "@/domain/admin/validation";
 
@@ -30,5 +31,14 @@ describe("admin validation", () => {
     });
 
     expect(result.success).toBe(true);
+  });
+
+  it("requires a reason when rejecting photo evidence", () => {
+    expect(rejectPhotoEvidenceSchema.safeParse({ reason: "" }).success).toBe(
+      false
+    );
+    expect(
+      rejectPhotoEvidenceSchema.safeParse({ reason: "Foto desfocada" }).success
+    ).toBe(true);
   });
 });

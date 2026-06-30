@@ -3,6 +3,7 @@ import type {
   EvidenceStatus as PrismaEvidenceStatus,
   FlagColor as PrismaFlagColor,
   FlagStateStatus as PrismaFlagStateStatus,
+  PhotoEvidenceValidationStatus as PrismaPhotoEvidenceValidationStatus,
   SourceType as PrismaSourceType
 } from "@prisma/client";
 import type {
@@ -39,6 +40,11 @@ export interface PrismaReportLike {
   source: {
     type: PrismaSourceType | string;
   };
+  photoEvidence?: {
+    evidenceTrustScore: number;
+    validationStatus: PrismaPhotoEvidenceValidationStatus | string;
+    duplicateDetected: boolean;
+  } | null;
   metadata: unknown;
 }
 
@@ -63,8 +69,8 @@ export function mapPrismaReportToFlagReportInput(
     sourceType: mapPrismaSourceType(report.source.type, report.metadata),
     reportedAt: report.reportedAt,
     distanceMeters: report.distanceMeters,
-    evidence: report.evidenceStatus as EvidenceType,
-    reportConfidence: report.reportConfidence,
+    evidence: mapPhotoEvidenceToEvidenceType(report),
+    reportConfidence: mapPhotoEvidenceToReportConfidence(report),
     sourceId: report.sourceId
   };
 }
@@ -256,4 +262,38 @@ function inferPersistedConfidenceScore(state: PrismaFlagStateLike): number {
   }
 
   return 0.5;
+}
+
+function mapPhotoEvidenceToEvidenceType(report: PrismaReportLike): EvidenceType {
+  if (!report.photoEvidence) {
+    return report.evidenceStatus as EvidenceType;
+  }
+
+  if (
+    report.photoEvidence.validationStatus === "rejected" ||
+    report.photoEvidence.duplicateDetected
+  ) {
+    return "none";
+  }
+
+  if (
+    report.photoEvidence.validationStatus === "admin_validated" ||
+    report.photoEvidence.validationStatus === "auto_validated"
+  ) {
+    return "photo_validated";
+  }
+
+  return "photo";
+}
+
+function mapPhotoEvidenceToReportConfidence(report: PrismaReportLike): number {
+  if (!report.photoEvidence || report.photoEvidence.validationStatus === "rejected") {
+    return report.reportConfidence;
+  }
+
+  const multiplier = report.photoEvidence.duplicateDetected
+    ? 1 + Math.min(report.photoEvidence.evidenceTrustScore, 0.25) * 0.2
+    : 1 + report.photoEvidence.evidenceTrustScore * 0.25;
+
+  return Math.min(1, report.reportConfidence * multiplier);
 }

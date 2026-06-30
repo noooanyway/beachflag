@@ -28,6 +28,10 @@ export const createAdminOverrideSchema = z.object({
   reason: z.string().trim().min(3).max(300)
 });
 
+export const rejectPhotoEvidenceSchema = z.object({
+  reason: z.string().trim().min(3).max(300)
+});
+
 export const adminReportsFilterSchema = z.object({
   beachId: z.string().trim().min(1).optional(),
   color: flagColorSchema.optional(),

@@ -93,7 +93,8 @@ export async function getAdminReports(input: unknown) {
     where,
     include: {
       beach: true,
-      source: true
+      source: true,
+      photoEvidence: true
     },
     orderBy: { reportedAt: "desc" },
     take: filters.limit
@@ -111,7 +112,19 @@ export async function getAdminReports(input: unknown) {
     reportedAt: report.reportedAt,
     note: readStringMetadata(report.metadata, "note"),
     score: null,
-    metadata: report.metadata
+    metadata: report.metadata,
+    photoEvidence: report.photoEvidence
+      ? {
+          id: report.photoEvidence.id,
+          fileUrl: report.photoEvidence.fileUrl,
+          evidenceTrustScore: report.photoEvidence.evidenceTrustScore,
+          validationStatus: report.photoEvidence.validationStatus,
+          duplicateDetected: report.photoEvidence.duplicateDetected,
+          distanceToBeachMeters: report.photoEvidence.distanceToBeachMeters,
+          fileLastModifiedAt: report.photoEvidence.fileLastModifiedAt,
+          submittedAtServer: report.photoEvidence.submittedAtServer
+        }
+      : null
   }));
 }
 

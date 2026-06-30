@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { EmptyState } from "./empty-state";
 import {
   formatFlagColor,
@@ -43,7 +44,29 @@ export function ReportHistory({ reports }: ReportHistoryProps) {
                     {report.note}
                   </p>
                 ) : null}
+                {report.photoEvidence ? (
+                  <p className="mt-2 text-xs text-slate-500">
+                    Foto associada · score de evidência{" "}
+                    {Math.round(report.photoEvidence.evidenceTrustScore * 100)}%
+                  </p>
+                ) : null}
               </div>
+              {report.photoEvidence ? (
+                <a
+                  className="block overflow-hidden rounded-md border border-slate-200"
+                  href={report.photoEvidence.fileUrl}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  <Image
+                    alt="Evidência fotográfica do report"
+                    className="h-20 w-24 object-cover"
+                    height={80}
+                    src={report.photoEvidence.fileUrl}
+                    width={96}
+                  />
+                </a>
+              ) : null}
               <p className="text-sm text-slate-500">
                 {formatRelativeTime(report.reportedAt)}
               </p>

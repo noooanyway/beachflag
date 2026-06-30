@@ -62,6 +62,13 @@ enum MLConfidenceLevel {
   unknown
 }
 
+enum PhotoEvidenceValidationStatus {
+  pending
+  auto_validated
+  admin_validated
+  rejected
+}
+
 enum ModerationAction {
   report_created
   report_reviewed
@@ -73,6 +80,8 @@ enum ModerationAction {
   beach_updated
   override_created
   override_removed
+  photo_evidence_validated
+  photo_evidence_rejected
 }
 
 model Beach {
@@ -90,6 +99,7 @@ model Beach {
   reports        FlagReport[]
   flagState      FlagState?
   cameras        Camera[]
+  photoEvidence  PhotoEvidence[]
   adminOverrides AdminOverride[]
   moderation     ModerationEvent[]
 }
@@ -140,11 +150,44 @@ model FlagReport {
   beach             Beach            @relation(fields: [beachId], references: [id], onDelete: Cascade)
   source            Source           @relation(fields: [sourceId], references: [id], onDelete: Cascade)
   mlObservation     MLObservation?
+  photoEvidence     PhotoEvidence?
   moderationEvents  ModerationEvent[]
 
   @@index([beachId, reportedAt])
   @@index([sourceId, reportedAt])
   @@index([flagColor])
+}
+
+model PhotoEvidence {
+  id                      String                        @id @default(cuid())
+  flagReportId            String                        @unique
+  beachId                 String
+  fileUrl                 String
+  originalFileName        String
+  mimeType                String
+  fileSizeBytes           Int
+  submittedAtServer       DateTime                      @default(now())
+  capturedAtClient        DateTime?
+  fileLastModifiedAt      DateTime?
+  exifDateTimeOriginal    DateTime?
+  userLatitude            Float?
+  userLongitude           Float?
+  locationAccuracyMeters  Float?
+  distanceToBeachMeters   Float?
+  imageHash               String
+  duplicateDetected       Boolean                       @default(false)
+  evidenceTrustScore      Float                         @default(0)
+  validationStatus        PhotoEvidenceValidationStatus @default(pending)
+  rejectionReason         String?
+  metadata                Json?
+  createdAt               DateTime                      @default(now())
+  updatedAt               DateTime                      @updatedAt
+  flagReport              FlagReport                    @relation(fields: [flagReportId], references: [id], onDelete: Cascade)
+  beach                   Beach                         @relation(fields: [beachId], references: [id], onDelete: Cascade)
+
+  @@index([beachId, createdAt])
+  @@index([imageHash])
+  @@index([validationStatus])
 }
 
 model FlagState {

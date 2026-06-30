@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calculateFlagState } from "@/domain/flags";
+import { calculateReportScore } from "@/domain/flags";
 import {
   mapCalculatedStateToPrisma,
   mapDomainSourceTypeToPrismaSourceType,
@@ -81,5 +82,62 @@ describe("flag Prisma/domain mappers", () => {
       lastChangedAt: now,
       lastConfirmedAt: now
     });
+  });
+
+  it("lets valid photo evidence increase score versus no photo", () => {
+    const now = new Date("2026-06-30T12:00:00.000Z");
+    const baseReport = mapPrismaReportToFlagReportInput({
+      id: "report-no-photo",
+      flagColor: "green",
+      reportedAt: now,
+      distanceMeters: 100,
+      evidenceStatus: "none",
+      reportConfidence: 1,
+      sourceId: "source-1",
+      source: { type: "normal_user" },
+      metadata: {}
+    });
+    const photoReport = mapPrismaReportToFlagReportInput({
+      id: "report-photo",
+      flagColor: "green",
+      reportedAt: now,
+      distanceMeters: 100,
+      evidenceStatus: "photo",
+      reportConfidence: 1,
+      sourceId: "source-1",
+      source: { type: "normal_user" },
+      metadata: {},
+      photoEvidence: {
+        evidenceTrustScore: 0.7,
+        validationStatus: "pending",
+        duplicateDetected: false
+      }
+    });
+
+    expect(calculateReportScore(photoReport, now).score).toBeGreaterThan(
+      calculateReportScore(baseReport, now).score
+    );
+  });
+
+  it("does not increase evidence weight when photo evidence is rejected", () => {
+    const reportedAt = new Date("2026-06-30T12:00:00.000Z");
+    const mapped = mapPrismaReportToFlagReportInput({
+      id: "report-rejected-photo",
+      flagColor: "green",
+      reportedAt,
+      distanceMeters: 100,
+      evidenceStatus: "photo",
+      reportConfidence: 1,
+      sourceId: "source-1",
+      source: { type: "normal_user" },
+      metadata: {},
+      photoEvidence: {
+        evidenceTrustScore: 0.9,
+        validationStatus: "rejected",
+        duplicateDetected: false
+      }
+    });
+
+    expect(mapped.evidence).toBe("none");
   });
 });

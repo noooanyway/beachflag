@@ -5,6 +5,7 @@ export function AdminNav() {
     <nav className="flex flex-wrap gap-2 border-b border-ocean-100 pb-4">
       <AdminLink href="/admin">Dashboard</AdminLink>
       <AdminLink href="/admin/reports">Reports</AdminLink>
+      <AdminLink href="/admin/photo-evidence">Fotos</AdminLink>
       <AdminLink href="/admin/beaches">Praias</AdminLink>
       <AdminLink href="/">UI pública</AdminLink>
     </nav>

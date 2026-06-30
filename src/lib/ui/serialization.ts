@@ -59,9 +59,33 @@ export function serializePublicReports(reports: unknown[]): PublicReport[] {
           : undefined,
       distanceMeters:
         typeof value.distanceMeters === "number" ? value.distanceMeters : null,
-      note: readOptionalString(value.note)
+      note: readOptionalString(value.note),
+      photoEvidence: serializePublicPhotoEvidence(value.photoEvidence)
     };
   });
+}
+
+function serializePublicPhotoEvidence(value: unknown): PublicReport["photoEvidence"] {
+  if (!value || typeof value !== "object") {
+    return null;
+  }
+
+  const evidence = value as Record<string, unknown>;
+
+  return {
+    id: readString(evidence.id, ""),
+    fileUrl: readString(evidence.fileUrl, ""),
+    evidenceTrustScore: readNumber(evidence.evidenceTrustScore, 0),
+    validationStatus: readString(evidence.validationStatus, "pending"),
+    duplicateDetected: Boolean(evidence.duplicateDetected),
+    distanceToBeachMeters:
+      typeof evidence.distanceToBeachMeters === "number"
+        ? evidence.distanceToBeachMeters
+        : null,
+    fileLastModifiedAt: serializeDateLike(evidence.fileLastModifiedAt),
+    submittedAtServer:
+      serializeDateLike(evidence.submittedAtServer) ?? new Date(0).toISOString()
+  };
 }
 
 function readString(value: unknown, fallback: string): string {

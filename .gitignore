@@ -20,6 +20,10 @@ coverage
 # prisma
 prisma/dev.db
 
+# local evidence uploads
+public/uploads/evidence/*
+!public/uploads/evidence/.gitkeep
+
 # misc
 .DS_Store
 *.pem

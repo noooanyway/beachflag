@@ -15,6 +15,12 @@ interface AdminReport {
   note?: string;
   score?: number | null;
   metadata?: unknown;
+  photoEvidence?: {
+    fileUrl: string;
+    evidenceTrustScore: number;
+    validationStatus: string;
+    duplicateDetected: boolean;
+  } | null;
 }
 
 export function AdminRecentReportsTable({ reports }: { reports: AdminReport[] }) {
@@ -28,6 +34,7 @@ export function AdminRecentReportsTable({ reports }: { reports: AdminReport[] })
             <th className="px-4 py-3">Fonte</th>
             <th className="px-4 py-3">Timestamp</th>
             <th className="px-4 py-3">Nota</th>
+            <th className="px-4 py-3">Foto</th>
             <th className="px-4 py-3">Score</th>
           </tr>
         </thead>
@@ -47,6 +54,21 @@ export function AdminRecentReportsTable({ reports }: { reports: AdminReport[] })
               <td className="px-4 py-3">{formatRelativeTime(report.reportedAt)}</td>
               <td className="max-w-xs px-4 py-3 text-slate-600">
                 {report.note ?? "Sem nota"}
+              </td>
+              <td className="px-4 py-3">
+                {report.photoEvidence ? (
+                  <a
+                    className="text-ocean-800 hover:text-ocean-900"
+                    href={report.photoEvidence.fileUrl}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    {Math.round(report.photoEvidence.evidenceTrustScore * 100)}%
+                    · {report.photoEvidence.validationStatus}
+                  </a>
+                ) : (
+                  "Sem foto"
+                )}
               </td>
               <td className="px-4 py-3">
                 {typeof report.score === "number"

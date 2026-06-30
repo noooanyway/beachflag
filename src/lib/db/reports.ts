@@ -4,13 +4,17 @@ import { evaluateReportAntiSpam } from "@/domain/reports/antiSpam";
 import { conflict } from "@/lib/api/errors";
 import { mapDomainSourceTypeToPrismaSourceType, mapPrismaSourceType } from "./flag-mappers";
 import { recalculateBeachState } from "./flag-state";
+import {
+  createPhotoEvidenceForReport,
+  type PhotoEvidenceUploadInput
+} from "./photo-evidence";
 import { prisma } from "./prisma";
 
 export async function listRecentReports(beachId: string, limit = 50) {
   const safeLimit = Math.min(Math.max(limit, 1), 100);
   const reports = await prisma.flagReport.findMany({
     where: { beachId },
-    include: { source: true },
+    include: { source: true, photoEvidence: true },
     orderBy: { reportedAt: "desc" },
     take: safeLimit
   });
@@ -26,13 +30,17 @@ export async function listRecentReports(beachId: string, limit = 50) {
     evidenceStatus: report.evidenceStatus,
     evidencePhotoUrl: report.evidencePhotoUrl,
     reportConfidence: report.reportConfidence,
-    note: readStringMetadata(report.metadata, "note")
+    note: readStringMetadata(report.metadata, "note"),
+    photoEvidence: report.photoEvidence
+      ? serializeReportPhotoEvidence(report.photoEvidence)
+      : null
   }));
 }
 
 export async function createFlagReportForBeach(
   beachId: string,
-  input: unknown
+  input: unknown,
+  options: { photoEvidence?: PhotoEvidenceUploadInput } = {}
 ) {
   const reportInput = createFlagReportSchema.parse(input);
   const now = new Date();
@@ -84,7 +92,7 @@ export async function createFlagReportForBeach(
       longitude: reportInput.location?.longitude,
       distanceMeters: reportInput.location?.distanceMeters,
       evidencePhotoUrl: reportInput.photoUrl,
-      evidenceStatus: reportInput.evidence,
+      evidenceStatus: options.photoEvidence ? "photo" : reportInput.evidence,
       reportConfidence: reportInput.confidence,
       metadata: {
         ...reportInput.metadata,
@@ -93,8 +101,16 @@ export async function createFlagReportForBeach(
         externalSourceId: reportInput.sourceId
       }
     },
-    include: { source: true }
+    include: { source: true, photoEvidence: true }
   });
+
+  const photoEvidence = options.photoEvidence
+    ? await createPhotoEvidenceForReport({
+        beachId,
+        flagReportId: createdReport.id,
+        upload: options.photoEvidence
+      })
+    : null;
 
   await prisma.moderationEvent.create({
     data: {
@@ -119,11 +135,36 @@ export async function createFlagReportForBeach(
         createdReport.metadata
       ),
       reportedAt: createdReport.reportedAt,
-      evidenceStatus: createdReport.evidenceStatus,
+      evidenceStatus: photoEvidence ? "photo" : createdReport.evidenceStatus,
       reportConfidence: createdReport.reportConfidence,
-      note: readStringMetadata(createdReport.metadata, "note")
+      note: readStringMetadata(createdReport.metadata, "note"),
+      photoEvidence: photoEvidence
+        ? serializeReportPhotoEvidence(photoEvidence)
+        : null
     },
     state: recalculated.state
+  };
+}
+
+function serializeReportPhotoEvidence(photoEvidence: {
+  id: string;
+  fileUrl: string;
+  evidenceTrustScore: number;
+  validationStatus: string;
+  duplicateDetected: boolean;
+  distanceToBeachMeters: number | null;
+  fileLastModifiedAt: Date | null;
+  submittedAtServer: Date;
+}) {
+  return {
+    id: photoEvidence.id,
+    fileUrl: photoEvidence.fileUrl,
+    evidenceTrustScore: photoEvidence.evidenceTrustScore,
+    validationStatus: photoEvidence.validationStatus,
+    duplicateDetected: photoEvidence.duplicateDetected,
+    distanceToBeachMeters: photoEvidence.distanceToBeachMeters,
+    fileLastModifiedAt: photoEvidence.fileLastModifiedAt,
+    submittedAtServer: photoEvidence.submittedAtServer
   };
 }
 

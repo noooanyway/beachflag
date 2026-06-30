@@ -39,6 +39,7 @@ export function ReportFlagForm({
       ? ""
       : getOrCreateAnonymousUserKey(window.localStorage)
   );
+  const [photo, setPhoto] = useState<File | null>(null);
   const [isNearBeach, setIsNearBeach] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,21 +56,23 @@ export function ReportFlagForm({
         anonymousUserKey.trim() ||
         getOrCreateAnonymousUserKey(window.localStorage);
       setAnonymousUserKey(userKey);
-      const response = await fetch(`/api/beaches/${beachId}/reports`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          color,
-          sourceType: "normal_user",
-          anonymousUserKey: userKey,
-          confidence: 1,
-          evidence: "none",
-          location: isNearBeach ? { distanceMeters: 250 } : undefined,
-          metadata: note.trim() ? { note: note.trim() } : undefined
-        })
-      });
+      const location = await resolveOptionalLocation(Boolean(photo) || isNearBeach);
+      const response = photo
+        ? await submitMultipartReport({
+            beachId,
+            color,
+            anonymousUserKey: userKey,
+            note,
+            photo,
+            location
+          })
+        : await submitJsonReport({
+            beachId,
+            color,
+            anonymousUserKey: userKey,
+            note,
+            location: isNearBeach ? location ?? { distanceMeters: 250 } : undefined
+          });
       const payload = await response.json();
 
       if (!response.ok) {
@@ -77,8 +80,13 @@ export function ReportFlagForm({
       }
 
       onReportCreated(payload);
-      setMessage("Observação submetida com sucesso. O estado foi atualizado.");
+      setMessage(
+        payload.report?.photoEvidence
+          ? "Observação e foto submetidas com sucesso. A evidência ficou associada ao report."
+          : "Observação submetida com sucesso. O estado foi atualizado."
+      );
       setNote("");
+      setPhoto(null);
     } catch (submitError) {
       setError(
         submitError instanceof Error
@@ -124,6 +132,20 @@ export function ReportFlagForm({
             placeholder="Opcional"
             value={note}
           />
+        </label>
+
+        <label className="grid gap-2 text-sm font-medium text-slate-800">
+          Foto da bandeira
+          <input
+            accept="image/jpeg,image/png,image/webp,image/*"
+            capture="environment"
+            className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 file:mr-3 file:rounded-md file:border-0 file:bg-ocean-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-ocean-800"
+            onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
+            type="file"
+          />
+          <span className="text-xs font-normal text-slate-500">
+            Uma foto recente pode aumentar a confiança da observação.
+          </span>
         </label>
 
         <label className="grid gap-2 text-sm font-medium text-slate-800">
@@ -176,4 +198,109 @@ function getFriendlyError(payload: { error?: string; details?: { code?: string }
   }
 
   return payload.error ?? "Não foi possível submeter a observação.";
+}
+
+async function submitJsonReport(input: {
+  beachId: string;
+  color: string;
+  anonymousUserKey: string;
+  note: string;
+  location?: unknown;
+}) {
+  return fetch(`/api/beaches/${input.beachId}/reports`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      color: input.color,
+      sourceType: "normal_user",
+      anonymousUserKey: input.anonymousUserKey,
+      confidence: 1,
+      evidence: "none",
+      location: input.location,
+      metadata: input.note.trim() ? { note: input.note.trim() } : undefined
+    })
+  });
+}
+
+async function submitMultipartReport(input: {
+  beachId: string;
+  color: string;
+  anonymousUserKey: string;
+  note: string;
+  photo: File;
+  location?: {
+    latitude?: number;
+    longitude?: number;
+    distanceMeters?: number;
+    accuracy?: number;
+  } | null;
+}) {
+  const formData = new FormData();
+
+  formData.set("color", input.color);
+  formData.set("sourceType", "normal_user");
+  formData.set("anonymousUserKey", input.anonymousUserKey);
+  formData.set("confidence", "1");
+  formData.set("evidence", "photo");
+  formData.set("photo", input.photo);
+  formData.set("fileLastModifiedAt", new Date(input.photo.lastModified).toISOString());
+  formData.set("capturedAtClient", new Date().toISOString());
+
+  if (input.note.trim()) {
+    formData.set("metadata", JSON.stringify({ note: input.note.trim() }));
+  }
+
+  if (input.location) {
+    formData.set(
+      "location",
+      JSON.stringify({
+        latitude: input.location.latitude,
+        longitude: input.location.longitude,
+        distanceMeters: input.location.distanceMeters
+      })
+    );
+
+    if (typeof input.location.latitude === "number") {
+      formData.set("userLatitude", String(input.location.latitude));
+    }
+
+    if (typeof input.location.longitude === "number") {
+      formData.set("userLongitude", String(input.location.longitude));
+    }
+
+    if (typeof input.location.accuracy === "number") {
+      formData.set("locationAccuracyMeters", String(input.location.accuracy));
+    }
+  }
+
+  return fetch(`/api/beaches/${input.beachId}/reports`, {
+    method: "POST",
+    body: formData
+  });
+}
+
+async function resolveOptionalLocation(shouldAsk: boolean) {
+  if (!shouldAsk || !navigator.geolocation) {
+    return undefined;
+  }
+
+  try {
+    const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: false,
+        maximumAge: 60_000,
+        timeout: 5_000
+      });
+    });
+
+    return {
+      latitude: position.coords.latitude,
+      longitude: position.coords.longitude,
+      accuracy: position.coords.accuracy
+    };
+  } catch {
+    return undefined;
+  }
 }

@@ -173,6 +173,24 @@ curl -X POST http://localhost:3000/api/beaches/carcavelos/reports \
   -d "{\"color\":\"green\",\"sourceType\":\"normal_user\",\"anonymousUserKey\":\"dev-user-1\",\"location\":{\"latitude\":38.6796,\"longitude\":-9.3376,\"distanceMeters\":100},\"confidence\":1,\"evidence\":\"none\"}"
 ```
 
+Criar report com foto:
+
+```bash
+curl -X POST http://localhost:3000/api/beaches/carcavelos/reports \
+  -F "color=green" \
+  -F "sourceType=normal_user" \
+  -F "anonymousUserKey=dev-user-1" \
+  -F "confidence=1" \
+  -F "evidence=photo" \
+  -F "metadata={\"note\":\"Foto tirada agora\"}" \
+  -F "fileLastModifiedAt=2026-06-30T12:00:00.000Z" \
+  -F "photo=@./example.jpg;type=image/jpeg"
+```
+
+As fotos são opcionais. Uma foto recente, válida e próxima da praia pode
+aumentar a confiança da observação; fotos antigas, duplicadas ou rejeitadas não
+devem aumentar o peso do report.
+
 Listar reports recentes:
 
 ```bash
@@ -192,6 +210,52 @@ curl -X POST http://localhost:3000/api/ml/observations \
   -H "Content-Type: application/json" \
   -d "{\"cameraId\":\"CAMERA_ID\",\"beachId\":\"BEACH_ID\",\"predictedColor\":\"yellow\",\"confidence\":0.72,\"frameUrl\":\"https://example.com/frame.jpg\",\"modelVersion\":\"mock-v1\"}"
 ```
+
+## Photo Evidence
+
+No MVP, uploads de evidência fotográfica são guardados localmente em:
+
+```text
+public/uploads/evidence
+```
+
+Esta pasta é servida pela aplicação, mas os ficheiros enviados são ignorados
+pelo Git. O código gera nomes únicos e não confia no nome original do ficheiro.
+
+Limites atuais:
+
+- tipos aceites: `image/jpeg`, `image/png`, `image/webp`;
+- tamanho máximo: 8 MB;
+- ficheiros vazios são rejeitados;
+- é calculado um hash SHA-256 para deteção simples de duplicados;
+- duplicados não são bloqueados no MVP, mas recebem menor confiança;
+- EXIF real ainda não é extraído.
+
+Metadados guardados quando disponíveis:
+
+- hora de submissão no servidor;
+- `File.lastModified` enviado pelo browser;
+- `capturedAtClient`, quando enviado;
+- latitude/longitude e precisão, se o utilizador permitir geolocalização;
+- distância aproximada à praia;
+- `evidenceTrustScore`;
+- estado de validação: `pending`, `auto_validated`, `admin_validated` ou
+  `rejected`.
+
+Admin:
+
+- `GET /api/admin/photo-evidence`
+- `PATCH /api/admin/photo-evidence/:id/validate`
+- `PATCH /api/admin/photo-evidence/:id/reject`
+
+O painel `/admin/photo-evidence` permite ver fotos recentes, score de evidência,
+duplicados e validar/rejeitar evidências. Validação/rejeição gera
+`ModerationEvent` e recalcula o estado da praia.
+
+Para produção, substituir storage local por S3/R2/Supabase Storage ou
+equivalente, adicionar antivírus/content scanning, retenção/remoção de ficheiros,
+políticas de privacidade, consentimento explícito e extração EXIF controlada.
+Computer vision/OpenCV deve entrar depois como provider isolado.
 
 ## Verificações
 
@@ -233,6 +297,9 @@ Esta fase contém apenas o bootstrap técnico:
 - integração do Prisma com o motor de scoring puro em `src/domain/flags`;
 - regras anti-spam iniciais para reports;
 - painel admin/moderação MVP com token simples de desenvolvimento.
+- evidência fotográfica opcional em reports, com storage local, trust score e
+  validação/rejeição no admin.
 
 Ainda não inclui autenticação real, UI completa de praias, painel admin
-completo com permissões avançadas, ML real ou processamento real de beach cams.
+completo com permissões avançadas, ML real, EXIF real, storage cloud ou
+processamento real de beach cams.
