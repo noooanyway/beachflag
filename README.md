@@ -1,188 +1,121 @@
-# AGENTS.md
+# BeachFlag
 
-## Project name
+Aplicação web portuguesa para reportar, validar e apresentar a bandeira atual
+das praias. A plataforma é colaborativa e não substitui a sinalização oficial,
+nadadores-salvadores, autoridades locais ou instruções de segurança no local.
 
-BeachFlag
+## Stack
 
-## Product goal
-
-Build a Portuguese web application for reporting, validating, and displaying the current beach flag color for beaches.
-
-This is not a normal social network. Treat reports as time-sensitive observations, not opinions or likes.
-
-The core product is a trust and scoring engine that aggregates observations from:
-- normal users;
-- trusted users;
-- verified entities;
-- admins;
-- beach cameras;
-- future ML/computer vision services.
-
-## Language and UX
-
-The user-facing app must be in Portuguese from Portugal.
-
-Use clear labels:
-- Bandeira atual
-- Confiança
-- Atualizada há X minutos
-- Confirmar bandeira
-- Reportar mudança
-- Histórico
-- A confirmar
-- Conflito
-- Sem dados recentes
-
-Include a visible disclaimer that the platform is collaborative and does not replace official beach signage, lifeguards, authorities, or local safety instructions.
-
-## Preferred stack
-
-If the repository is empty, use:
-
-- Next.js
+- Next.js com App Router
 - TypeScript
 - Tailwind CSS
 - PostgreSQL
 - Prisma
 - pnpm
-- Vitest or Jest for unit tests
+- Vitest
 
-If the repository already has a stack, inspect it first and follow existing conventions.
+## Requisitos
 
-## Engineering rules
+- Node.js
+- pnpm
+- PostgreSQL local ou remoto
 
-Before implementing a large change:
-1. Inspect the repository.
-2. Summarize the current state.
-3. Propose a short implementation plan.
-4. Then implement only the requested scope.
+## Instalar dependências
 
-Keep changes small and reviewable.
+```bash
+pnpm install
+```
 
-Do not implement real machine learning training unless explicitly asked. For now, ML must be represented as a separate mockable provider.
+## Configurar ambiente
 
-Prefer domain logic in pure TypeScript functions with unit tests.
+Cria um ficheiro `.env` a partir do exemplo:
 
-The scoring engine must be isolated from UI code.
+```bash
+cp .env.example .env
+```
 
-Do not hardcode business logic inside React components.
+Atualiza `DATABASE_URL` com a ligação PostgreSQL pretendida.
 
-Use clear types for:
-- FlagColor
-- SourceType
-- ReportSource
-- FlagReport
-- FlagState
-- ConfidenceStatus
+Exemplo de desenvolvimento:
 
-## Validation expectations
+```env
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/beachflag?schema=public"
+```
 
-After code changes, run relevant checks where possible:
-- typecheck
-- lint
-- tests
+## Prisma
 
-If a command cannot run, explain why and what is needed.
+Gerar o Prisma Client:
 
-## Domain model
+```bash
+pnpm prisma:generate
+```
 
-Flag colors:
-- green
-- yellow
-- red
-- checkered
-- blue
-- no_flag_visible
-- unknown
+Correr migrations em desenvolvimento:
 
-Flag state statuses:
-- confirmed
-- candidate
-- conflict
-- low_confidence
-- stale
-- no_data
-- manually_overridden
+```bash
+pnpm prisma:migrate
+```
 
-Source types:
-- normal_user
-- trusted_user
-- lifeguard
-- concessionaire
-- municipality
-- admin
-- camera_ml
-- camera_manual
-- system
+Correr seed com praias portuguesas de exemplo:
 
-## Scoring engine
+```bash
+pnpm prisma:seed
+```
 
-The app must not use simple majority voting.
+O seed cria:
 
-Each observation should produce a weighted score:
+- Carcavelos
+- Costa da Caparica
+- Guincho
+- Nazaré
+- Matosinhos
 
-score = sourceWeight * timeWeight * distanceWeight * evidenceWeight * reportConfidence
+## Desenvolvimento
 
-Initial source weights:
-- normal_user_new: 0.4
-- normal_user: 0.7
-- trusted_user: 1.5
-- lifeguard: 3.0
-- concessionaire: 3.0
-- municipality: 3.0
-- admin: 10.0
-- camera_ml_low: 0.4
-- camera_ml_medium: 0.8
-- camera_ml_high: 1.2
+Arrancar a aplicação:
 
-Initial time weights:
-- 0 to 10 minutes: 1.0
-- 10 to 30 minutes: 0.7
-- 30 to 60 minutes: 0.3
-- 60 to 120 minutes: 0.1
-- over 120 minutes: 0.02
+```bash
+pnpm dev
+```
 
-Initial distance weights:
-- within 500m: 1.0
-- 500m to 2km: 0.6
-- over 2km: 0.2
-- unknown location: 0.4
+A app fica disponível em `http://localhost:3000`.
 
-Initial evidence weights:
-- no photo: 1.0
-- photo attached: 1.4
-- photo validated by moderator/admin: 2.0
+## Verificações
 
-## Hysteresis
+Typecheck:
 
-Avoid changing the public flag state because of one weak report.
+```bash
+pnpm typecheck
+```
 
-If a beach already has a confirmed color, a new candidate color should only replace it if:
-- the new color score is at least 1.3x the current color score;
-- or it is confirmed by a verified source;
-- or it has multiple independent recent reports;
-- or an admin manually overrides it.
+Lint:
 
-## ML integration
+```bash
+pnpm lint
+```
 
-ML is not part of the MVP decision core.
+Testes:
 
-Implement ML as an optional provider:
+```bash
+pnpm test
+```
 
-- create a FlagVisionProvider interface;
-- create a mock implementation;
-- allow ML observations to be submitted as reports;
-- store camera/ML observations;
-- do not train a real model yet;
-- do not make app functionality depend on real ML.
+Build:
 
-ML should behave as another source, not as the absolute truth.
+```bash
+pnpm build
+```
 
-## Done means
+## Estado atual
 
-For each task:
-- implementation is complete for the requested scope;
-- relevant tests are added or updated;
-- type errors are addressed;
-- user-facing text is in Portuguese;
-- the final response explains what changed, how to run it, and what remains.
+Esta fase contém apenas o bootstrap técnico:
+
+- página inicial simples em português de Portugal;
+- configuração base de Next.js, TypeScript, Tailwind CSS, ESLint e Vitest;
+- configuração inicial de Prisma para PostgreSQL;
+- modelos iniciais para praias, reports, fontes, estado de bandeira, câmaras,
+  observações ML, overrides administrativos e eventos de moderação;
+- seed inicial com praias portuguesas.
+
+Ainda não inclui motor de scoring completo, autenticação real, UI completa de
+praias, painel admin completo, ML real ou processamento real de beach cams.

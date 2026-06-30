@@ -1,0 +1,232 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum FlagColor {
+  green
+  yellow
+  red
+  checkered
+  blue
+  no_flag_visible
+  unknown
+}
+
+enum SourceType {
+  normal_user
+  trusted_user
+  lifeguard
+  concessionaire
+  municipality
+  admin
+  camera_ml
+  camera_manual
+  system
+}
+
+enum FlagStateStatus {
+  confirmed
+  candidate
+  conflict
+  low_confidence
+  stale
+  no_data
+  manually_overridden
+}
+
+enum ConfidenceStatus {
+  high
+  medium
+  low
+  confirming
+  conflict
+  stale
+  no_data
+}
+
+enum EvidenceStatus {
+  none
+  photo
+  photo_validated
+}
+
+enum MLConfidenceLevel {
+  low
+  medium
+  high
+  unknown
+}
+
+enum ModerationAction {
+  report_created
+  report_reviewed
+  report_approved
+  report_rejected
+  user_marked_trusted
+  override_created
+  override_removed
+}
+
+model Beach {
+  id             String            @id @default(cuid())
+  name           String
+  slug           String            @unique
+  municipality   String?
+  latitude       Float
+  longitude      Float
+  isActive       Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  reports        FlagReport[]
+  flagState      FlagState?
+  cameras        Camera[]
+  adminOverrides AdminOverride[]
+  moderation     ModerationEvent[]
+}
+
+model User {
+  id               String            @id @default(cuid())
+  email            String?           @unique
+  displayName      String?
+  isTrusted        Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  sources          Source[]
+  adminOverrides   AdminOverride[]   @relation("AdminOverrideUser")
+  moderationEvents ModerationEvent[] @relation("ModerationActor")
+}
+
+model Source {
+  id             String          @id @default(cuid())
+  type           SourceType
+  userId         String?
+  name           String?
+  externalId     String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  reports        FlagReport[]
+  mlObservations MLObservation[]
+
+  @@index([type])
+  @@index([userId])
+}
+
+model FlagReport {
+  id                String           @id @default(cuid())
+  beachId           String
+  sourceId          String
+  flagColor         FlagColor
+  reportedAt        DateTime
+  createdAt         DateTime         @default(now())
+  latitude          Float?
+  longitude         Float?
+  distanceMeters    Float?
+  evidencePhotoUrl  String?
+  evidenceStatus    EvidenceStatus   @default(none)
+  reportConfidence  Float            @default(1.0)
+  metadata          Json?
+  moderatedAt       DateTime?
+  beach             Beach            @relation(fields: [beachId], references: [id], onDelete: Cascade)
+  source            Source           @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  mlObservation     MLObservation?
+  moderationEvents  ModerationEvent[]
+
+  @@index([beachId, reportedAt])
+  @@index([sourceId, reportedAt])
+  @@index([flagColor])
+}
+
+model FlagState {
+  id                   String           @id @default(cuid())
+  beachId              String           @unique
+  flagColor            FlagColor        @default(unknown)
+  status               FlagStateStatus  @default(no_data)
+  confidenceStatus     ConfidenceStatus @default(no_data)
+  score                Float            @default(0)
+  currentReportCount   Int              @default(0)
+  calculatedAt         DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  explanation          Json?
+  adminOverrideId      String?          @unique
+  beach                Beach            @relation(fields: [beachId], references: [id], onDelete: Cascade)
+  activeAdminOverride  AdminOverride?   @relation(fields: [adminOverrideId], references: [id], onDelete: SetNull)
+}
+
+model Camera {
+  id             String          @id @default(cuid())
+  beachId        String
+  name           String
+  provider       String?
+  streamUrl      String?
+  stillImageUrl  String?
+  isActive       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  beach          Beach           @relation(fields: [beachId], references: [id], onDelete: Cascade)
+  mlObservations MLObservation[]
+
+  @@index([beachId])
+}
+
+model MLObservation {
+  id              String            @id @default(cuid())
+  cameraId        String
+  sourceId        String?
+  flagReportId    String?           @unique
+  flagColor       FlagColor
+  confidence      Float
+  confidenceLevel MLConfidenceLevel  @default(unknown)
+  observedAt      DateTime
+  imageUrl        String?
+  rawPayload      Json?
+  createdAt       DateTime          @default(now())
+  camera          Camera            @relation(fields: [cameraId], references: [id], onDelete: Cascade)
+  source          Source?           @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  flagReport      FlagReport?       @relation(fields: [flagReportId], references: [id], onDelete: SetNull)
+
+  @@index([cameraId, observedAt])
+  @@index([flagColor])
+}
+
+model AdminOverride {
+  id          String       @id @default(cuid())
+  beachId     String
+  adminUserId String
+  flagColor   FlagColor
+  reason      String
+  startsAt    DateTime     @default(now())
+  endsAt      DateTime?
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  beach       Beach        @relation(fields: [beachId], references: [id], onDelete: Cascade)
+  adminUser   User         @relation("AdminOverrideUser", fields: [adminUserId], references: [id], onDelete: Restrict)
+  flagState   FlagState?
+
+  @@index([beachId, isActive])
+  @@index([adminUserId])
+}
+
+model ModerationEvent {
+  id          String           @id @default(cuid())
+  beachId     String?
+  reportId    String?
+  actorUserId String?
+  action      ModerationAction
+  notes       String?
+  metadata    Json?
+  createdAt   DateTime         @default(now())
+  beach       Beach?           @relation(fields: [beachId], references: [id], onDelete: SetNull)
+  report      FlagReport?      @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  actorUser   User?            @relation("ModerationActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([beachId, createdAt])
+  @@index([reportId])
+  @@index([actorUserId])
+}
