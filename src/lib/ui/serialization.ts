@@ -1,0 +1,93 @@
+import type { PublicFlagState, PublicReport } from "./types";
+
+export function serializePublicState(value: unknown): PublicFlagState | null {
+  if (!value || typeof value !== "object") {
+    return null;
+  }
+
+  const state = value as Record<string, unknown>;
+
+  return {
+    currentColor: readString(state.currentColor, "unknown"),
+    confidenceScore: readNumber(state.confidenceScore, 0),
+    confidenceStatus: readString(state.confidenceStatus, "no_data"),
+    status: readString(state.status, "no_data"),
+    lastChangedAt: serializeDateLike(state.lastChangedAt),
+    lastConfirmedAt: serializeDateLike(state.lastConfirmedAt),
+    calculatedAt: serializeDateLike(state.calculatedAt),
+    calculatedFromReportCount: readNumber(state.calculatedFromReportCount, 0),
+    leadingSourceSummary: readArray(state.leadingSourceSummary).map((item) => {
+      const source = item as Record<string, unknown>;
+
+      return {
+        sourceType: readString(source.sourceType, "system"),
+        count: readNumber(source.count, 0)
+      };
+    }),
+    scoresByColor: readArray(state.scoresByColor).map((item) => {
+      const score = item as Record<string, unknown>;
+
+      return {
+        color: readString(score.color, "unknown"),
+        score: readNumber(score.score, 0),
+        reportCount: readNumber(score.reportCount, 0),
+        independentRecentSourceCount: readNumber(
+          score.independentRecentSourceCount,
+          0
+        )
+      };
+    })
+  };
+}
+
+export function serializePublicReports(reports: unknown[]): PublicReport[] {
+  return reports.map((report) => {
+    const value = report as Record<string, unknown>;
+
+    return {
+      id: readString(value.id, ""),
+      beachId: readString(value.beachId, ""),
+      color: readString(value.color, "unknown"),
+      sourceType: readString(value.sourceType, "system"),
+      reportedAt: serializeDateLike(value.reportedAt) ?? new Date(0).toISOString(),
+      createdAt: serializeDateLike(value.createdAt) ?? undefined,
+      evidenceStatus: readOptionalString(value.evidenceStatus),
+      evidencePhotoUrl: readOptionalString(value.evidencePhotoUrl),
+      reportConfidence:
+        typeof value.reportConfidence === "number"
+          ? value.reportConfidence
+          : undefined,
+      distanceMeters:
+        typeof value.distanceMeters === "number" ? value.distanceMeters : null,
+      note: readOptionalString(value.note)
+    };
+  });
+}
+
+function readString(value: unknown, fallback: string): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+function readOptionalString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+function readNumber(value: unknown, fallback: number): number {
+  return typeof value === "number" ? value : fallback;
+}
+
+function readArray(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+function serializeDateLike(value: unknown): string | null {
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+
+  if (typeof value === "string") {
+    return value;
+  }
+
+  return null;
+}

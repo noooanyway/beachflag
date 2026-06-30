@@ -11,7 +11,7 @@ export const FLAG_COLOR_LABELS: Record<FlagColor, string> = {
 };
 
 export const FLAG_STATE_STATUS_LABELS: Record<FlagStateStatus, string> = {
-  confirmed: "Confirmada",
+  confirmed: "Confirmado",
   candidate: "A confirmar",
   conflict: "Conflito",
   low_confidence: "Confiança baixa",

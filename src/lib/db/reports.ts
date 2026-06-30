@@ -25,7 +25,8 @@ export async function listRecentReports(beachId: string, limit = 50) {
     distanceMeters: report.distanceMeters,
     evidenceStatus: report.evidenceStatus,
     evidencePhotoUrl: report.evidencePhotoUrl,
-    reportConfidence: report.reportConfidence
+    reportConfidence: report.reportConfidence,
+    note: readStringMetadata(report.metadata, "note")
   }));
 }
 
@@ -119,7 +120,8 @@ export async function createFlagReportForBeach(
       ),
       reportedAt: createdReport.reportedAt,
       evidenceStatus: createdReport.evidenceStatus,
-      reportConfidence: createdReport.reportConfidence
+      reportConfidence: createdReport.reportConfidence,
+      note: readStringMetadata(createdReport.metadata, "note")
     },
     state: recalculated.state
   };
@@ -148,4 +150,14 @@ export async function findOrCreateSource(
       name: externalId
     }
   });
+}
+
+function readStringMetadata(metadata: unknown, key: string): string | undefined {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+    return undefined;
+  }
+
+  const value = (metadata as Record<string, unknown>)[key];
+
+  return typeof value === "string" ? value : undefined;
 }
