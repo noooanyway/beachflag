@@ -1,0 +1,426 @@
+import type { Prisma } from "@prisma/client";
+import {
+  adminReportsFilterSchema,
+  createAdminBeachSchema,
+  createAdminOverrideSchema,
+  updateAdminBeachSchema
+} from "@/domain/admin/validation";
+import { notFound } from "@/lib/api/errors";
+import { slugify } from "@/lib/slug";
+import { formatStateBreakdownReason } from "@/lib/admin/breakdown";
+import { serializePublicState } from "@/lib/ui/serialization";
+import {
+  mapPrismaSourceType,
+  serializePersistedState
+} from "./flag-mappers";
+import { recalculateBeachState } from "./flag-state";
+import { prisma } from "./prisma";
+
+export async function getAdminSummary() {
+  const [totalBeaches, confirmed, conflict, noDataOrStale, recentReports] =
+    await Promise.all([
+      prisma.beach.count(),
+      prisma.flagState.count({ where: { status: "confirmed" } }),
+      prisma.flagState.count({ where: { status: "conflict" } }),
+      prisma.beach.count({
+        where: {
+          OR: [
+            { flagState: null },
+            { flagState: { status: { in: ["no_data", "stale"] } } }
+          ]
+        }
+      }),
+      prisma.flagReport.count({
+        where: {
+          createdAt: {
+            gte: new Date(Date.now() - 24 * 60 * 60_000)
+          }
+        }
+      })
+    ]);
+  const attentionBeaches = await prisma.beach.findMany({
+    where: {
+      flagState: {
+        status: { in: ["conflict", "stale", "low_confidence", "candidate"] }
+      }
+    },
+    include: { flagState: true },
+    orderBy: { name: "asc" },
+    take: 10
+  });
+
+  return {
+    totalBeaches,
+    confirmed,
+    conflict,
+    noDataOrStale,
+    recentReports,
+    attentionBeaches: attentionBeaches.map((beach) => ({
+      id: beach.id,
+      slug: beach.slug,
+      name: beach.name,
+      municipality: beach.municipality,
+      currentState: serializePersistedState(beach.flagState)
+    }))
+  };
+}
+
+export async function getAdminReports(input: unknown) {
+  const filters = adminReportsFilterSchema.parse(input);
+  const where: Prisma.FlagReportWhereInput = {};
+
+  if (filters.beachId) {
+    where.beachId = filters.beachId;
+  }
+
+  if (filters.color) {
+    where.flagColor = filters.color;
+  }
+
+  if (filters.last24h) {
+    where.createdAt = {
+      gte: new Date(Date.now() - 24 * 60 * 60_000)
+    };
+  }
+
+  if (filters.sourceType) {
+    where.source = {
+      type: mapDomainSourceTypeFilter(filters.sourceType)
+    };
+  }
+
+  const reports = await prisma.flagReport.findMany({
+    where,
+    include: {
+      beach: true,
+      source: true
+    },
+    orderBy: { reportedAt: "desc" },
+    take: filters.limit
+  });
+
+  return reports.map((report) => ({
+    id: report.id,
+    beachId: report.beachId,
+    beachName: report.beach.name,
+    beachSlug: report.beach.slug,
+    color: report.flagColor,
+    sourceId: report.sourceId,
+    sourceType: mapPrismaSourceType(report.source.type, report.metadata),
+    sourceName: report.source.name,
+    reportedAt: report.reportedAt,
+    note: readStringMetadata(report.metadata, "note"),
+    score: null,
+    metadata: report.metadata
+  }));
+}
+
+export async function getAdminBeaches() {
+  const beaches = await prisma.beach.findMany({
+    include: { flagState: true },
+    orderBy: { name: "asc" }
+  });
+
+  return beaches.map((beach) => ({
+    id: beach.id,
+    name: beach.name,
+    slug: beach.slug,
+    municipality: beach.municipality,
+    country: beach.country,
+    latitude: beach.latitude,
+    longitude: beach.longitude,
+    hasLifeguard: beach.hasLifeguard,
+    status: beach.isActive ? "active" : "inactive",
+    currentState: serializePersistedState(beach.flagState)
+  }));
+}
+
+export async function createAdminBeach(input: unknown) {
+  const data = createAdminBeachSchema.parse(input);
+  const beach = await prisma.beach.create({
+    data: {
+      name: data.name,
+      slug: slugify(data.name),
+      municipality: data.municipality,
+      country: data.country,
+      latitude: data.latitude,
+      longitude: data.longitude,
+      hasLifeguard: data.hasLifeguard,
+      isActive: data.status === "active"
+    }
+  });
+
+  await prisma.moderationEvent.create({
+    data: {
+      beachId: beach.id,
+      action: "beach_updated",
+      notes: "Praia criada no painel admin.",
+      metadata: data
+    }
+  });
+
+  return beach;
+}
+
+export async function updateAdminBeach(id: string, input: unknown) {
+  const data = updateAdminBeachSchema.parse(input);
+  const beach = await prisma.beach.findFirst({
+    where: { OR: [{ id }, { slug: id }] },
+    select: { id: true }
+  });
+
+  if (!beach) {
+    notFound("Praia não encontrada");
+  }
+
+  const updatedBeach = await prisma.beach.update({
+    where: { id: beach.id },
+    data: {
+      name: data.name,
+      slug: data.name ? slugify(data.name) : undefined,
+      municipality: data.municipality,
+      country: data.country,
+      latitude: data.latitude,
+      longitude: data.longitude,
+      hasLifeguard: data.hasLifeguard,
+      isActive: data.status ? data.status === "active" : undefined
+    }
+  });
+
+  await prisma.moderationEvent.create({
+    data: {
+      beachId: beach.id,
+      action: "beach_updated",
+      notes: "Dados básicos da praia editados no painel admin.",
+      metadata: data
+    }
+  });
+
+  return updatedBeach;
+}
+
+export async function getAdminBeachDetail(id: string) {
+  const beach = await prisma.beach.findFirst({
+    where: { OR: [{ id }, { slug: id }] },
+    include: {
+      flagState: true,
+      cameras: { orderBy: { name: "asc" } },
+      adminOverrides: {
+        where: { isActive: true },
+        orderBy: { createdAt: "desc" },
+        take: 1
+      },
+      moderation: {
+        orderBy: { createdAt: "desc" },
+        take: 20
+      }
+    }
+  });
+
+  if (!beach) {
+    notFound("Praia não encontrada");
+  }
+
+  const reports = await getAdminReports({
+    beachId: beach.id,
+    last24h: false,
+    limit: 50
+  });
+  const state = serializePublicState(serializePersistedState(beach.flagState));
+
+  return {
+    id: beach.id,
+    name: beach.name,
+    slug: beach.slug,
+    municipality: beach.municipality,
+    country: beach.country,
+    latitude: beach.latitude,
+    longitude: beach.longitude,
+    hasLifeguard: beach.hasLifeguard,
+    status: beach.isActive ? "active" : "inactive",
+    currentState: state,
+    breakdownReason: formatStateBreakdownReason(state),
+    reports,
+    cameras: beach.cameras.map((camera) => ({
+      id: camera.id,
+      name: camera.name,
+      provider: camera.provider,
+      streamUrl: camera.streamUrl,
+      stillImageUrl: camera.stillImageUrl,
+      isActive: camera.isActive
+    })),
+    activeOverride: beach.adminOverrides[0]
+      ? {
+          id: beach.adminOverrides[0].id,
+          color: beach.adminOverrides[0].flagColor,
+          reason: beach.adminOverrides[0].reason,
+          createdAt: beach.adminOverrides[0].createdAt
+        }
+      : null,
+    moderationEvents: beach.moderation.map((event) => ({
+      id: event.id,
+      action: event.action,
+      notes: event.notes,
+      createdAt: event.createdAt,
+      metadata: event.metadata
+    }))
+  };
+}
+
+export async function applyAdminOverride(id: string, input: unknown) {
+  const data = createAdminOverrideSchema.parse(input);
+  const beach = await prisma.beach.findFirst({
+    where: { OR: [{ id }, { slug: id }] },
+    select: { id: true }
+  });
+
+  if (!beach) {
+    notFound("Praia não encontrada");
+  }
+
+  const adminUser = await getOrCreateSystemAdminUser();
+
+  await prisma.adminOverride.updateMany({
+    where: { beachId: beach.id, isActive: true },
+    data: { isActive: false, endsAt: new Date() }
+  });
+
+  const override = await prisma.adminOverride.create({
+    data: {
+      beachId: beach.id,
+      adminUserId: adminUser.id,
+      flagColor: data.color,
+      reason: data.reason
+    }
+  });
+
+  const recalculated = await recalculateBeachState(beach.id);
+
+  await prisma.moderationEvent.create({
+    data: {
+      beachId: beach.id,
+      action: "override_created",
+      notes: data.reason,
+      metadata: {
+        overrideId: override.id,
+        color: data.color
+      }
+    }
+  });
+
+  return { override, state: recalculated.state };
+}
+
+export async function removeAdminOverride(id: string) {
+  const beach = await prisma.beach.findFirst({
+    where: { OR: [{ id }, { slug: id }] },
+    select: { id: true }
+  });
+
+  if (!beach) {
+    notFound("Praia não encontrada");
+  }
+
+  const now = new Date();
+
+  await prisma.adminOverride.updateMany({
+    where: { beachId: beach.id, isActive: true },
+    data: { isActive: false, endsAt: now }
+  });
+
+  await prisma.moderationEvent.create({
+    data: {
+      beachId: beach.id,
+      action: "override_removed",
+      notes: "Override manual removido no painel admin."
+    }
+  });
+
+  const recalculated = await recalculateBeachState(beach.id, { now });
+
+  return { state: recalculated.state };
+}
+
+export async function recalculateAdminBeachState(id: string) {
+  const beach = await prisma.beach.findFirst({
+    where: { OR: [{ id }, { slug: id }] },
+    select: { id: true }
+  });
+
+  if (!beach) {
+    notFound("Praia não encontrada");
+  }
+
+  return recalculateBeachState(beach.id);
+}
+
+export async function updateSourceTrust(sourceId: string, trusted: boolean) {
+  const source = await prisma.source.findUnique({
+    where: { id: sourceId },
+    include: { user: true }
+  });
+
+  if (!source) {
+    notFound("Fonte não encontrada");
+  }
+
+  if (source.userId) {
+    await prisma.user.update({
+      where: { id: source.userId },
+      data: { isTrusted: trusted }
+    });
+  }
+
+  const updatedSource = await prisma.source.update({
+    where: { id: sourceId },
+    data: {
+      type: trusted && source.type === "normal_user" ? "trusted_user" : source.type
+    }
+  });
+
+  await prisma.moderationEvent.create({
+    data: {
+      action: trusted ? "source_marked_trusted" : "source_marked_untrusted",
+      notes: trusted
+        ? "Fonte marcada como trusted."
+        : "Fonte desmarcada como trusted.",
+      metadata: { sourceId }
+    }
+  });
+
+  return updatedSource;
+}
+
+async function getOrCreateSystemAdminUser() {
+  return prisma.user.upsert({
+    where: { email: "admin-mvp@beachflag.local" },
+    update: {},
+    create: {
+      email: "admin-mvp@beachflag.local",
+      displayName: "Admin MVP",
+      isTrusted: true
+    }
+  });
+}
+
+function mapDomainSourceTypeFilter(sourceType: string) {
+  if (sourceType === "normal_user_new") {
+    return "normal_user";
+  }
+
+  if (sourceType.startsWith("camera_ml")) {
+    return "camera_ml";
+  }
+
+  return sourceType as Prisma.EnumSourceTypeFilter["equals"];
+}
+
+function readStringMetadata(metadata: unknown, key: string): string | undefined {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+    return undefined;
+  }
+
+  const value = (metadata as Record<string, unknown>)[key];
+
+  return typeof value === "string" ? value : undefined;
+}

@@ -9,7 +9,8 @@ const beaches = [
     municipality: "Cascais",
     country: "Portugal",
     latitude: 38.6796,
-    longitude: -9.3376
+    longitude: -9.3376,
+    hasLifeguard: true
   },
   {
     name: "Costa da Caparica",
@@ -17,7 +18,8 @@ const beaches = [
     municipality: "Almada",
     country: "Portugal",
     latitude: 38.6447,
-    longitude: -9.2356
+    longitude: -9.2356,
+    hasLifeguard: true
   },
   {
     name: "Guincho",
@@ -25,7 +27,8 @@ const beaches = [
     municipality: "Cascais",
     country: "Portugal",
     latitude: 38.7313,
-    longitude: -9.4722
+    longitude: -9.4722,
+    hasLifeguard: true
   },
   {
     name: "Nazaré",
@@ -33,7 +36,8 @@ const beaches = [
     municipality: "Nazaré",
     country: "Portugal",
     latitude: 39.6029,
-    longitude: -9.0718
+    longitude: -9.0718,
+    hasLifeguard: true
   },
   {
     name: "Matosinhos",
@@ -41,7 +45,8 @@ const beaches = [
     municipality: "Matosinhos",
     country: "Portugal",
     latitude: 41.1756,
-    longitude: -8.6922
+    longitude: -8.6922,
+    hasLifeguard: true
   }
 ];
 

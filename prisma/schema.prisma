@@ -68,6 +68,9 @@ enum ModerationAction {
   report_approved
   report_rejected
   user_marked_trusted
+  source_marked_trusted
+  source_marked_untrusted
+  beach_updated
   override_created
   override_removed
 }
@@ -80,6 +83,7 @@ model Beach {
   country        String            @default("Portugal")
   latitude       Float
   longitude      Float
+  hasLifeguard   Boolean           @default(false)
   isActive       Boolean           @default(true)
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt

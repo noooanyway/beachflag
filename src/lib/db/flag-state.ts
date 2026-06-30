@@ -72,12 +72,16 @@ export async function recalculateBeachState(
     domainReports.length,
     existingState
   );
+  const stateDataWithOverride = {
+    ...stateData,
+    adminOverrideId: activeOverride?.id ?? null
+  };
   const persistedState = await prisma.flagState.upsert({
     where: { beachId },
-    update: stateData,
+    update: stateDataWithOverride,
     create: {
       beachId,
-      ...stateData
+      ...stateDataWithOverride
     }
   });
 

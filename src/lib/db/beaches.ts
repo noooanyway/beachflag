@@ -18,6 +18,7 @@ export async function listBeaches() {
     country: beach.country,
     latitude: beach.latitude,
     longitude: beach.longitude,
+    hasLifeguard: beach.hasLifeguard,
     isActive: beach.isActive,
     currentState: serializePersistedState(beach.flagState)
   }));
@@ -60,6 +61,7 @@ export async function getBeachDetail(idOrSlug: string) {
     country: beach.country,
     latitude: beach.latitude,
     longitude: beach.longitude,
+    hasLifeguard: beach.hasLifeguard,
     isActive: beach.isActive,
     currentState: serializePersistedState(beach.flagState),
     cameras: beach.cameras.map((camera) => ({

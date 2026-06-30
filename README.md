@@ -96,6 +96,47 @@ pnpm dev
 
 A app fica disponível em `http://localhost:3000`.
 
+## Admin MVP
+
+Define um token de desenvolvimento no `.env`:
+
+```env
+ADMIN_ACCESS_TOKEN="dev-admin-token"
+```
+
+Depois abre:
+
+```text
+http://localhost:3000/admin
+```
+
+O painel pede o token e guarda-o num cookie HTTP-only simples. Esta proteção é
+apenas para MVP/desenvolvimento e não substitui autenticação real, gestão de
+sessões, RBAC ou auditoria completa.
+
+Também podes chamar as APIs admin com header:
+
+```bash
+curl http://localhost:3000/api/admin/summary \
+  -H "x-admin-token: dev-admin-token"
+```
+
+Aplicar override manual:
+
+```bash
+curl -X POST http://localhost:3000/api/admin/beaches/carcavelos/override \
+  -H "Content-Type: application/json" \
+  -H "x-admin-token: dev-admin-token" \
+  -d "{\"color\":\"red\",\"reason\":\"Indicação oficial no local\"}"
+```
+
+Remover override manual:
+
+```bash
+curl -X DELETE http://localhost:3000/api/admin/beaches/carcavelos/override \
+  -H "x-admin-token: dev-admin-token"
+```
+
 ## APIs base
 
 Listar praias:
@@ -190,7 +231,8 @@ Esta fase contém apenas o bootstrap técnico:
 - seed inicial com praias portuguesas;
 - APIs base para praias, reports, recálculo de estado e observações ML;
 - integração do Prisma com o motor de scoring puro em `src/domain/flags`;
-- regras anti-spam iniciais para reports.
+- regras anti-spam iniciais para reports;
+- painel admin/moderação MVP com token simples de desenvolvimento.
 
 Ainda não inclui autenticação real, UI completa de praias, painel admin
-completo, ML real ou processamento real de beach cams.
+completo com permissões avançadas, ML real ou processamento real de beach cams.
