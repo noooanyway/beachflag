@@ -1,0 +1,259 @@
+import type {
+  ConfidenceStatus as PrismaConfidenceStatus,
+  EvidenceStatus as PrismaEvidenceStatus,
+  FlagColor as PrismaFlagColor,
+  FlagStateStatus as PrismaFlagStateStatus,
+  SourceType as PrismaSourceType
+} from "@prisma/client";
+import type {
+  CalculatedFlagState,
+  EvidenceType,
+  FlagColor,
+  FlagReportInput,
+  SourceType
+} from "@/domain/flags";
+
+const DOMAIN_SOURCE_TYPES = new Set<SourceType>([
+  "normal_user_new",
+  "normal_user",
+  "trusted_user",
+  "lifeguard",
+  "concessionaire",
+  "municipality",
+  "admin",
+  "camera_ml_low",
+  "camera_ml_medium",
+  "camera_ml_high",
+  "camera_manual",
+  "system"
+]);
+
+export interface PrismaReportLike {
+  id: string;
+  flagColor: PrismaFlagColor | string;
+  reportedAt: Date;
+  distanceMeters: number | null;
+  evidenceStatus: PrismaEvidenceStatus | string;
+  reportConfidence: number;
+  sourceId: string;
+  source: {
+    type: PrismaSourceType | string;
+  };
+  metadata: unknown;
+}
+
+export interface PrismaFlagStateLike {
+  flagColor: PrismaFlagColor | string;
+  status: PrismaFlagStateStatus | string;
+  confidenceStatus: PrismaConfidenceStatus | string;
+  score: number;
+  currentReportCount: number;
+  calculatedAt: Date;
+  lastChangedAt: Date | null;
+  lastConfirmedAt: Date | null;
+  explanation: unknown;
+}
+
+export function mapPrismaReportToFlagReportInput(
+  report: PrismaReportLike
+): FlagReportInput {
+  return {
+    id: report.id,
+    color: report.flagColor as FlagColor,
+    sourceType: mapPrismaSourceType(report.source.type, report.metadata),
+    reportedAt: report.reportedAt,
+    distanceMeters: report.distanceMeters,
+    evidence: report.evidenceStatus as EvidenceType,
+    reportConfidence: report.reportConfidence,
+    sourceId: report.sourceId
+  };
+}
+
+export function mapDomainSourceTypeToPrismaSourceType(
+  sourceType: SourceType
+): PrismaSourceType {
+  if (sourceType === "normal_user_new") {
+    return "normal_user";
+  }
+
+  if (
+    sourceType === "camera_ml_low" ||
+    sourceType === "camera_ml_medium" ||
+    sourceType === "camera_ml_high"
+  ) {
+    return "camera_ml";
+  }
+
+  return sourceType as PrismaSourceType;
+}
+
+export function mapPrismaSourceType(
+  sourceType: PrismaSourceType | string,
+  metadata?: unknown
+): SourceType {
+  const domainSourceType = readStringMetadata(metadata, "domainSourceType");
+
+  if (isDomainSourceType(domainSourceType)) {
+    return domainSourceType;
+  }
+
+  if (sourceType === "camera_ml") {
+    return "camera_ml_medium";
+  }
+
+  return sourceType as SourceType;
+}
+
+export function mapCalculatedStateToPrisma(
+  calculatedState: CalculatedFlagState,
+  reportCount: number,
+  existingState?: PrismaFlagStateLike | null
+) {
+  const colorChanged =
+    !existingState || existingState.flagColor !== calculatedState.color;
+  const isConfirmed =
+    calculatedState.status === "confirmed" ||
+    calculatedState.status === "manually_overridden";
+
+  return {
+    flagColor: calculatedState.color as PrismaFlagColor,
+    status: calculatedState.status as PrismaFlagStateStatus,
+    confidenceStatus:
+      calculatedState.confidenceStatus as PrismaConfidenceStatus,
+    score: Number.isFinite(calculatedState.score) ? calculatedState.score : 0,
+    currentReportCount: reportCount,
+    calculatedAt: calculatedState.calculatedAt,
+    lastChangedAt: colorChanged
+      ? calculatedState.calculatedAt
+      : existingState?.lastChangedAt ?? calculatedState.calculatedAt,
+    lastConfirmedAt: isConfirmed
+      ? calculatedState.calculatedAt
+      : existingState?.lastConfirmedAt ?? null,
+    explanation: {
+      explanation: calculatedState.explanation,
+      leadingSourceSummary: summarizeLeadingSources(calculatedState),
+      scoresByColor: calculatedState.aggregatedScores.map((score) => ({
+        color: score.color,
+        score: score.score,
+        reportCount: score.reports.length,
+        independentRecentSourceCount: score.independentRecentSourceCount
+      }))
+    }
+  };
+}
+
+export function serializeCalculatedState(
+  calculatedState: CalculatedFlagState,
+  reportCount: number,
+  persistedState?: PrismaFlagStateLike | null
+) {
+  return {
+    currentColor: calculatedState.color,
+    confidenceScore: calculatedState.confidenceScore,
+    confidenceStatus: calculatedState.confidenceStatus,
+    status: calculatedState.status,
+    lastChangedAt: persistedState?.lastChangedAt ?? calculatedState.calculatedAt,
+    lastConfirmedAt: persistedState?.lastConfirmedAt ?? null,
+    calculatedAt: calculatedState.calculatedAt,
+    calculatedFromReportCount: reportCount,
+    leadingSourceSummary: summarizeLeadingSources(calculatedState),
+    scoresByColor: calculatedState.aggregatedScores.map((score) => ({
+      color: score.color,
+      score: score.score,
+      reportCount: score.reports.length,
+      independentRecentSourceCount: score.independentRecentSourceCount
+    }))
+  };
+}
+
+export function serializePersistedState(state: PrismaFlagStateLike | null) {
+  if (!state) {
+    return null;
+  }
+
+  const explanation = parseExplanation(state.explanation);
+
+  return {
+    currentColor: state.flagColor,
+    confidenceScore: inferPersistedConfidenceScore(state),
+    confidenceStatus: state.confidenceStatus,
+    status: state.status,
+    lastChangedAt: state.lastChangedAt,
+    lastConfirmedAt: state.lastConfirmedAt,
+    calculatedAt: state.calculatedAt,
+    calculatedFromReportCount: state.currentReportCount,
+    leadingSourceSummary: explanation.leadingSourceSummary ?? [],
+    scoresByColor: explanation.scoresByColor ?? []
+  };
+}
+
+export function isDomainSourceType(value: unknown): value is SourceType {
+  return typeof value === "string" && DOMAIN_SOURCE_TYPES.has(value as SourceType);
+}
+
+function summarizeLeadingSources(calculatedState: CalculatedFlagState) {
+  const sourceCounts = new Map<SourceType, number>();
+
+  for (const report of calculatedState.winningScore?.reports ?? []) {
+    sourceCounts.set(report.sourceType, (sourceCounts.get(report.sourceType) ?? 0) + 1);
+  }
+
+  return Array.from(sourceCounts.entries()).map(([sourceType, count]) => ({
+    sourceType,
+    count
+  }));
+}
+
+function readStringMetadata(metadata: unknown, key: string): string | undefined {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+    return undefined;
+  }
+
+  const value = (metadata as Record<string, unknown>)[key];
+
+  return typeof value === "string" ? value : undefined;
+}
+
+function parseExplanation(explanation: unknown): {
+  leadingSourceSummary?: unknown[];
+  scoresByColor?: unknown[];
+} {
+  if (!explanation || typeof explanation !== "object" || Array.isArray(explanation)) {
+    return {};
+  }
+
+  const value = explanation as Record<string, unknown>;
+
+  return {
+    leadingSourceSummary: Array.isArray(value.leadingSourceSummary)
+      ? value.leadingSourceSummary
+      : undefined,
+    scoresByColor: Array.isArray(value.scoresByColor)
+      ? value.scoresByColor
+      : undefined
+  };
+}
+
+function inferPersistedConfidenceScore(state: PrismaFlagStateLike): number {
+  if (state.status === "no_data" || state.status === "stale") {
+    return 0;
+  }
+
+  if (state.status === "manually_overridden") {
+    return 1;
+  }
+
+  if (state.confidenceStatus === "high") {
+    return 0.85;
+  }
+
+  if (state.confidenceStatus === "medium") {
+    return 0.6;
+  }
+
+  if (state.confidenceStatus === "low") {
+    return 0.3;
+  }
+
+  return 0.5;
+}

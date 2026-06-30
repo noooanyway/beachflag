@@ -7,6 +7,7 @@ const beaches = [
     name: "Carcavelos",
     slug: "carcavelos",
     municipality: "Cascais",
+    country: "Portugal",
     latitude: 38.6796,
     longitude: -9.3376
   },
@@ -14,6 +15,7 @@ const beaches = [
     name: "Costa da Caparica",
     slug: "costa-da-caparica",
     municipality: "Almada",
+    country: "Portugal",
     latitude: 38.6447,
     longitude: -9.2356
   },
@@ -21,6 +23,7 @@ const beaches = [
     name: "Guincho",
     slug: "guincho",
     municipality: "Cascais",
+    country: "Portugal",
     latitude: 38.7313,
     longitude: -9.4722
   },
@@ -28,6 +31,7 @@ const beaches = [
     name: "Nazaré",
     slug: "nazare",
     municipality: "Nazaré",
+    country: "Portugal",
     latitude: 39.6029,
     longitude: -9.0718
   },
@@ -35,6 +39,7 @@ const beaches = [
     name: "Matosinhos",
     slug: "matosinhos",
     municipality: "Matosinhos",
+    country: "Portugal",
     latitude: 41.1756,
     longitude: -8.6922
   }

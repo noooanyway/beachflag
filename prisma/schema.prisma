@@ -77,6 +77,7 @@ model Beach {
   name           String
   slug           String            @unique
   municipality   String?
+  country        String            @default("Portugal")
   latitude       Float
   longitude      Float
   isActive       Boolean           @default(true)
@@ -151,6 +152,8 @@ model FlagState {
   score                Float            @default(0)
   currentReportCount   Int              @default(0)
   calculatedAt         DateTime         @default(now())
+  lastChangedAt        DateTime?
+  lastConfirmedAt      DateTime?
   updatedAt            DateTime         @updatedAt
   explanation          Json?
   adminOverrideId      String?          @unique

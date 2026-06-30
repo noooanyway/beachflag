@@ -18,13 +18,29 @@ nadadores-salvadores, autoridades locais ou instruções de segurança no local.
 
 - Node.js
 - pnpm
-- PostgreSQL local ou remoto
+- Docker, para PostgreSQL local, ou PostgreSQL remoto
 
 ## Instalar dependências
 
 ```bash
 pnpm install
 ```
+
+## PostgreSQL local
+
+Arrancar a base de dados de desenvolvimento:
+
+```bash
+docker compose up -d postgres
+```
+
+O serviço local usa:
+
+- host: `localhost`
+- porta: `5432`
+- user: `postgres`
+- password: `postgres`
+- database: `beachflag`
 
 ## Configurar ambiente
 
@@ -80,6 +96,62 @@ pnpm dev
 
 A app fica disponível em `http://localhost:3000`.
 
+## APIs base
+
+Listar praias:
+
+```bash
+curl http://localhost:3000/api/beaches
+```
+
+Criar praia:
+
+```bash
+curl -X POST http://localhost:3000/api/beaches \
+  -H "Content-Type: application/json" \
+  -d "{\"name\":\"Praia Teste\",\"municipality\":\"Cascais\",\"country\":\"Portugal\",\"latitude\":38.7,\"longitude\":-9.4}"
+```
+
+Obter detalhe de praia por `id` ou `slug`:
+
+```bash
+curl http://localhost:3000/api/beaches/carcavelos
+```
+
+Obter estado atual:
+
+```bash
+curl http://localhost:3000/api/beaches/carcavelos/state
+```
+
+Criar report de bandeira:
+
+```bash
+curl -X POST http://localhost:3000/api/beaches/carcavelos/reports \
+  -H "Content-Type: application/json" \
+  -d "{\"color\":\"green\",\"sourceType\":\"normal_user\",\"anonymousUserKey\":\"dev-user-1\",\"location\":{\"latitude\":38.6796,\"longitude\":-9.3376,\"distanceMeters\":100},\"confidence\":1,\"evidence\":\"none\"}"
+```
+
+Listar reports recentes:
+
+```bash
+curl "http://localhost:3000/api/beaches/carcavelos/reports?limit=50"
+```
+
+Recalcular estado:
+
+```bash
+curl -X POST http://localhost:3000/api/beaches/carcavelos/recalculate
+```
+
+Receber observação ML:
+
+```bash
+curl -X POST http://localhost:3000/api/ml/observations \
+  -H "Content-Type: application/json" \
+  -d "{\"cameraId\":\"CAMERA_ID\",\"beachId\":\"BEACH_ID\",\"predictedColor\":\"yellow\",\"confidence\":0.72,\"frameUrl\":\"https://example.com/frame.jpg\",\"modelVersion\":\"mock-v1\"}"
+```
+
 ## Verificações
 
 Typecheck:
@@ -115,7 +187,10 @@ Esta fase contém apenas o bootstrap técnico:
 - configuração inicial de Prisma para PostgreSQL;
 - modelos iniciais para praias, reports, fontes, estado de bandeira, câmaras,
   observações ML, overrides administrativos e eventos de moderação;
-- seed inicial com praias portuguesas.
+- seed inicial com praias portuguesas;
+- APIs base para praias, reports, recálculo de estado e observações ML;
+- integração do Prisma com o motor de scoring puro em `src/domain/flags`;
+- regras anti-spam iniciais para reports.
 
-Ainda não inclui motor de scoring completo, autenticação real, UI completa de
-praias, painel admin completo, ML real ou processamento real de beach cams.
+Ainda não inclui autenticação real, UI completa de praias, painel admin
+completo, ML real ou processamento real de beach cams.
