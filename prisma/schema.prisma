@@ -92,6 +92,41 @@ enum VerifiedType {
   other
 }
 
+enum ReputationEventType {
+  report_confirmed
+  report_helped_change
+  report_disagreed_with_consensus
+  report_rejected
+  photo_validated
+  photo_rejected
+  moderator_adjustment
+  abuse_penalty
+  trusted_promotion
+}
+
+enum ModerationQueueItemType {
+  suspicious_report
+  conflicting_reports
+  photo_review
+  abuse_pattern
+  stale_beach
+  low_confidence_state
+}
+
+enum ModerationQueueStatus {
+  open
+  in_review
+  resolved
+  dismissed
+}
+
+enum ModerationPriority {
+  low
+  medium
+  high
+  urgent
+}
+
 enum CameraMode {
   fixed
   cyclic
@@ -134,48 +169,56 @@ enum ModerationAction {
   user_status_changed
   user_promoted_trusted
   user_verified_type_changed
+  reputation_adjusted
 }
 
 model Beach {
-  id              String            @id @default(cuid())
-  name            String
-  slug            String            @unique
-  municipality    String?
-  country         String            @default("Portugal")
-  latitude        Float
-  longitude       Float
-  hasLifeguard    Boolean           @default(false)
-  isActive        Boolean           @default(true)
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
-  reports         FlagReport[]
-  flagState       FlagState?
-  cameras         Camera[]
-  cameraSnapshots CameraSnapshot[]
-  photoEvidence   PhotoEvidence[]
-  adminOverrides  AdminOverride[]
-  moderation      ModerationEvent[]
+  id               String                @id @default(cuid())
+  name             String
+  slug             String                @unique
+  municipality     String?
+  country          String                @default("Portugal")
+  latitude         Float
+  longitude        Float
+  hasLifeguard     Boolean               @default(false)
+  isActive         Boolean               @default(true)
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  reports          FlagReport[]
+  flagState        FlagState?
+  cameras          Camera[]
+  cameraSnapshots  CameraSnapshot[]
+  photoEvidence    PhotoEvidence[]
+  reputationEvents ReputationEvent[]
+  moderationQueue  ModerationQueueItem[]
+  adminOverrides   AdminOverride[]
+  moderation       ModerationEvent[]
 }
 
 model User {
-  id               String            @id @default(cuid())
-  email            String?           @unique
-  displayName      String?
-  passwordHash     String?
-  role             UserRole          @default(normal_user)
-  reputationScore  Float             @default(0)
-  status           UserStatus        @default(active)
-  verifiedType     VerifiedType?
-  emailVerified    DateTime?
-  lastLoginAt      DateTime?
-  isTrusted        Boolean           @default(false)
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  sources          Source[]
-  sessions         AuthSession[]
-  reports          FlagReport[]
-  adminOverrides   AdminOverride[]   @relation("AdminOverrideUser")
-  moderationEvents ModerationEvent[] @relation("ModerationActor")
+  id                      String                @id @default(cuid())
+  email                   String?               @unique
+  displayName             String?
+  passwordHash            String?
+  role                    UserRole              @default(normal_user)
+  reputationScore         Float                 @default(0)
+  status                  UserStatus            @default(active)
+  verifiedType            VerifiedType?
+  emailVerified           DateTime?
+  lastLoginAt             DateTime?
+  isTrusted               Boolean               @default(false)
+  createdAt               DateTime              @default(now())
+  updatedAt               DateTime              @updatedAt
+  sources                 Source[]
+  sessions                AuthSession[]
+  reports                 FlagReport[]
+  reputationEvents        ReputationEvent[]     @relation("ReputationEventUser")
+  createdReputationEvents ReputationEvent[]     @relation("ReputationEventCreator")
+  assignedModerationItems ModerationQueueItem[] @relation("ModerationQueueAssigned")
+  resolvedModerationItems ModerationQueueItem[] @relation("ModerationQueueResolved")
+  moderationQueueItems    ModerationQueueItem[] @relation("ModerationQueueUser")
+  adminOverrides          AdminOverride[]       @relation("AdminOverrideUser")
+  moderationEvents        ModerationEvent[]     @relation("ModerationActor")
 
   @@index([role])
   @@index([status])
@@ -198,27 +241,29 @@ model Source {
 }
 
 model FlagReport {
-  id               String            @id @default(cuid())
-  beachId          String
-  sourceId         String
-  userId           String?
-  flagColor        FlagColor
-  reportedAt       DateTime
-  createdAt        DateTime          @default(now())
-  latitude         Float?
-  longitude        Float?
-  distanceMeters   Float?
-  evidencePhotoUrl String?
-  evidenceStatus   EvidenceStatus    @default(none)
-  reportConfidence Float             @default(1.0)
-  metadata         Json?
-  moderatedAt      DateTime?
-  beach            Beach             @relation(fields: [beachId], references: [id], onDelete: Cascade)
-  source           Source            @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-  user             User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
-  mlObservation    MLObservation?
-  photoEvidence    PhotoEvidence?
-  moderationEvents ModerationEvent[]
+  id                   String                @id @default(cuid())
+  beachId              String
+  sourceId             String
+  userId               String?
+  flagColor            FlagColor
+  reportedAt           DateTime
+  createdAt            DateTime              @default(now())
+  latitude             Float?
+  longitude            Float?
+  distanceMeters       Float?
+  evidencePhotoUrl     String?
+  evidenceStatus       EvidenceStatus        @default(none)
+  reportConfidence     Float                 @default(1.0)
+  metadata             Json?
+  moderatedAt          DateTime?
+  beach                Beach                 @relation(fields: [beachId], references: [id], onDelete: Cascade)
+  source               Source                @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  user                 User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  mlObservation        MLObservation?
+  photoEvidence        PhotoEvidence?
+  reputationEvents     ReputationEvent[]
+  moderationQueueItems ModerationQueueItem[]
+  moderationEvents     ModerationEvent[]
 
   @@index([beachId, reportedAt])
   @@index([sourceId, reportedAt])
@@ -237,6 +282,60 @@ model AuthSession {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+model ReputationEvent {
+  id              String              @id @default(cuid())
+  userId          String
+  flagReportId    String?
+  beachId         String?
+  type            ReputationEventType
+  points          Int
+  reason          String
+  createdByUserId String?
+  metadata        Json?
+  createdAt       DateTime            @default(now())
+  user            User                @relation("ReputationEventUser", fields: [userId], references: [id], onDelete: Cascade)
+  flagReport      FlagReport?         @relation(fields: [flagReportId], references: [id], onDelete: SetNull)
+  beach           Beach?              @relation(fields: [beachId], references: [id], onDelete: SetNull)
+  createdByUser   User?               @relation("ReputationEventCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([flagReportId])
+  @@index([beachId])
+  @@index([type])
+}
+
+model ModerationQueueItem {
+  id               String                  @id @default(cuid())
+  type             ModerationQueueItemType
+  beachId          String?
+  userId           String?
+  flagReportId     String?
+  photoEvidenceId  String?
+  status           ModerationQueueStatus   @default(open)
+  priority         ModerationPriority      @default(medium)
+  reason           String
+  assignedToUserId String?
+  resolvedByUserId String?
+  resolutionNote   String?
+  metadata         Json?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+  resolvedAt       DateTime?
+  beach            Beach?                  @relation(fields: [beachId], references: [id], onDelete: SetNull)
+  user             User?                   @relation("ModerationQueueUser", fields: [userId], references: [id], onDelete: SetNull)
+  flagReport       FlagReport?             @relation(fields: [flagReportId], references: [id], onDelete: SetNull)
+  photoEvidence    PhotoEvidence?          @relation(fields: [photoEvidenceId], references: [id], onDelete: SetNull)
+  assignedToUser   User?                   @relation("ModerationQueueAssigned", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  resolvedByUser   User?                   @relation("ModerationQueueResolved", fields: [resolvedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([status, priority])
+  @@index([type, status])
+  @@index([beachId])
+  @@index([userId])
+  @@index([flagReportId])
+  @@index([photoEvidenceId])
 }
 
 model PhotoEvidence {
@@ -265,6 +364,7 @@ model PhotoEvidence {
   updatedAt              DateTime                      @updatedAt
   flagReport             FlagReport                    @relation(fields: [flagReportId], references: [id], onDelete: Cascade)
   beach                  Beach                         @relation(fields: [beachId], references: [id], onDelete: Cascade)
+  moderationQueueItems   ModerationQueueItem[]
 
   @@index([beachId, createdAt])
   @@index([imageHash])

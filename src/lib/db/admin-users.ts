@@ -6,6 +6,7 @@ import {
 import type { AuthSession } from "@/lib/auth/session";
 import { notFound } from "@/lib/api/errors";
 import { prisma } from "./prisma";
+import { createReputationEvent } from "./reputation";
 
 export async function listAdminUsers(input: unknown = {}) {
   const filters = adminUsersFilterSchema.parse(input);
@@ -122,11 +123,14 @@ async function createUserModerationEvents({
   note?: string;
 }) {
   const events: Prisma.ModerationEventCreateManyInput[] = [];
+  const promotedTrusted =
+    before.role !== "trusted_user" && after.role === "trusted_user";
+  const markedTrusted = !before.isTrusted && after.isTrusted;
 
   if (before.role !== after.role) {
     events.push({
       actorUserId,
-      action: after.role === "trusted_user" ? "user_promoted_trusted" : "user_role_changed",
+      action: promotedTrusted ? "user_promoted_trusted" : "user_role_changed",
       notes: note ?? "Role do utilizador alterada.",
       metadata: { targetUserId, before: before.role, after: after.role }
     });
@@ -154,7 +158,7 @@ async function createUserModerationEvents({
     });
   }
 
-  if (!before.isTrusted && after.isTrusted && before.role === after.role) {
+  if (markedTrusted && before.role === after.role) {
     events.push({
       actorUserId,
       action: "user_promoted_trusted",
@@ -165,5 +169,20 @@ async function createUserModerationEvents({
 
   if (events.length) {
     await prisma.moderationEvent.createMany({ data: events });
+  }
+
+  if (promotedTrusted || markedTrusted) {
+    await createReputationEvent({
+      userId: targetUserId,
+      type: "trusted_promotion",
+      reason: note ?? "Utilizador promovido a fonte confiável.",
+      createdByUserId: actorUserId,
+      metadata: {
+        beforeRole: before.role,
+        afterRole: after.role,
+        beforeTrusted: before.isTrusted,
+        afterTrusted: after.isTrusted
+      }
+    });
   }
 }

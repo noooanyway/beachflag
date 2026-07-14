@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
@@ -92,7 +93,12 @@ function AdminUserRow({ user }: { user: AdminUser }) {
       <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-start">
         <div>
           <h2 className="text-lg font-semibold text-ocean-900">
-            {user.name ?? "Sem nome"}
+            <Link
+              className="transition hover:text-ocean-700"
+              href={`/admin/users/${user.id}`}
+            >
+              {user.name ?? "Sem nome"}
+            </Link>
           </h2>
           <p className="text-sm text-slate-600">{user.email ?? "Sem email"}</p>
           <p className="mt-1 text-sm text-slate-600">

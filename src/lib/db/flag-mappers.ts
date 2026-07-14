@@ -13,6 +13,10 @@ import type {
   FlagReportInput,
   SourceType
 } from "@/domain/flags";
+import {
+  applyReputationMultiplierToConfidence,
+  getReputationMultiplier
+} from "@/domain/reputation/reputation";
 
 const DOMAIN_SOURCE_TYPES = new Set<SourceType>([
   "normal_user_new",
@@ -40,6 +44,10 @@ export interface PrismaReportLike {
   source: {
     type: PrismaSourceType | string;
   };
+  user?: {
+    id: string;
+    reputationScore: number;
+  } | null;
   photoEvidence?: {
     evidenceTrustScore: number;
     validationStatus: PrismaPhotoEvidenceValidationStatus | string;
@@ -287,13 +295,33 @@ function mapPhotoEvidenceToEvidenceType(report: PrismaReportLike): EvidenceType 
 }
 
 function mapPhotoEvidenceToReportConfidence(report: PrismaReportLike): number {
+  const sourceType = mapPrismaSourceType(report.source.type, report.metadata);
   if (!report.photoEvidence || report.photoEvidence.validationStatus === "rejected") {
-    return report.reportConfidence;
+    return applyReputationMultiplierToConfidence(
+      report.reportConfidence,
+      getReputationMultiplier({
+        reputationScore: report.user?.reputationScore,
+        sourceType,
+        isAuthenticated: Boolean(report.user)
+      })
+    );
   }
 
   const multiplier = report.photoEvidence.duplicateDetected
     ? 1 + Math.min(report.photoEvidence.evidenceTrustScore, 0.25) * 0.2
     : 1 + report.photoEvidence.evidenceTrustScore * 0.25;
 
-  return Math.min(1, report.reportConfidence * multiplier);
+  const evidenceAdjustedConfidence = Math.min(
+    1,
+    report.reportConfidence * multiplier
+  );
+
+  return applyReputationMultiplierToConfidence(
+    evidenceAdjustedConfidence,
+    getReputationMultiplier({
+      reputationScore: report.user?.reputationScore,
+      sourceType,
+      isAuthenticated: Boolean(report.user)
+    })
+  );
 }

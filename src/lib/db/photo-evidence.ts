@@ -9,6 +9,7 @@ import { badRequest, notFound } from "@/lib/api/errors";
 import { storeEvidencePhoto } from "@/lib/evidence/storage";
 import { recalculateBeachState } from "./flag-state";
 import { prisma } from "./prisma";
+import { createReputationEvent } from "./reputation";
 
 export interface PhotoEvidenceUploadInput {
   file: File;
@@ -153,6 +154,20 @@ export async function validatePhotoEvidence(id: string) {
     }
   });
 
+  if (
+    evidence.previousValidationStatus !== "admin_validated" &&
+    evidence.flagReport.userId
+  ) {
+    await createReputationEvent({
+      userId: evidence.flagReport.userId,
+      type: "photo_validated",
+      reason: "Foto validada pela equipa de moderação.",
+      flagReportId: evidence.flagReportId,
+      beachId: evidence.beachId,
+      metadata: { photoEvidenceId: evidence.id }
+    });
+  }
+
   const recalculated = await recalculateBeachState(evidence.beachId);
 
   return { evidence, state: recalculated.state };
@@ -175,6 +190,20 @@ export async function rejectPhotoEvidence(id: string, input: unknown) {
       metadata: { photoEvidenceId: evidence.id }
     }
   });
+
+  if (
+    evidence.previousValidationStatus !== "rejected" &&
+    evidence.flagReport.userId
+  ) {
+    await createReputationEvent({
+      userId: evidence.flagReport.userId,
+      type: "photo_rejected",
+      reason: data.reason,
+      flagReportId: evidence.flagReportId,
+      beachId: evidence.beachId,
+      metadata: { photoEvidenceId: evidence.id }
+    });
+  }
 
   const recalculated = await recalculateBeachState(evidence.beachId);
 
@@ -199,18 +228,33 @@ async function updatePhotoEvidenceValidation(
   rejectionReason?: string
 ) {
   const evidence = await prisma.photoEvidence.findUnique({
-    where: { id }
+    where: { id },
+    include: {
+      flagReport: {
+        select: { userId: true }
+      }
+    }
   });
 
   if (!evidence) {
     notFound("Evidência fotográfica não encontrada");
   }
 
-  return prisma.photoEvidence.update({
+  const updated = await prisma.photoEvidence.update({
     where: { id },
     data: {
       validationStatus: status,
       rejectionReason: status === "rejected" ? rejectionReason : null
+    },
+    include: {
+      flagReport: {
+        select: { userId: true }
+      }
     }
   });
+
+  return {
+    ...updated,
+    previousValidationStatus: evidence.validationStatus
+  };
 }

@@ -7,6 +7,8 @@ import {
   isVerifiedSourceRole
 } from "@/domain/auth/roles";
 import { getCurrentSessionFromServerContext } from "@/lib/admin/auth";
+import { getUserContributionSummary } from "@/lib/db/reputation";
+import { formatFlagColor, formatRelativeTime } from "@/lib/ui/format";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +34,7 @@ export default async function AccountPage() {
       </main>
     );
   }
+  const contributionSummary = await getUserContributionSummary(session.user.id);
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-8 px-6 py-8">
@@ -48,6 +51,10 @@ export default async function AccountPage() {
             value={session.user.reputationScore.toFixed(0)}
           />
           <Info
+            label="Total de reports"
+            value={String(contributionSummary.totalReports)}
+          />
+          <Info
             label="Fonte verificada"
             value={
               isVerifiedSourceRole(session.user.role)
@@ -60,6 +67,49 @@ export default async function AccountPage() {
           O teu papel define o peso das tuas observações. Utilizadores
           confiáveis e fontes verificadas têm maior peso no motor de confiança.
         </p>
+        <div className="mt-6 grid gap-5 lg:grid-cols-2">
+          <section>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold text-ocean-900">
+                Histórico de contribuições
+              </h2>
+              <Link className="text-sm font-semibold text-ocean-800" href="/account/reports">
+                Ver tudo
+              </Link>
+            </div>
+            <ul className="mt-3 grid gap-2 text-sm">
+              {contributionSummary.recentReports.length ? (
+                contributionSummary.recentReports.map((report) => (
+                  <li className="rounded-md bg-slate-50 px-3 py-2" key={report.id}>
+                    {report.beachName} · {formatFlagColor(report.color)} ·{" "}
+                    {formatRelativeTime(report.reportedAt)}
+                  </li>
+                ))
+              ) : (
+                <li className="text-slate-600">Ainda não submeteste reports.</li>
+              )}
+            </ul>
+          </section>
+          <section>
+            <h2 className="text-lg font-semibold text-ocean-900">
+              Pontos de reputação
+            </h2>
+            <ul className="mt-3 grid gap-2 text-sm">
+              {contributionSummary.reputationEvents.length ? (
+                contributionSummary.reputationEvents.map((event) => (
+                  <li className="rounded-md bg-slate-50 px-3 py-2" key={event.id}>
+                    {event.reason} · {event.points > 0 ? "+" : ""}
+                    {event.points}
+                  </li>
+                ))
+              ) : (
+                <li className="text-slate-600">
+                  Ainda não existem eventos de reputação.
+                </li>
+              )}
+            </ul>
+          </section>
+        </div>
       </section>
     </main>
   );

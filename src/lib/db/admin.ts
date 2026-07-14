@@ -5,6 +5,7 @@ import {
   createAdminOverrideSchema,
   updateAdminBeachSchema
 } from "@/domain/admin/validation";
+import { mapStateStatusToModerationSignal } from "@/domain/reputation/moderation";
 import { notFound } from "@/lib/api/errors";
 import { slugify } from "@/lib/slug";
 import { formatStateBreakdownReason } from "@/lib/admin/breakdown";
@@ -40,9 +41,16 @@ export async function getAdminSummary() {
     ]);
   const attentionBeaches = await prisma.beach.findMany({
     where: {
-      flagState: {
-        status: { in: ["conflict", "stale", "low_confidence", "candidate"] }
-      }
+      OR: [
+        { flagState: null },
+        {
+          flagState: {
+            status: {
+              in: ["conflict", "stale", "low_confidence", "candidate", "no_data"]
+            }
+          }
+        }
+      ]
     },
     include: { flagState: true },
     orderBy: { name: "asc" },
@@ -55,13 +63,20 @@ export async function getAdminSummary() {
     conflict,
     noDataOrStale,
     recentReports,
-    attentionBeaches: attentionBeaches.map((beach) => ({
-      id: beach.id,
-      slug: beach.slug,
-      name: beach.name,
-      municipality: beach.municipality,
-      currentState: serializePersistedState(beach.flagState)
-    }))
+    attentionBeaches: attentionBeaches.map((beach) => {
+      const signal = mapStateStatusToModerationSignal(beach.flagState?.status);
+
+      return {
+        id: beach.id,
+        slug: beach.slug,
+        name: beach.name,
+        municipality: beach.municipality,
+        currentState: serializePersistedState(beach.flagState),
+        reason: signal?.reason ?? "Praia sem estado calculado.",
+        priority: signal?.priority ?? "medium",
+        recommendedAction: getRecommendedAction(signal?.type)
+      };
+    })
   };
 }
 
@@ -456,4 +471,20 @@ function readStringMetadata(metadata: unknown, key: string): string | undefined 
   const value = (metadata as Record<string, unknown>)[key];
 
   return typeof value === "string" ? value : undefined;
+}
+
+function getRecommendedAction(type: string | undefined) {
+  if (type === "conflicting_reports") {
+    return "Rever reports recentes e confirmar a cor.";
+  }
+
+  if (type === "low_confidence_state") {
+    return "Pedir nova observação ou fonte verificada.";
+  }
+
+  if (type === "stale_beach") {
+    return "Recolher dados recentes.";
+  }
+
+  return "Gerar fila de moderação e rever manualmente.";
 }
