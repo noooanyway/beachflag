@@ -8,7 +8,7 @@ import { getAdminBeaches } from "@/lib/db/admin";
 export const dynamic = "force-dynamic";
 
 export default async function AdminBeachesPage() {
-  const authorized = await isAdminServerContextAuthorized();
+  const authorized = await isAdminServerContextAuthorized({ requireAdmin: true });
   const result = authorized ? await loadBeaches() : null;
 
   return (
@@ -26,7 +26,7 @@ export default async function AdminBeachesPage() {
         <ErrorState
           description={
             result?.error ??
-            "Define ADMIN_ACCESS_TOKEN no .env e inicia sessão para aceder ao painel."
+            "Inicia sessão com uma conta de administrador para aceder a esta área."
           }
         />
       )}
@@ -45,3 +45,4 @@ async function loadBeaches() {
     };
   }
 }
+

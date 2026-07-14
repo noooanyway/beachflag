@@ -1,7 +1,9 @@
-import { BeachList } from "@/components/beach-list";
+import { BeachExplorer } from "@/components/beach-explorer";
+import { PublicAuthNav } from "@/components/auth/public-auth-nav";
 import { ErrorState } from "@/components/error-state";
 import { SafetyDisclaimer } from "@/components/safety-disclaimer";
 import { listBeaches } from "@/lib/db/beaches";
+import { serializePublicState } from "@/lib/ui/serialization";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +12,7 @@ export default async function Home() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-8 px-6 py-8 sm:px-8 lg:px-10">
+      <PublicAuthNav />
       <header className="grid gap-6 border-b border-ocean-100 pb-8 lg:grid-cols-[1.3fr_0.7fr] lg:items-end">
         <div>
           <p className="text-sm font-semibold uppercase tracking-wide text-ocean-700">
@@ -36,7 +39,7 @@ export default async function Home() {
         </div>
 
         {result.ok ? (
-          <BeachList beaches={result.beaches} />
+          <BeachExplorer beaches={result.beaches} />
         ) : (
           <ErrorState description={result.error} />
         )}
@@ -49,7 +52,10 @@ async function loadBeaches() {
   try {
     return {
       ok: true as const,
-      beaches: await listBeaches()
+      beaches: (await listBeaches()).map((beach) => ({
+        ...beach,
+        currentState: serializePublicState(beach.currentState)
+      }))
     };
   } catch {
     return {

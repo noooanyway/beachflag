@@ -1,7 +1,12 @@
 import type { FlagColor, SourceType } from "@/domain/flags";
+import {
+  canSubmitAuthenticatedReport,
+  mapUserRoleToSourceType
+} from "@/domain/auth/roles";
 import { createFlagReportSchema } from "@/domain/flags/validation";
 import { evaluateReportAntiSpam } from "@/domain/reports/antiSpam";
-import { conflict } from "@/lib/api/errors";
+import { conflict, forbidden } from "@/lib/api/errors";
+import type { AuthUser } from "@/lib/auth/session";
 import { mapDomainSourceTypeToPrismaSourceType, mapPrismaSourceType } from "./flag-mappers";
 import { recalculateBeachState } from "./flag-state";
 import {
@@ -40,13 +45,34 @@ export async function listRecentReports(beachId: string, limit = 50) {
 export async function createFlagReportForBeach(
   beachId: string,
   input: unknown,
-  options: { photoEvidence?: PhotoEvidenceUploadInput } = {}
+  options: {
+    photoEvidence?: PhotoEvidenceUploadInput;
+    authenticatedUser?: AuthUser | null;
+  } = {}
 ) {
   const reportInput = createFlagReportSchema.parse(input);
+  const authenticatedUser = options.authenticatedUser;
+
+  if (
+    authenticatedUser &&
+    !canSubmitAuthenticatedReport(authenticatedUser.status)
+  ) {
+    forbidden("Conta suspensa. Não podes submeter reports autenticados.");
+  }
+
+  const effectiveSourceType = authenticatedUser
+    ? mapUserRoleToSourceType(authenticatedUser.role)
+    : reportInput.sourceType;
+  const effectiveSourceId =
+    authenticatedUser?.id ??
+    reportInput.sourceId ??
+    reportInput.anonymousUserKey ??
+    "anonymous";
   const now = new Date();
   const source = await findOrCreateSource(
-    reportInput.sourceType,
-    reportInput.sourceId ?? reportInput.anonymousUserKey ?? "anonymous"
+    effectiveSourceType,
+    effectiveSourceId,
+    authenticatedUser?.id
   );
   const recentReportsForSource = await prisma.flagReport.findMany({
     where: {
@@ -86,6 +112,7 @@ export async function createFlagReportForBeach(
     data: {
       beachId,
       sourceId: source.id,
+      userId: authenticatedUser?.id,
       flagColor: reportInput.color,
       reportedAt: reportInput.reportedAt ?? now,
       latitude: reportInput.location?.latitude,
@@ -96,9 +123,10 @@ export async function createFlagReportForBeach(
       reportConfidence: reportInput.confidence,
       metadata: {
         ...reportInput.metadata,
-        domainSourceType: reportInput.sourceType,
+        domainSourceType: effectiveSourceType,
         anonymousUserKey: reportInput.anonymousUserKey,
-        externalSourceId: reportInput.sourceId
+        externalSourceId: reportInput.sourceId,
+        authenticatedUserId: authenticatedUser?.id
       }
     },
     include: { source: true, photoEvidence: true }
@@ -117,8 +145,9 @@ export async function createFlagReportForBeach(
       beachId,
       reportId: createdReport.id,
       action: "report_created",
+      actorUserId: authenticatedUser?.id,
       metadata: {
-        domainSourceType: reportInput.sourceType
+        domainSourceType: effectiveSourceType
       }
     }
   });
@@ -170,13 +199,15 @@ function serializeReportPhotoEvidence(photoEvidence: {
 
 export async function findOrCreateSource(
   domainSourceType: SourceType,
-  externalId: string
+  externalId: string,
+  userId?: string | null
 ) {
   const prismaSourceType = mapDomainSourceTypeToPrismaSourceType(domainSourceType);
   const existingSource = await prisma.source.findFirst({
     where: {
       type: prismaSourceType,
-      externalId
+      externalId,
+      userId: userId ?? null
     }
   });
 
@@ -188,6 +219,7 @@ export async function findOrCreateSource(
     data: {
       type: prismaSourceType,
       externalId,
+      userId: userId ?? null,
       name: externalId
     }
   });

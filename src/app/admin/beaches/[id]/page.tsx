@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AdminBeachActions } from "@/components/admin/admin-beach-actions";
 import { AdminBeachForm } from "@/components/admin/admin-beach-form";
 import { AdminModerationEvents } from "@/components/admin/admin-moderation-events";
@@ -8,6 +9,7 @@ import { AdminStateBreakdown } from "@/components/admin/admin-state-breakdown";
 import { ErrorState } from "@/components/error-state";
 import { isAdminServerContextAuthorized } from "@/lib/admin/auth";
 import { getAdminBeachDetail } from "@/lib/db/admin";
+import { formatFlagColor, formatRelativeTime } from "@/lib/ui/format";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +20,7 @@ interface AdminBeachDetailPageProps {
 export default async function AdminBeachDetailPage({
   params
 }: AdminBeachDetailPageProps) {
-  const authorized = await isAdminServerContextAuthorized();
+  const authorized = await isAdminServerContextAuthorized({ requireAdmin: true });
   const { id } = await params;
   const result = authorized ? await loadBeach(id) : null;
 
@@ -49,15 +51,49 @@ export default async function AdminBeachDetailPage({
                 <h2 className="text-lg font-semibold text-ocean-900">
                   Câmaras associadas
                 </h2>
-                <ul className="mt-3 grid gap-2 text-sm text-slate-700">
+                <ul className="mt-3 grid gap-3 text-sm text-slate-700">
                   {result.beach.cameras.length ? (
                     result.beach.cameras.map((camera) => (
                       <li
-                        className="rounded-md bg-slate-50 px-3 py-2"
+                        className="grid gap-2 rounded-md bg-slate-50 px-3 py-3"
                         key={camera.id}
                       >
-                        {camera.name} · {camera.provider ?? "Sem provider"} ·{" "}
-                        {camera.isActive ? "Ativa" : "Inativa"}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Link
+                            className="font-medium text-ocean-800 hover:text-ocean-900"
+                            href={`/admin/cameras/${camera.id}`}
+                          >
+                            {camera.name}
+                          </Link>
+                          <span>{camera.isActive ? "Ativa" : "Inativa"}</span>
+                        </div>
+                        <p>
+                          {camera.provider ?? "Sem provider"} · {camera.mode} ·{" "}
+                          {formatRelativeTime(camera.lastSnapshotAt)}
+                        </p>
+                        {camera.snapshots.length ? (
+                          <ul className="grid gap-1">
+                            {camera.snapshots.map((snapshot) => (
+                              <li key={snapshot.id}>
+                                <a
+                                  className="text-ocean-800 hover:text-ocean-900"
+                                  href={snapshot.imageUrl}
+                                  rel="noreferrer"
+                                  target="_blank"
+                                >
+                                  {formatRelativeTime(snapshot.capturedAt)}
+                                </a>{" "}
+                                · {snapshot.usabilityStatus} ·{" "}
+                                {snapshot.observedFlagColor
+                                  ? formatFlagColor(snapshot.observedFlagColor)
+                                  : "Sem cor observada"}
+                                {snapshot.duplicateDetected ? " · duplicado" : ""}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p>Sem snapshots.</p>
+                        )}
                       </li>
                     ))
                   ) : (
@@ -73,7 +109,7 @@ export default async function AdminBeachDetailPage({
         <ErrorState
           description={
             result?.error ??
-            "Define ADMIN_ACCESS_TOKEN no .env e inicia sessão para aceder ao painel."
+            "Inicia sessão com uma conta de administrador para aceder a esta área."
           }
         />
       )}
@@ -92,3 +128,4 @@ async function loadBeach(id: string) {
     };
   }
 }
+

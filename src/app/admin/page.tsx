@@ -56,7 +56,7 @@ export default async function AdminDashboardPage() {
         <ErrorState
           description={
             result?.error ??
-            "Define ADMIN_ACCESS_TOKEN no .env e inicia sessão para aceder ao painel."
+            "Inicia sessão com uma conta de moderador ou administrador para aceder ao painel."
           }
         />
       )}

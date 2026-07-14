@@ -217,7 +217,15 @@ export async function getAdminBeachDetail(id: string) {
     where: { OR: [{ id }, { slug: id }] },
     include: {
       flagState: true,
-      cameras: { orderBy: { name: "asc" } },
+      cameras: {
+        orderBy: { name: "asc" },
+        include: {
+          snapshots: {
+            orderBy: { capturedAt: "desc" },
+            take: 3
+          }
+        }
+      },
       adminOverrides: {
         where: { isActive: true },
         orderBy: { createdAt: "desc" },
@@ -258,9 +266,20 @@ export async function getAdminBeachDetail(id: string) {
       id: camera.id,
       name: camera.name,
       provider: camera.provider,
+      snapshotUrl: camera.snapshotUrl,
       streamUrl: camera.streamUrl,
       stillImageUrl: camera.stillImageUrl,
-      isActive: camera.isActive
+      mode: camera.mode,
+      isActive: camera.isActive,
+      lastSnapshotAt: camera.lastSnapshotAt,
+      snapshots: camera.snapshots.map((snapshot) => ({
+        id: snapshot.id,
+        imageUrl: snapshot.imageUrl,
+        capturedAt: snapshot.capturedAt,
+        duplicateDetected: snapshot.duplicateDetected,
+        usabilityStatus: snapshot.usabilityStatus,
+        observedFlagColor: snapshot.observedFlagColor
+      }))
     })),
     activeOverride: beach.adminOverrides[0]
       ? {
@@ -411,6 +430,7 @@ async function getOrCreateSystemAdminUser() {
     create: {
       email: "admin-mvp@beachflag.local",
       displayName: "Admin MVP",
+      role: "admin",
       isTrusted: true
     }
   });

@@ -23,6 +23,8 @@ prisma/dev.db
 # local evidence uploads
 public/uploads/evidence/*
 !public/uploads/evidence/.gitkeep
+public/uploads/camera-snapshots/*
+!public/uploads/camera-snapshots/.gitkeep
 
 # misc
 .DS_Store

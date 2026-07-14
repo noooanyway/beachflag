@@ -6,7 +6,9 @@ export function AdminNav() {
       <AdminLink href="/admin">Dashboard</AdminLink>
       <AdminLink href="/admin/reports">Reports</AdminLink>
       <AdminLink href="/admin/photo-evidence">Fotos</AdminLink>
+      <AdminLink href="/admin/cameras">Câmaras</AdminLink>
       <AdminLink href="/admin/beaches">Praias</AdminLink>
+      <AdminLink href="/admin/users">Utilizadores</AdminLink>
       <AdminLink href="/">UI pública</AdminLink>
     </nav>
   );

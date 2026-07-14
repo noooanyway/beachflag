@@ -1,6 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { DistanceBadge } from "./distance-badge";
+import { MobileQuickReportActions } from "./mobile-quick-report-actions";
+import {
+  buildReportLocationPayload,
+  type UserLocation
+} from "@/lib/geo/report-location";
 import { getOrCreateAnonymousUserKey } from "@/lib/ui/anonymous-user";
 import { formatFlagColor } from "@/lib/ui/format";
 import type { PublicFlagState, PublicReport } from "@/lib/ui/types";
@@ -16,7 +22,12 @@ const flagColorOptions = [
 
 interface ReportFlagFormProps {
   beachId: string;
+  beachLocation: {
+    latitude: number;
+    longitude: number;
+  };
   currentColor?: string | null;
+  userLocation?: UserLocation | null;
   onReportCreated: (result: {
     state: PublicFlagState;
     report: PublicReport;
@@ -25,7 +36,9 @@ interface ReportFlagFormProps {
 
 export function ReportFlagForm({
   beachId,
+  beachLocation,
   currentColor,
+  userLocation,
   onReportCreated
 }: ReportFlagFormProps) {
   const [color, setColor] = useState(
@@ -44,9 +57,23 @@ export function ReportFlagForm({
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const reportLocation = buildReportLocationPayload(userLocation, beachLocation);
+  const canConfirmCurrentColor = Boolean(
+    currentColor && flagColorOptions.includes(currentColor)
+  );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    await submitReport({ selectedColor: color, includePhoto: true });
+  }
+
+  async function submitReport({
+    selectedColor,
+    includePhoto
+  }: {
+    selectedColor: string;
+    includePhoto: boolean;
+  }) {
     setError(null);
     setMessage(null);
     setIsSubmitting(true);
@@ -56,22 +83,25 @@ export function ReportFlagForm({
         anonymousUserKey.trim() ||
         getOrCreateAnonymousUserKey(window.localStorage);
       setAnonymousUserKey(userKey);
-      const location = await resolveOptionalLocation(Boolean(photo) || isNearBeach);
-      const response = photo
+
+      const selectedPhoto = includePhoto ? photo : null;
+      const locationForReport =
+        reportLocation ?? (isNearBeach ? { distanceMeters: 250 } : undefined);
+      const response = selectedPhoto
         ? await submitMultipartReport({
             beachId,
-            color,
+            color: selectedColor,
             anonymousUserKey: userKey,
             note,
-            photo,
-            location
+            photo: selectedPhoto,
+            location: locationForReport
           })
         : await submitJsonReport({
             beachId,
-            color,
+            color: selectedColor,
             anonymousUserKey: userKey,
             note,
-            location: isNearBeach ? location ?? { distanceMeters: 250 } : undefined
+            location: locationForReport
           });
       const payload = await response.json();
 
@@ -99,7 +129,10 @@ export function ReportFlagForm({
   }
 
   return (
-    <section className="rounded-lg border border-ocean-100 bg-white p-5 shadow-sm">
+    <section
+      className="rounded-lg border border-ocean-100 bg-white p-5 shadow-sm"
+      id="reportar-mudanca"
+    >
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold text-ocean-900">
           Confirmar bandeira
@@ -107,21 +140,43 @@ export function ReportFlagForm({
         <p className="text-sm text-slate-600">Reportar mudança</p>
       </div>
 
+      <div className="mt-4">
+        <MobileQuickReportActions
+          canConfirmCurrentColor={canConfirmCurrentColor}
+          isSubmitting={isSubmitting}
+          onConfirmCurrentColor={() => {
+            if (currentColor) {
+              void submitReport({
+                selectedColor: currentColor,
+                includePhoto: false
+              });
+            }
+          }}
+        />
+      </div>
+
       <form className="mt-5 grid gap-4" onSubmit={handleSubmit}>
-        <label className="grid gap-2 text-sm font-medium text-slate-800">
-          Cor da bandeira
-          <select
-            className="h-11 rounded-md border border-slate-300 bg-white px-3 text-slate-900 outline-none focus:border-ocean-500 focus:ring-2 focus:ring-ocean-100"
-            onChange={(event) => setColor(event.target.value)}
-            value={color}
-          >
+        <fieldset className="grid gap-3">
+          <legend className="text-sm font-medium text-slate-800">
+            Cor da bandeira
+          </legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {flagColorOptions.map((option) => (
-              <option key={option} value={option}>
+              <button
+                className={`min-h-12 rounded-md border px-3 text-sm font-semibold transition ${
+                  color === option
+                    ? "border-ocean-700 bg-ocean-700 text-white"
+                    : "border-slate-300 bg-white text-slate-800 hover:border-ocean-300"
+                }`}
+                key={option}
+                onClick={() => setColor(option)}
+                type="button"
+              >
                 {formatFlagColor(option)}
-              </option>
+              </button>
             ))}
-          </select>
-        </label>
+          </div>
+        </fieldset>
 
         <label className="grid gap-2 text-sm font-medium text-slate-800">
           Nota curta
@@ -140,6 +195,7 @@ export function ReportFlagForm({
             accept="image/jpeg,image/png,image/webp,image/*"
             capture="environment"
             className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 file:mr-3 file:rounded-md file:border-0 file:bg-ocean-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-ocean-800"
+            id="foto-bandeira"
             onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
             type="file"
           />
@@ -168,6 +224,17 @@ export function ReportFlagForm({
           <span>Estou na praia ou perto dela</span>
         </label>
 
+        <div className="rounded-md border border-ocean-100 bg-ocean-50 px-3 py-2 text-sm text-ocean-950">
+          {reportLocation ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span>Localização autorizada para este report.</span>
+              <DistanceBadge meters={reportLocation.distanceMeters} />
+            </div>
+          ) : (
+            "Sem localização autorizada. Podes reportar normalmente."
+          )}
+        </div>
+
         {message ? (
           <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
             {message}
@@ -181,7 +248,7 @@ export function ReportFlagForm({
         ) : null}
 
         <button
-          className="h-11 rounded-md bg-ocean-700 px-4 text-sm font-semibold text-white transition hover:bg-ocean-900 disabled:cursor-not-allowed disabled:bg-slate-300"
+          className="h-12 rounded-md bg-ocean-700 px-4 text-sm font-semibold text-white transition hover:bg-ocean-900 disabled:cursor-not-allowed disabled:bg-slate-300"
           disabled={isSubmitting}
           type="submit"
         >
@@ -230,12 +297,14 @@ async function submitMultipartReport(input: {
   anonymousUserKey: string;
   note: string;
   photo: File;
-  location?: {
-    latitude?: number;
-    longitude?: number;
-    distanceMeters?: number;
-    accuracy?: number;
-  } | null;
+  location?:
+    | {
+        latitude?: number;
+        longitude?: number;
+        distanceMeters?: number;
+        accuracy?: number;
+      }
+    | null;
 }) {
   const formData = new FormData();
 
@@ -279,28 +348,4 @@ async function submitMultipartReport(input: {
     method: "POST",
     body: formData
   });
-}
-
-async function resolveOptionalLocation(shouldAsk: boolean) {
-  if (!shouldAsk || !navigator.geolocation) {
-    return undefined;
-  }
-
-  try {
-    const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(resolve, reject, {
-        enableHighAccuracy: false,
-        maximumAge: 60_000,
-        timeout: 5_000
-      });
-    });
-
-    return {
-      latitude: position.coords.latitude,
-      longitude: position.coords.longitude,
-      accuracy: position.coords.accuracy
-    };
-  } catch {
-    return undefined;
-  }
 }

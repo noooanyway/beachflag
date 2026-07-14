@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
+import type { AuthUser } from "@/lib/auth/session";
 import { handleApiError } from "@/lib/api/errors";
+import { getCurrentSessionFromRequest } from "@/lib/admin/auth";
 import { resolveBeachId } from "@/lib/db/beaches";
 import {
   createFlagReportForBeach,
@@ -30,9 +32,10 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
     const beachId = await resolveBeachId(id);
+    const session = await getCurrentSessionFromRequest(request);
     const result = await createFlagReportForBeach(
       beachId,
-      ...(await parseReportRequest(request))
+      ...(await parseReportRequest(request, session?.user ?? null))
     );
 
     return NextResponse.json(result, { status: 201 });
@@ -42,7 +45,8 @@ export async function POST(request: Request, context: RouteContext) {
 }
 
 async function parseReportRequest(
-  request: Request
+  request: Request,
+  authenticatedUser: AuthUser | null
 ): Promise<
   [
     unknown,
@@ -55,13 +59,14 @@ async function parseReportRequest(
         userLongitude?: number | null;
         locationAccuracyMeters?: number | null;
       };
+      authenticatedUser?: AuthUser | null;
     }
   ]
 > {
   const contentType = request.headers.get("content-type") ?? "";
 
   if (!contentType.includes("multipart/form-data")) {
-    return [await request.json(), {}];
+    return [await request.json(), { authenticatedUser }];
   }
 
   const formData = await request.formData();
@@ -81,21 +86,24 @@ async function parseReportRequest(
 
   return [
     input,
-    photo instanceof File && photo.size > 0
-      ? {
-          photoEvidence: {
-            file: photo,
-            capturedAtClient: readDateField(formData, "capturedAtClient"),
-            fileLastModifiedAt: readDateField(formData, "fileLastModifiedAt"),
-            userLatitude: readNumberField(formData, "userLatitude"),
-            userLongitude: readNumberField(formData, "userLongitude"),
-            locationAccuracyMeters: readNumberField(
-              formData,
-              "locationAccuracyMeters"
-            )
+    {
+      authenticatedUser,
+      ...(photo instanceof File && photo.size > 0
+        ? {
+            photoEvidence: {
+              file: photo,
+              capturedAtClient: readDateField(formData, "capturedAtClient"),
+              fileLastModifiedAt: readDateField(formData, "fileLastModifiedAt"),
+              userLatitude: readNumberField(formData, "userLatitude"),
+              userLongitude: readNumberField(formData, "userLongitude"),
+              locationAccuracyMeters: readNumberField(
+                formData,
+                "locationAccuracyMeters"
+              )
+            }
           }
-        }
-      : {}
+        : {})
+    }
   ];
 }
 

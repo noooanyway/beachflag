@@ -1,0 +1,495 @@
+import type { Prisma } from "@prisma/client";
+import {
+  createAdminCameraSchema,
+  updateAdminCameraSchema,
+  updateCameraSnapshotSchema
+} from "@/domain/admin/validation";
+import {
+  assertCameraCanCapture,
+  mapUsabilityStatusToIsUsable
+} from "@/domain/cameras/snapshot";
+import { badRequest, notFound } from "@/lib/api/errors";
+import {
+  storeCameraSnapshotBytes,
+  storeCameraSnapshotFile
+} from "@/lib/cameras/snapshot-storage";
+import { prisma } from "./prisma";
+
+const SNAPSHOT_HISTORY_LIMIT = 50;
+
+export async function listAdminCameras() {
+  const cameras = await prisma.camera.findMany({
+    include: {
+      beach: true,
+      snapshots: {
+        orderBy: { capturedAt: "desc" },
+        take: 1
+      }
+    },
+    orderBy: [{ beach: { name: "asc" } }, { name: "asc" }]
+  });
+
+  return cameras.map(serializeCameraListItem);
+}
+
+export async function createAdminCamera(input: unknown) {
+  const data = createAdminCameraSchema.parse(input);
+
+  const beach = await prisma.beach.findUnique({
+    where: { id: data.beachId },
+    select: { id: true }
+  });
+
+  if (!beach) {
+    notFound("Praia não encontrada.");
+  }
+
+  const camera = await prisma.camera.create({
+    data: {
+      beachId: data.beachId,
+      name: data.name,
+      provider: normalizeOptionalString(data.provider),
+      snapshotUrl: data.snapshotUrl,
+      streamUrl: data.streamUrl,
+      stillImageUrl: data.snapshotUrl,
+      mode: data.mode,
+      isActive: data.isActive,
+      notes: data.notes,
+      roiMetadata: data.roiMetadata as Prisma.InputJsonValue | undefined
+    },
+    include: { beach: true }
+  });
+
+  await prisma.moderationEvent.create({
+    data: {
+      beachId: camera.beachId,
+      action: "camera_created",
+      notes: "Câmara criada no painel admin.",
+      metadata: { cameraId: camera.id }
+    }
+  });
+
+  return camera;
+}
+
+export async function getAdminCameraDetail(id: string) {
+  const camera = await prisma.camera.findUnique({
+    where: { id },
+    include: {
+      beach: true,
+      snapshots: {
+        orderBy: { capturedAt: "desc" },
+        take: SNAPSHOT_HISTORY_LIMIT
+      }
+    }
+  });
+
+  if (!camera) {
+    notFound("Câmara não encontrada.");
+  }
+
+  return serializeCameraDetail(camera);
+}
+
+export async function updateAdminCamera(id: string, input: unknown) {
+  const data = updateAdminCameraSchema.parse(input);
+  const current = await prisma.camera.findUnique({
+    where: { id },
+    select: { id: true, beachId: true, isActive: true }
+  });
+
+  if (!current) {
+    notFound("Câmara não encontrada.");
+  }
+
+  if (data.beachId) {
+    const beach = await prisma.beach.findUnique({
+      where: { id: data.beachId },
+      select: { id: true }
+    });
+
+    if (!beach) {
+      notFound("Praia não encontrada.");
+    }
+  }
+
+  const camera = await prisma.camera.update({
+    where: { id },
+    data: {
+      beachId: data.beachId,
+      name: data.name,
+      provider:
+        data.provider === undefined
+          ? undefined
+          : normalizeOptionalString(data.provider),
+      snapshotUrl: data.snapshotUrl,
+      streamUrl: data.streamUrl,
+      stillImageUrl:
+        data.snapshotUrl === undefined ? undefined : data.snapshotUrl,
+      mode: data.mode,
+      isActive: data.isActive,
+      notes: data.notes,
+      roiMetadata: data.roiMetadata as Prisma.InputJsonValue | undefined
+    },
+    include: {
+      beach: true,
+      snapshots: {
+        orderBy: { capturedAt: "desc" },
+        take: SNAPSHOT_HISTORY_LIMIT
+      }
+    }
+  });
+
+  await prisma.moderationEvent.create({
+    data: {
+      beachId: camera.beachId,
+      action: resolveCameraUpdateAction(current.isActive, camera.isActive),
+      notes: "Câmara editada no painel admin.",
+      metadata: { cameraId: camera.id }
+    }
+  });
+
+  return serializeCameraDetail(camera);
+}
+
+export async function captureCameraSnapshot(id: string) {
+  const camera = await prisma.camera.findUnique({
+    where: { id },
+    include: { beach: true }
+  });
+
+  if (!camera) {
+    notFound("Câmara não encontrada.");
+  }
+
+  try {
+    assertCameraCanCapture(camera);
+  } catch (error) {
+    badRequest(error instanceof Error ? error.message : "Câmara inválida.");
+  }
+
+  const snapshotUrl = camera.snapshotUrl;
+  if (!snapshotUrl) {
+    badRequest("A câmara não tem snapshotUrl configurada.");
+  }
+
+  const response = await fetch(snapshotUrl, { cache: "no-store" });
+
+  if (!response.ok) {
+    badRequest("Não foi possível obter snapshot da URL configurada.");
+  }
+
+  const mimeType = readImageMimeType(response.headers.get("content-type"));
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const stored = await storeCameraSnapshotBytes({ bytes, mimeType });
+
+  if (!stored.validation.valid) {
+    badRequest(stored.validation.reason ?? "Snapshot inválido.");
+  }
+
+  const duplicateDetected = await hasDuplicateSnapshot(stored.imageHash);
+  const now = new Date();
+
+  const snapshot = await prisma.cameraSnapshot.create({
+    data: {
+      cameraId: camera.id,
+      beachId: camera.beachId,
+      imageUrl: stored.fileUrl,
+      sourceType: "url_fetch",
+      capturedAt: now,
+      fetchedAtServer: now,
+      originalSnapshotUrl: snapshotUrl,
+      fileSizeBytes: stored.fileSizeBytes,
+      mimeType: stored.mimeType,
+      imageHash: stored.imageHash,
+      duplicateDetected,
+      roiMetadata: camera.roiMetadata as Prisma.InputJsonValue | undefined,
+      metadata: {
+        cameraMode: camera.mode
+      }
+    }
+  });
+
+  await prisma.camera.update({
+    where: { id: camera.id },
+    data: { lastSnapshotAt: now }
+  });
+
+  await prisma.moderationEvent.create({
+    data: {
+      beachId: camera.beachId,
+      action: "camera_snapshot_captured",
+      notes: "Snapshot capturado a partir da URL da câmara.",
+      metadata: { cameraId: camera.id, snapshotId: snapshot.id, duplicateDetected }
+    }
+  });
+
+  return serializeCameraSnapshot(snapshot);
+}
+
+export async function uploadCameraSnapshot(id: string, file: File) {
+  if (!file || file.size === 0) {
+    badRequest("Seleciona uma imagem para upload.");
+  }
+
+  const camera = await prisma.camera.findUnique({
+    where: { id },
+    include: { beach: true }
+  });
+
+  if (!camera) {
+    notFound("Câmara não encontrada.");
+  }
+
+  const stored = await storeCameraSnapshotFile(file);
+
+  if (!stored.validation.valid) {
+    badRequest(stored.validation.reason ?? "Snapshot inválido.");
+  }
+
+  const duplicateDetected = await hasDuplicateSnapshot(stored.imageHash);
+  const now = new Date();
+
+  const snapshot = await prisma.cameraSnapshot.create({
+    data: {
+      cameraId: camera.id,
+      beachId: camera.beachId,
+      imageUrl: stored.fileUrl,
+      sourceType: "manual_upload",
+      capturedAt: now,
+      fetchedAtServer: now,
+      fileSizeBytes: stored.fileSizeBytes,
+      mimeType: stored.mimeType,
+      imageHash: stored.imageHash,
+      duplicateDetected,
+      roiMetadata: camera.roiMetadata as Prisma.InputJsonValue | undefined,
+      metadata: {
+        originalFileName: file.name,
+        cameraMode: camera.mode
+      }
+    }
+  });
+
+  await prisma.camera.update({
+    where: { id: camera.id },
+    data: { lastSnapshotAt: now }
+  });
+
+  await prisma.moderationEvent.create({
+    data: {
+      beachId: camera.beachId,
+      action: "camera_snapshot_uploaded",
+      notes: "Snapshot carregado manualmente no painel admin.",
+      metadata: { cameraId: camera.id, snapshotId: snapshot.id, duplicateDetected }
+    }
+  });
+
+  return serializeCameraSnapshot(snapshot);
+}
+
+export async function listCameraSnapshots(cameraId: string) {
+  const camera = await prisma.camera.findUnique({
+    where: { id: cameraId },
+    select: { id: true }
+  });
+
+  if (!camera) {
+    notFound("Câmara não encontrada.");
+  }
+
+  const snapshots = await prisma.cameraSnapshot.findMany({
+    where: { cameraId },
+    orderBy: { capturedAt: "desc" },
+    take: SNAPSHOT_HISTORY_LIMIT
+  });
+
+  return snapshots.map(serializeCameraSnapshot);
+}
+
+export async function updateCameraSnapshot(id: string, input: unknown) {
+  const data = updateCameraSnapshotSchema.parse(input);
+  const current = await prisma.cameraSnapshot.findUnique({
+    where: { id }
+  });
+
+  if (!current) {
+    notFound("Snapshot não encontrado.");
+  }
+
+  const snapshot = await prisma.cameraSnapshot.update({
+    where: { id },
+    data: {
+      usabilityStatus: data.usabilityStatus,
+      isUsable: data.usabilityStatus
+        ? mapUsabilityStatusToIsUsable(data.usabilityStatus)
+        : undefined,
+      observedFlagColor: data.observedFlagColor,
+      notes: data.notes,
+      roiMetadata: data.roiMetadata as Prisma.InputJsonValue | undefined
+    }
+  });
+
+  await prisma.moderationEvent.create({
+    data: {
+      beachId: snapshot.beachId,
+      action: "camera_snapshot_updated",
+      notes: buildSnapshotUpdateNote(current, snapshot),
+      metadata: {
+        cameraId: snapshot.cameraId,
+        snapshotId: snapshot.id,
+        usabilityStatus: snapshot.usabilityStatus,
+        observedFlagColor: snapshot.observedFlagColor
+      }
+    }
+  });
+
+  return serializeCameraSnapshot(snapshot);
+}
+
+async function hasDuplicateSnapshot(imageHash: string) {
+  const existing = await prisma.cameraSnapshot.findFirst({
+    where: { imageHash },
+    select: { id: true }
+  });
+
+  return Boolean(existing);
+}
+
+function readImageMimeType(contentType: string | null) {
+  const mimeType = contentType?.split(";")[0]?.trim().toLowerCase();
+
+  if (!mimeType) {
+    badRequest("A resposta da snapshotUrl não indica um tipo de imagem.");
+  }
+
+  return mimeType;
+}
+
+function resolveCameraUpdateAction(wasActive: boolean, isActive: boolean) {
+  if (!wasActive && isActive) {
+    return "camera_activated";
+  }
+
+  if (wasActive && !isActive) {
+    return "camera_deactivated";
+  }
+
+  return "camera_updated";
+}
+
+function buildSnapshotUpdateNote(
+  before: { usabilityStatus: string; observedFlagColor: string | null },
+  after: { usabilityStatus: string; observedFlagColor: string | null }
+) {
+  if (before.observedFlagColor !== after.observedFlagColor) {
+    return "Cor observada do snapshot atualizada.";
+  }
+
+  if (before.usabilityStatus !== after.usabilityStatus) {
+    return "Estado de utilidade do snapshot atualizado.";
+  }
+
+  return "Snapshot atualizado no painel admin.";
+}
+
+function normalizeOptionalString(value: string | null | undefined) {
+  const normalized = value?.trim();
+
+  return normalized ? normalized : null;
+}
+
+function serializeCameraListItem(
+  camera: Prisma.CameraGetPayload<{
+    include: {
+      beach: true;
+      snapshots: true;
+    };
+  }>
+) {
+  return {
+    id: camera.id,
+    beachId: camera.beachId,
+    beachName: camera.beach.name,
+    name: camera.name,
+    provider: camera.provider,
+    snapshotUrl: camera.snapshotUrl,
+    streamUrl: camera.streamUrl,
+    mode: camera.mode,
+    isActive: camera.isActive,
+    lastSnapshotAt: camera.lastSnapshotAt,
+    latestSnapshot: camera.snapshots[0]
+      ? serializeCameraSnapshot(camera.snapshots[0])
+      : null
+  };
+}
+
+function serializeCameraDetail(
+  camera: Prisma.CameraGetPayload<{
+    include: {
+      beach: true;
+      snapshots: true;
+    };
+  }>
+) {
+  return {
+    id: camera.id,
+    beachId: camera.beachId,
+    beachName: camera.beach.name,
+    name: camera.name,
+    provider: camera.provider,
+    snapshotUrl: camera.snapshotUrl,
+    streamUrl: camera.streamUrl,
+    mode: camera.mode,
+    isActive: camera.isActive,
+    notes: camera.notes,
+    roiMetadata: camera.roiMetadata,
+    lastSnapshotAt: camera.lastSnapshotAt,
+    snapshots: camera.snapshots.map(serializeCameraSnapshot)
+  };
+}
+
+function serializeCameraSnapshot(snapshot: {
+  id: string;
+  cameraId: string;
+  beachId: string;
+  imageUrl: string;
+  sourceType: string;
+  capturedAt: Date;
+  fetchedAtServer: Date;
+  originalSnapshotUrl: string | null;
+  fileSizeBytes: number | null;
+  mimeType: string | null;
+  imageHash: string;
+  duplicateDetected: boolean;
+  isUsable: boolean | null;
+  usabilityStatus: string;
+  observedFlagColor: string | null;
+  roiMetadata: Prisma.JsonValue | null;
+  notes: string | null;
+  metadata: Prisma.JsonValue | null;
+  createdAt: Date;
+  updatedAt: Date;
+}) {
+  return {
+    id: snapshot.id,
+    cameraId: snapshot.cameraId,
+    beachId: snapshot.beachId,
+    imageUrl: snapshot.imageUrl,
+    sourceType: snapshot.sourceType,
+    capturedAt: snapshot.capturedAt,
+    fetchedAtServer: snapshot.fetchedAtServer,
+    originalSnapshotUrl: snapshot.originalSnapshotUrl,
+    fileSizeBytes: snapshot.fileSizeBytes,
+    mimeType: snapshot.mimeType,
+    imageHash: snapshot.imageHash,
+    duplicateDetected: snapshot.duplicateDetected,
+    isUsable: snapshot.isUsable,
+    usabilityStatus: snapshot.usabilityStatus,
+    observedFlagColor: snapshot.observedFlagColor,
+    roiMetadata: snapshot.roiMetadata,
+    notes: snapshot.notes,
+    metadata: snapshot.metadata,
+    createdAt: snapshot.createdAt,
+    updatedAt: snapshot.updatedAt
+  };
+}

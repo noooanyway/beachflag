@@ -1,68 +1,53 @@
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
+import type { UserRole } from "@/domain/auth/roles";
+import { canAccessAdmin, canManageCriticalAdmin } from "@/domain/auth/roles";
+import {
+  AUTH_SESSION_COOKIE_NAME,
+  getSessionFromRequest,
+  getSessionFromToken,
+  type AuthSession
+} from "@/lib/auth/session";
 
-export const ADMIN_COOKIE_NAME = "beachflag_admin_token";
-export const ADMIN_TOKEN_HEADER = "x-admin-token";
-
-export function getConfiguredAdminToken() {
-  return process.env.ADMIN_ACCESS_TOKEN;
-}
-
-export function isAdminTokenValid(
-  providedToken: string | null | undefined,
-  configuredToken = getConfiguredAdminToken()
-): boolean {
-  return Boolean(configuredToken) && providedToken === configuredToken;
-}
-
-export async function getAdminTokenFromRequest(request: Request) {
-  const authHeader = request.headers.get("authorization");
-
-  if (authHeader?.startsWith("Bearer ")) {
-    return authHeader.slice("Bearer ".length);
-  }
-
-  return (
-    request.headers.get(ADMIN_TOKEN_HEADER) ??
-    readCookieFromHeader(request.headers.get("cookie"), ADMIN_COOKIE_NAME)
-  );
-}
-
-export async function isAdminRequestAuthorized(request: Request) {
-  return isAdminTokenValid(await getAdminTokenFromRequest(request));
-}
-
-export async function getAdminTokenFromServerContext() {
-  const requestHeaders = await headers();
-  const authHeader = requestHeaders.get("authorization");
-
-  if (authHeader?.startsWith("Bearer ")) {
-    return authHeader.slice("Bearer ".length);
-  }
-
+export async function getCurrentSessionFromServerContext() {
   const cookieStore = await cookies();
 
-  return (
-    requestHeaders.get(ADMIN_TOKEN_HEADER) ??
-    cookieStore.get(ADMIN_COOKIE_NAME)?.value
-  );
+  return getSessionFromToken(cookieStore.get(AUTH_SESSION_COOKIE_NAME)?.value);
 }
 
-export async function isAdminServerContextAuthorized() {
-  return isAdminTokenValid(await getAdminTokenFromServerContext());
+export async function getCurrentSessionFromRequest(request: Request) {
+  return getSessionFromRequest(request);
 }
 
-function readCookieFromHeader(cookieHeader: string | null, name: string) {
-  if (!cookieHeader) {
-    return undefined;
+export async function isAdminRequestAuthorized(
+  request: Request,
+  options: { requireAdmin?: boolean } = {}
+) {
+  const session = await getCurrentSessionFromRequest(request);
+
+  return isSessionAuthorized(session, options);
+}
+
+export async function isAdminServerContextAuthorized(
+  options: { requireAdmin?: boolean } = {}
+) {
+  const session = await getCurrentSessionFromServerContext();
+
+  return isSessionAuthorized(session, options);
+}
+
+export function isSessionAuthorized(
+  session: AuthSession | null,
+  options: { requireAdmin?: boolean } = {}
+) {
+  if (!session || session.user.status !== "active") {
+    return false;
   }
 
-  const cookiesByName = new Map(
-    cookieHeader.split(";").map((cookie) => {
-      const [cookieName, ...valueParts] = cookie.trim().split("=");
+  return options.requireAdmin
+    ? canManageCriticalAdmin(session.user.role)
+    : canAccessAdmin(session.user.role);
+}
 
-      return [cookieName, valueParts.join("=")] as const;
-    })
-  );
-
-  return cookiesByName.get(name);
+export function getRoleFromSession(session: AuthSession | null): UserRole | null {
+  return session?.user.role ?? null;
 }

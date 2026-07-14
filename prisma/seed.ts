@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { hashPassword } from "../src/lib/auth/password";
 
 const prisma = new PrismaClient();
 
@@ -56,6 +57,64 @@ async function main() {
       where: { slug: beach.slug },
       update: beach,
       create: beach
+    });
+  }
+
+  const passwordHash = await hashPassword("DevPassword123!");
+  const users = [
+    {
+      email: "admin@example.com",
+      displayName: "Admin BeachFlag",
+      role: "admin",
+      isTrusted: true
+    },
+    {
+      email: "moderator@example.com",
+      displayName: "Moderador BeachFlag",
+      role: "moderator",
+      isTrusted: true
+    },
+    {
+      email: "trusted@example.com",
+      displayName: "Utilizador Confiável",
+      role: "trusted_user",
+      isTrusted: true
+    },
+    {
+      email: "lifeguard@example.com",
+      displayName: "Nadador-salvador Dev",
+      role: "lifeguard",
+      verifiedType: "lifeguard",
+      isTrusted: true
+    },
+    {
+      email: "user@example.com",
+      displayName: "Utilizador Dev",
+      role: "normal_user",
+      isTrusted: false
+    }
+  ] as const;
+
+  for (const user of users) {
+    await prisma.user.upsert({
+      where: { email: user.email },
+      update: {
+        displayName: user.displayName,
+        role: user.role,
+        verifiedType: "verifiedType" in user ? user.verifiedType : null,
+        status: "active",
+        isTrusted: user.isTrusted,
+        passwordHash
+      },
+      create: {
+        email: user.email,
+        displayName: user.displayName,
+        role: user.role,
+        verifiedType: "verifiedType" in user ? user.verifiedType : null,
+        status: "active",
+        isTrusted: user.isTrusted,
+        passwordHash
+      }
     });
   }
 }

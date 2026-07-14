@@ -2,6 +2,35 @@ import { z } from "zod";
 import { flagColorSchema } from "@/domain/flags/validation";
 
 export const adminBeachStatusSchema = z.enum(["active", "inactive"]);
+export const cameraModeSchema = z.enum(["fixed", "cyclic", "rotating", "unknown"]);
+export const cameraSnapshotUsabilityStatusSchema = z.enum([
+  "pending",
+  "usable",
+  "unusable"
+]);
+
+const optionalUrlSchema = z
+  .string()
+  .trim()
+  .url()
+  .or(z.literal(""))
+  .nullable()
+  .optional()
+  .transform((value) => (value === "" || value === null ? null : value));
+
+const optionalNotesSchema = z
+  .string()
+  .trim()
+  .max(1000)
+  .or(z.literal(""))
+  .nullable()
+  .optional()
+  .transform((value) => (value === "" || value === null ? null : value));
+
+const optionalJsonObjectSchema = z
+  .record(z.unknown())
+  .nullable()
+  .optional();
 
 export const createAdminBeachSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -42,4 +71,35 @@ export const adminReportsFilterSchema = z.object({
 
 export const updateSourceTrustSchema = z.object({
   trusted: z.boolean()
+});
+
+export const createAdminCameraSchema = z.object({
+  beachId: z.string().trim().min(1),
+  name: z.string().trim().min(2).max(120),
+  provider: z.string().trim().max(120).nullable().optional(),
+  snapshotUrl: optionalUrlSchema,
+  streamUrl: optionalUrlSchema,
+  mode: cameraModeSchema.default("unknown"),
+  isActive: z.boolean().default(true),
+  notes: optionalNotesSchema,
+  roiMetadata: optionalJsonObjectSchema
+});
+
+export const updateAdminCameraSchema = z.object({
+  beachId: z.string().trim().min(1).optional(),
+  name: z.string().trim().min(2).max(120).optional(),
+  provider: z.string().trim().max(120).nullable().optional(),
+  snapshotUrl: optionalUrlSchema,
+  streamUrl: optionalUrlSchema,
+  mode: cameraModeSchema.optional(),
+  isActive: z.boolean().optional(),
+  notes: optionalNotesSchema,
+  roiMetadata: optionalJsonObjectSchema
+});
+
+export const updateCameraSnapshotSchema = z.object({
+  usabilityStatus: cameraSnapshotUsabilityStatusSchema.optional(),
+  observedFlagColor: flagColorSchema.nullable().optional(),
+  notes: optionalNotesSchema,
+  roiMetadata: optionalJsonObjectSchema
 });

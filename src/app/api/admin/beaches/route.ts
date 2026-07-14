@@ -5,7 +5,7 @@ import { createAdminBeach, getAdminBeaches } from "@/lib/db/admin";
 
 export async function GET(request: Request) {
   try {
-    await requireAdminRequest(request);
+    await requireAdminRequest(request, { requireAdmin: true });
 
     return NextResponse.json({ beaches: await getAdminBeaches() });
   } catch (error) {
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    await requireAdminRequest(request);
+    await requireAdminRequest(request, { requireAdmin: true });
 
     const beach = await createAdminBeach(await request.json());
 

@@ -10,7 +10,7 @@ interface RouteContext {
 
 export async function PATCH(request: Request, context: RouteContext) {
   try {
-    await requireAdminRequest(request);
+    await requireAdminRequest(request, { requireAdmin: true });
 
     const { id } = await context.params;
     const input = updateSourceTrustSchema.parse(await request.json());

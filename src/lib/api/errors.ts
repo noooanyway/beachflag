@@ -28,6 +28,10 @@ export function unauthorized(message = "Acesso admin não autorizado"): never {
   throw new ApiError(401, message);
 }
 
+export function forbidden(message = "Sem permissão"): never {
+  throw new ApiError(403, message);
+}
+
 export function handleApiError(error: unknown): NextResponse {
   if (error instanceof ApiError) {
     return NextResponse.json(

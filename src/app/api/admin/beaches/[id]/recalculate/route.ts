@@ -9,7 +9,7 @@ interface RouteContext {
 
 export async function POST(request: Request, context: RouteContext) {
   try {
-    await requireAdminRequest(request);
+    await requireAdminRequest(request, { requireAdmin: true });
 
     const { id } = await context.params;
     const result = await recalculateAdminBeachState(id);

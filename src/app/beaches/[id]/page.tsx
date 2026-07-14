@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PublicAuthNav } from "@/components/auth/public-auth-nav";
 import { BeachDetailClient } from "@/components/beach-detail-client";
 import { ErrorState } from "@/components/error-state";
 import { SafetyDisclaimer } from "@/components/safety-disclaimer";
@@ -25,6 +26,7 @@ export default async function BeachPage({ params }: BeachPageProps) {
   if (!result.ok) {
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-6 py-8 sm:px-8 lg:px-10">
+        <PublicAuthNav />
         <Link className="text-sm font-medium text-ocean-700" href="/">
           Voltar às praias
         </Link>
@@ -36,6 +38,7 @@ export default async function BeachPage({ params }: BeachPageProps) {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-8 px-6 py-8 sm:px-8 lg:px-10">
+      <PublicAuthNav />
       <Link className="text-sm font-medium text-ocean-700" href="/">
         Voltar às praias
       </Link>
@@ -58,6 +61,12 @@ export default async function BeachPage({ params }: BeachPageProps) {
       </header>
 
       <BeachDetailClient
+        beach={{
+          id: result.beach.id,
+          name: result.beach.name,
+          latitude: result.beach.latitude,
+          longitude: result.beach.longitude
+        }}
         beachId={result.beach.id}
         initialReports={result.reports}
         initialState={result.state}
