@@ -215,6 +215,32 @@ curl -b cookies.txt http://localhost:3000/api/admin/summary
 
 ## Contas, fotografias e moderação
 
+### Catálogo de câmaras — recolha antes do ML
+
+Abre **Administração → Câmaras** (`/admin/cameras`) e escolhe **Registar câmara
+candidata**. Associa a praia, dá um nome à fonte e guarda a página onde a
+encontraste. Podes indicar fornecedor, notas, visibilidade da bandeira e o
+estado da autorização, mesmo sem conhecer ainda o endereço direto da imagem.
+
+O catálogo tem pesquisa por câmara/praia/fornecedor e os estados **Por analisar**,
+**Em análise**, **Validada** e **Descartada**. As novas candidatas começam sem
+captura pela ligação. A configuração técnica é opcional nesta fase: ligações
+diretas de imagem/vídeo, modo da câmara e zona da bandeira ficam disponíveis
+para revisão posterior. A página de origem pode ter um player; não é equivalente
+ao endereço direto de uma imagem que o servidor consiga captar.
+
+Para validar uma fonte, regista uma ligação direta e confirma visibilidade e
+autorização. Podes carregar amostras manualmente para rever o enquadramento.
+O registo e a revisão ficam auditados. Guardar câmaras não procura webcams na
+internet, não inicia captura periódica, não executa ML e não cria reports de
+bandeira. Os registos anteriores mantêm as configurações e começam por analisar.
+As fontes em recolha não são expostas pela consulta pública da praia; só as
+validadas e ativas.
+
+A próxima etapa será selecionar fontes utilizáveis, recolher amostras e testar
+um fornecedor de visão separado. A decisão pública continuará a usar o motor
+de confiança.
+
 ### Pendentes funcionais concluídos em 8 de dezembro
 
 A lista **Administração → Praias** tem pesquisa por nome/município/código APA,

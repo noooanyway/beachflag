@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { flagColorSchema } from "@/domain/flags/validation";
+import { cameraCatalogueIssues } from "@/domain/cameras/catalogue";
 
 export const adminBeachStatusSchema = z.enum(["active", "inactive"]);
 export const cameraModeSchema = z.enum(["fixed", "cyclic", "rotating", "unknown"]);
@@ -8,15 +9,6 @@ export const cameraSnapshotUsabilityStatusSchema = z.enum([
   "usable",
   "unusable"
 ]);
-
-const optionalUrlSchema = z
-  .string()
-  .trim()
-  .url()
-  .or(z.literal(""))
-  .nullable()
-  .optional()
-  .transform((value) => (value === "" || value === null ? null : value));
 
 const optionalNotesSchema = z
   .string()
@@ -78,24 +70,41 @@ export const updateSourceTrustSchema = z.object({
   trusted: z.boolean()
 });
 
+const cameraUrlSchema = z.string().trim().max(2048).url()
+  .refine((value) => { try { const url = new URL(value); return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password; } catch { return false; } }, "Usa uma ligação HTTP/HTTPS sem credenciais incorporadas.")
+  .or(z.literal("")).nullable().optional().transform((value) => value ? new URL(value).toString() : value === undefined ? undefined : null);
+export const cameraCatalogueStatusSchema = z.enum(["candidate", "reviewing", "validated", "discarded"]);
+export const cameraFlagVisibilitySchema = z.enum(["unknown", "visible", "not_visible"]);
+export const cameraUsagePermissionSchema = z.enum(["unknown", "allowed", "denied"]);
+
 export const createAdminCameraSchema = z.object({
   beachId: z.string().trim().min(1),
   name: z.string().trim().min(2).max(120),
   provider: z.string().trim().max(120).nullable().optional(),
-  snapshotUrl: optionalUrlSchema,
-  streamUrl: optionalUrlSchema,
+  sourcePageUrl: cameraUrlSchema,
+  catalogueStatus: cameraCatalogueStatusSchema.default("candidate"),
+  flagVisibility: cameraFlagVisibilitySchema.default("unknown"),
+  usagePermission: cameraUsagePermissionSchema.default("unknown"),
+  snapshotUrl: cameraUrlSchema,
+  streamUrl: cameraUrlSchema,
   mode: cameraModeSchema.default("unknown"),
-  isActive: z.boolean().default(true),
+  isActive: z.boolean().default(false),
   notes: optionalNotesSchema,
   roiMetadata: optionalJsonObjectSchema
+}).superRefine((camera, context) => {
+  for (const message of cameraCatalogueIssues(camera)) context.addIssue({ code: "custom", message });
 });
 
 export const updateAdminCameraSchema = z.object({
   beachId: z.string().trim().min(1).optional(),
   name: z.string().trim().min(2).max(120).optional(),
   provider: z.string().trim().max(120).nullable().optional(),
-  snapshotUrl: optionalUrlSchema,
-  streamUrl: optionalUrlSchema,
+  sourcePageUrl: cameraUrlSchema,
+  catalogueStatus: cameraCatalogueStatusSchema.optional(),
+  flagVisibility: cameraFlagVisibilitySchema.optional(),
+  usagePermission: cameraUsagePermissionSchema.optional(),
+  snapshotUrl: cameraUrlSchema,
+  streamUrl: cameraUrlSchema,
   mode: cameraModeSchema.optional(),
   isActive: z.boolean().optional(),
   notes: optionalNotesSchema,

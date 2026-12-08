@@ -2,6 +2,25 @@
 
 Data da revisão: 8 de dezembro de 2026.
 
+## Atualização: catálogo de câmaras
+
+Por indicação posterior, foi retomada apenas a organização das fontes, antes de
+avançar para ML. `/admin/cameras` é agora um catálogo de candidatas: praia,
+fornecedor, página de origem, notas, estado de revisão, visibilidade da bandeira
+e autorização registada pelo operador. Há pesquisa e filtros de revisão.
+É possível registar só a página de origem, sem conhecer a ligação direta.
+As novas candidatas ficam sem captura ativa; os registos anteriores são preservados.
+
+A validação exige ligação direta, bandeira visível e autorização confirmada.
+Alterações parciais também são verificadas contra os dados persistidos. Registo,
+atualização e auditoria com autor são transacionais. A nona migration acrescenta
+estes dados sem remover fontes existentes. Não há deteção, treino ML, pesquisa
+automática de webcams ou recolha periódica nesta entrega. A etapa seguinte é
+rever fontes reais e recolher amostras adequadas, antes de ligar um fornecedor de visão.
+Na validação desta passagem passaram 205 testes unitários/API, 17 de integração
+PostgreSQL e seis E2E Chromium, incluindo o registo e a revisão de uma candidata.
+Typecheck, lint e build de produção também foram verificados.
+
 ## Balanço do trabalho de hoje
 
 O catálogo passou a incluir 761 praias APA e os cinco registos locais (766).
@@ -83,7 +102,7 @@ de segurança completa ou a um piloto com utilizadores.
 | Correções | Prazo de 5 a 120 minutos, motivo e responsável | Implementado |
 | Fotografias | Upload privado, validação real, retenção e revisão | Implementado; alojamento persistente por configurar |
 | Reputação | Moderação e recompensas por confirmação verificada | Implementado com deduplicação; calibração no terreno pendente |
-| Câmaras | Cadastro, endereços de imagem/vídeo e capturas manuais | Preparação existente |
+| Câmaras | Catálogo de candidatas, revisão, fontes e amostras manuais | Recolha organizada implementada; ML posterior |
 | ML | Ingestão e armazenamento de observações | Integração parcial, análise automática e painel ML em falta |
 | Arranque | Ficheiro Windows com duplo clique | Preparado para desenvolvimento com PostgreSQL disponível |
 
@@ -264,6 +283,7 @@ pública manteve HTTP 200 com as 766 praias.
 - Piloto numa ou duas praias com observadores locais.
 - Procedimento de confirmação de entidades verificadas.
 - Deteção de bandeiras em vídeos e imagens, treino ou adaptação de modelos.
+- Recolha automática periódica de câmaras; o catálogo e a revisão manual já foram retomados.
 - Interface `FlagVisionProvider`, fornecedor mock e painel de análise ML.
 - Configuração de emails e trabalho adicional de login/MFA, por indicação mais recente.
 

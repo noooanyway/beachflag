@@ -46,6 +46,7 @@ export async function getBeachDetail(idOrSlug: string) {
     include: {
       flagState: true,
       cameras: {
+        where: { isActive: true, catalogueStatus: "validated" },
         orderBy: { name: "asc" }
       }
     }

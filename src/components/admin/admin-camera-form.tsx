@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { CAMERA_CATALOGUE_LABELS, CAMERA_VISIBILITY_LABELS, CAMERA_PERMISSION_LABELS } from "@/domain/cameras/catalogue";
 
 interface BeachOption {
   id: string;
@@ -14,6 +15,10 @@ interface CameraFormValue {
   beachId: string;
   name: string;
   provider: string | null;
+  sourcePageUrl: string | null;
+  catalogueStatus: string;
+  flagVisibility: string;
+  usagePermission: string;
   snapshotUrl: string | null;
   streamUrl: string | null;
   mode: string;
@@ -60,6 +65,10 @@ export function AdminCameraForm({ beaches, camera }: AdminCameraFormProps) {
             beachId: formData.get("beachId"),
             name: formData.get("name"),
             provider: formData.get("provider") || null,
+            sourcePageUrl: formData.get("sourcePageUrl") || null,
+            catalogueStatus: formData.get("catalogueStatus"),
+            flagVisibility: formData.get("flagVisibility"),
+            usagePermission: formData.get("usagePermission"),
             snapshotUrl: formData.get("snapshotUrl") || null,
             streamUrl: formData.get("streamUrl") || null,
             mode: formData.get("mode"),
@@ -73,8 +82,9 @@ export function AdminCameraForm({ beaches, camera }: AdminCameraFormProps) {
       if (!response.ok) {
         const payload = (await response.json().catch(() => null)) as {
           error?: string;
+          details?: { formErrors?: string[] };
         } | null;
-        throw new Error(payload?.error ?? "Não foi possível guardar a câmara.");
+        throw new Error(payload?.details?.formErrors?.[0] ?? payload?.error ?? "Não foi possível guardar a câmara.");
       }
 
       setMessage(isEditing ? "Câmara atualizada." : "Câmara criada.");
@@ -100,17 +110,20 @@ export function AdminCameraForm({ beaches, camera }: AdminCameraFormProps) {
   return (
     <section className="rounded-lg border border-ocean-100 bg-white p-5 shadow-sm">
       <h2 className="text-lg font-semibold text-ocean-900">
-        {isEditing ? "Editar câmara" : "Criar câmara"}
+        {isEditing ? "Editar fonte de imagem" : "Registar câmara candidata"}
       </h2>
+      <p className="mt-2 text-sm leading-6 text-slate-600">Começa pela página onde encontraste a câmara. As ligações diretas e a zona da bandeira podem ser configuradas depois. Guardar uma fonte não inicia recolha automática nem análise ML.</p>
       <form className="mt-4 grid gap-4" onSubmit={handleSubmit}>
         <label className="grid gap-2 text-sm font-medium text-slate-800">
           Praia
           <select
+            aria-label="Praia"
             className="h-10 rounded-md border border-slate-300 px-3"
-            defaultValue={camera?.beachId ?? beaches[0]?.id ?? ""}
+            defaultValue={camera?.beachId ?? ""}
             name="beachId"
             required
           >
+            <option value="">Escolher praia</option>
             {beaches.map((beach) => (
               <option key={beach.id} value={beach.id}>
                 {beach.name}
@@ -122,18 +135,27 @@ export function AdminCameraForm({ beaches, camera }: AdminCameraFormProps) {
         <TextInput defaultValue={camera?.name ?? ""} label="Nome" name="name" />
         <TextInput
           defaultValue={camera?.provider ?? ""}
-          label="Provider"
+          label="Fornecedor ou entidade"
           name="provider"
         />
+        <TextInput defaultValue={camera?.sourcePageUrl ?? ""} label="Página de origem da câmara" name="sourcePageUrl" type="url" />
+        <CatalogueSelect label="Estado da recolha" name="catalogueStatus" value={camera?.catalogueStatus ?? "candidate"} options={CAMERA_CATALOGUE_LABELS} />
+        <CatalogueSelect label="Visibilidade da bandeira" name="flagVisibility" value={camera?.flagVisibility ?? "unknown"} options={CAMERA_VISIBILITY_LABELS} />
+        <CatalogueSelect label="Autorização de utilização das imagens" name="usagePermission" value={camera?.usagePermission ?? "unknown"} options={CAMERA_PERMISSION_LABELS} />
+        <p className="text-xs leading-5 text-slate-500">Para marcar como validada: confirma a visibilidade e a autorização e indica uma ligação direta de imagem ou vídeo. A validação da fonte não significa que um modelo já consiga reconhecer a bandeira.</p>
+        <Textarea defaultValue={camera?.notes ?? ""} label="Notas da recolha e revisão" name="notes" rows={3} />
+        <details>
+          <summary className="cursor-pointer text-sm font-semibold text-ocean-800">Configuração técnica (opcional nesta fase)</summary>
+          <div className="mt-4 grid gap-4">
         <TextInput
           defaultValue={camera?.snapshotUrl ?? ""}
-          label="snapshotUrl"
+          label="Ligação direta de imagem"
           name="snapshotUrl"
           type="url"
         />
         <TextInput
           defaultValue={camera?.streamUrl ?? ""}
-          label="streamUrl"
+          label="Ligação direta de vídeo"
           name="streamUrl"
           type="url"
         />
@@ -151,27 +173,18 @@ export function AdminCameraForm({ beaches, camera }: AdminCameraFormProps) {
             ))}
           </select>
         </label>
+        <Textarea defaultValue={formatJson(camera?.roiMetadata)} label="Zona da bandeira — configuração avançada em JSON" name="roiMetadata" rows={5} />
+          </div>
+        </details>
         <label className="flex items-center gap-3 text-sm text-slate-700">
           <input
             className="h-4 w-4 rounded border-slate-300 text-ocean-700"
-            defaultChecked={camera?.isActive ?? true}
+            defaultChecked={camera?.isActive ?? false}
             name="isActive"
             type="checkbox"
           />
-          Ativa
+          Permitir captura a partir da ligação
         </label>
-        <Textarea
-          defaultValue={camera?.notes ?? ""}
-          label="Notas"
-          name="notes"
-          rows={3}
-        />
-        <Textarea
-          defaultValue={formatJson(camera?.roiMetadata)}
-          label="ROI metadata JSON"
-          name="roiMetadata"
-          rows={8}
-        />
         {message ? <p className="text-sm text-emerald-700">{message}</p> : null}
         {error ? <p className="text-sm text-red-700">{error}</p> : null}
         <button
@@ -184,6 +197,14 @@ export function AdminCameraForm({ beaches, camera }: AdminCameraFormProps) {
       </form>
     </section>
   );
+}
+
+function CatalogueSelect({ label, name, value, options }: { label: string; name: string; value: string; options: Record<string, string> }) {
+  return <label className="grid gap-2 text-sm font-medium text-slate-800">{label}
+    <select aria-label={label} className="h-10 rounded-md border border-slate-300 px-3" name={name} defaultValue={value}>
+      {Object.entries(options).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+    </select>
+  </label>;
 }
 
 function parseOptionalJson(value: FormDataEntryValue | null) {
@@ -202,7 +223,7 @@ function parseOptionalJson(value: FormDataEntryValue | null) {
 
     return parsed;
   } catch {
-    throw new Error("A ROI metadata tem de ser um objeto JSON válido.");
+    throw new Error("A configuração da zona da bandeira tem de ser um objeto JSON válido.");
   }
 }
 
@@ -233,6 +254,9 @@ function TextInput({
         defaultValue={defaultValue}
         name={name}
         type={type}
+        required={name === "name"}
+        minLength={name === "name" ? 2 : undefined}
+        maxLength={type === "url" ? 2048 : 120}
       />
     </label>
   );

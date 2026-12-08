@@ -6,6 +6,22 @@ import {
 } from "@/domain/admin/validation";
 
 describe("admin camera validation", () => {
+  it("stores a candidate from the source page without knowing image or video addresses", () => {
+    expect(createAdminCameraSchema.parse({ beachId: "beach", name: "Fonte candidata", sourcePageUrl: "https://example.test/webcam" }))
+      .toMatchObject({ catalogueStatus: "candidate", flagVisibility: "unknown", usagePermission: "unknown", isActive: false });
+  });
+  it("requires reviewed evidence before marking a source validated", () => {
+    const candidate = { beachId: "beach", name: "Fonte candidata", catalogueStatus: "validated" };
+    expect(createAdminCameraSchema.safeParse(candidate).success).toBe(false);
+    expect(createAdminCameraSchema.safeParse({ ...candidate, snapshotUrl: "https://example.test/a.jpg", flagVisibility: "visible", usagePermission: "allowed" }).success).toBe(true);
+  });
+  it.each(["javascript:alert(1)", "file:///etc/passwd", "ftp://example.test/webcam", "https://user:password@example.test/webcam"])("rejects unsafe catalogue URL %s", (sourcePageUrl) => {
+    expect(createAdminCameraSchema.safeParse({ beachId: "beach", name: "Fonte", sourcePageUrl }).success).toBe(false);
+  });
+  it("does not allow discarded or denied sources to remain active", () => {
+    expect(createAdminCameraSchema.safeParse({ beachId: "beach", name: "Fonte", catalogueStatus: "discarded", isActive: true }).success).toBe(false);
+    expect(createAdminCameraSchema.safeParse({ beachId: "beach", name: "Fonte", usagePermission: "denied", isActive: true }).success).toBe(false);
+  });
   it("validates camera creation input", () => {
     const result = createAdminCameraSchema.parse({
       beachId: "beach-1",

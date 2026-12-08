@@ -8,6 +8,7 @@ import { isAdminServerContextAuthorized } from "@/lib/admin/auth";
 import { getAdminBeachOptions } from "@/lib/db/admin";
 import { getAdminCameraDetail } from "@/lib/db/cameras";
 import { formatRelativeTime } from "@/lib/ui/format";
+import { CAMERA_CATALOGUE_LABELS, CAMERA_VISIBILITY_LABELS, CAMERA_PERMISSION_LABELS } from "@/domain/cameras/catalogue";
 
 export const dynamic = "force-dynamic";
 
@@ -25,13 +26,17 @@ export default async function AdminCameraDetailPage({
   return (
     <AdminShell
       authorized={authorized}
-      description="Configuração, captura e curadoria manual de snapshots da câmara."
+      description="Recolha da fonte, revisão e amostras de imagem para preparar uma futura integração de visão."
       title={result?.ok ? result.camera.name : "Câmara"}
     >
       {result?.ok ? (
         <div className="grid gap-6">
           <section className="rounded-lg border border-ocean-100 bg-white p-5 text-sm text-slate-700 shadow-sm">
             <div className="grid gap-2">
+              <p><span className="font-medium text-slate-900">Recolha:</span> {CAMERA_CATALOGUE_LABELS[result.camera.catalogueStatus]}</p>
+              <p><span className="font-medium text-slate-900">Bandeira:</span> {CAMERA_VISIBILITY_LABELS[result.camera.flagVisibility]}</p>
+              <p><span className="font-medium text-slate-900">Utilização:</span> {CAMERA_PERMISSION_LABELS[result.camera.usagePermission]}</p>
+              {result.camera.sourcePageUrl && <p><a className="text-ocean-800 underline" href={result.camera.sourcePageUrl} target="_blank" rel="noreferrer">Abrir página de origem</a></p>}
               <p>
                 <span className="font-medium text-slate-900">Praia:</span>{" "}
                 <Link
@@ -47,23 +52,24 @@ export default async function AdminCameraDetailPage({
               </p>
               <p>
                 <span className="font-medium text-slate-900">
-                  Última captura:
+                  Última amostra:
                 </span>{" "}
                 {formatRelativeTime(result.camera.lastSnapshotAt)}
               </p>
               <p className="break-all">
-                <span className="font-medium text-slate-900">snapshotUrl:</span>{" "}
+                <span className="font-medium text-slate-900">Imagem direta:</span>{" "}
                 {result.camera.snapshotUrl ?? "Não configurada"}
               </p>
               <p className="break-all">
-                <span className="font-medium text-slate-900">streamUrl:</span>{" "}
+                <span className="font-medium text-slate-900">Vídeo direto:</span>{" "}
                 {result.camera.streamUrl ?? "Não configurada"}
               </p>
             </div>
           </section>
           <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
             <div className="grid gap-6">
-              <AdminCameraActions cameraId={result.camera.id} />
+              <AdminCameraActions cameraId={result.camera.id} canCapture={result.camera.isActive && Boolean(result.camera.snapshotUrl)} />
+              <p className="text-sm leading-6 text-slate-600">Podes carregar uma amostra manual para rever o enquadramento. Para captar pela ligação, configura uma imagem direta e permite a captura. Estas ações não criam reports de bandeira nem executam ML.</p>
               <AdminCameraForm
                 beaches={result.beaches}
                 camera={result.camera}

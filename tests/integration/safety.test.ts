@@ -53,6 +53,27 @@ describe.skipIf(!databaseUrl)("moderation, private media and account lifecycle i
     expect((await db.user.findUniqueOrThrow({ where: { id: owner.id } })).reputationScore).toBe(24);
     expect(await db.reputationEvent.count({ where: { userId: owner.id } })).toBe(8);
   });
+  it("collects and reviews a camera without producing flag or ML observations", async () => {
+    const { beach, moderator } = await fixture();
+    const { createAdminCamera, updateAdminCamera, listAdminCameras } = await import("@/lib/db/cameras");
+    const { getBeachDetail } = await import("@/lib/db/beaches");
+    const reportsBefore = await db.flagReport.count();
+    const mlBefore = await db.mLObservation.count();
+    const camera = await createAdminCamera({ beachId: beach.id, name: "Câmara candidata de teste", sourcePageUrl: "https://example.test/praia", provider: "Fornecedor de teste" }, moderator.id);
+    expect(camera).toMatchObject({ catalogueStatus: "candidate", isActive: false, snapshotUrl: null });
+    expect((await getBeachDetail(beach.id)).cameras).toHaveLength(0);
+    expect(await db.moderationEvent.count({ where: { action: "camera_created", actorUserId: moderator.id, beachId: beach.id } })).toBe(1);
+    await expect(updateAdminCamera(camera.id, { catalogueStatus: "validated" }, moderator.id)).rejects.toThrow();
+    expect((await db.camera.findUniqueOrThrow({ where: { id: camera.id } })).catalogueStatus).toBe("candidate");
+    await updateAdminCamera(camera.id, { catalogueStatus: "validated", flagVisibility: "visible", usagePermission: "allowed", snapshotUrl: "https://example.test/frame.jpg", isActive: true }, moderator.id);
+    expect((await getBeachDetail(beach.id)).cameras).toHaveLength(1);
+    await expect(updateAdminCamera(camera.id, { snapshotUrl: null }, moderator.id)).rejects.toThrow();
+    expect((await listAdminCameras({ status: "validated", query: "Fornecedor de teste" })).some((c) => c.id === camera.id)).toBe(true);
+    await expect(updateAdminCamera(camera.id, { catalogueStatus: "discarded", isActive: true }, moderator.id)).rejects.toThrow();
+    await updateAdminCamera(camera.id, { catalogueStatus: "discarded", isActive: false }, moderator.id);
+    expect(await db.flagReport.count()).toBe(reportsBefore);
+    expect(await db.mLObservation.count()).toBe(mlBefore);
+  });
   it("rewards independent verified consensus once, including across recalculations and repeated observations", async () => {
     const { owner, beach, report } = await fixture();
     const { recalculateBeachState } = await import("@/lib/db/flag-state");

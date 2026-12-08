@@ -99,3 +99,27 @@ test("a lista administrativa pagina e encontra uma praia na última página", as
   await expect(page.getByText("1 praias · Página 1 de 1")).toBeVisible();
   await expect(page.getByRole("cell", { name: "Catálogo E2E 054", exact: true })).toBeVisible();
 });
+
+test("o catálogo guarda uma câmara candidata pela página de origem e permite rever a recolha", async ({ page, context }) => {
+  await useFixtureSession(context, adminId);
+  await page.goto("/admin/cameras/new");
+  await page.getByLabel("Praia", { exact: true }).selectOption(beachId);
+  await page.getByLabel("Nome", { exact: true }).fill("Câmara candidata E2E");
+  await page.getByLabel("Fornecedor ou entidade").fill("Entidade de teste");
+  await page.getByLabel("Página de origem da câmara").fill("https://example.test/praia-webcam");
+  await page.getByLabel("Notas da recolha e revisão").fill("Ainda falta identificar a ligação direta e verificar o enquadramento.");
+  await page.getByRole("button", { name: "Guardar câmara", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/cameras\/(?!new)[^/]+$/);
+  await expect(page.getByRole("link", { name: "Abrir página de origem" })).toBeVisible();
+  await page.getByLabel("Estado da recolha", { exact: true }).selectOption("reviewing");
+  await page.getByRole("button", { name: "Guardar câmara", exact: true }).click();
+  await expect.poll(async () => (await db.camera.findFirstOrThrow({ where: { name: "Câmara candidata E2E" } })).catalogueStatus).toBe("reviewing");
+  await page.goto("/admin/cameras?query=Câmara candidata E2E&status=reviewing");
+  await expect(page.getByRole("heading", { name: "Catálogo de câmaras" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Em análise", exact: true })).toBeVisible();
+  const camera = await db.camera.findFirstOrThrow({ where: { name: "Câmara candidata E2E" } });
+  expect(camera.isActive).toBe(false);
+  expect(camera.snapshotUrl).toBeNull();
+  expect(camera.sourcePageUrl).toBe("https://example.test/praia-webcam");
+  expect(await db.mLObservation.count({ where: { cameraId: camera.id } })).toBe(0);
+});

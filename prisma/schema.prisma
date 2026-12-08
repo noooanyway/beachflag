@@ -433,6 +433,10 @@ model Camera {
   beachId        String
   name           String
   provider       String?
+  sourcePageUrl  String?
+  catalogueStatus CameraCatalogueStatus @default(candidate)
+  flagVisibility CameraFlagVisibility @default(unknown)
+  usagePermission CameraUsagePermission @default(unknown)
   snapshotUrl    String?
   streamUrl      String?
   stillImageUrl  String?
@@ -449,6 +453,26 @@ model Camera {
 
   @@index([beachId])
   @@index([isActive])
+  @@index([catalogueStatus])
+}
+
+enum CameraCatalogueStatus {
+  candidate
+  reviewing
+  validated
+  discarded
+}
+
+enum CameraFlagVisibility {
+  unknown
+  visible
+  not_visible
+}
+
+enum CameraUsagePermission {
+  unknown
+  allowed
+  denied
 }
 
 model CameraSnapshot {

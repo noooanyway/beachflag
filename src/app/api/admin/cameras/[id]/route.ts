@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdminRequest } from "@/lib/admin/guard";
 import { handleApiError } from "@/lib/api/errors";
 import { getAdminCameraDetail, updateAdminCamera } from "@/lib/db/cameras";
+import { readJsonBody } from "@/lib/api/request-body";
 
 interface CameraRouteContext {
   params: Promise<{ id: string }>;
@@ -20,9 +21,9 @@ export async function GET(request: Request, context: CameraRouteContext) {
 
 export async function PATCH(request: Request, context: CameraRouteContext) {
   try {
-    await requireAdminRequest(request, { requireAdmin: true });
+    const session = await requireAdminRequest(request, { requireAdmin: true });
     const { id } = await context.params;
-    const camera = await updateAdminCamera(id, await request.json());
+    const camera = await updateAdminCamera(id, await readJsonBody(request), session.user.id);
 
     return NextResponse.json({ camera });
   } catch (error) {

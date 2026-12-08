@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 
-export function AdminCameraActions({ cameraId }: { cameraId: string }) {
+export function AdminCameraActions({ cameraId, canCapture = true }: { cameraId: string; canCapture?: boolean }) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -81,7 +81,7 @@ export function AdminCameraActions({ cameraId }: { cameraId: string }) {
       <div className="mt-4 grid gap-4">
         <button
           className="h-10 rounded-md bg-ocean-700 px-4 text-sm font-semibold text-white disabled:bg-slate-300"
-          disabled={isCapturing}
+          disabled={isCapturing || !canCapture}
           onClick={captureSnapshot}
           type="button"
         >

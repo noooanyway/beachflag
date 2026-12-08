@@ -14,11 +14,21 @@ import {
   storeCameraSnapshotFile
 } from "@/lib/cameras/snapshot-storage";
 import { prisma } from "./prisma";
+import { cameraCatalogueIssues } from "@/domain/cameras/catalogue";
 
 const SNAPSHOT_HISTORY_LIMIT = 50;
 
-export async function listAdminCameras() {
+export async function listAdminCameras(filters: { query?: string; status?: string } = {}) {
   const cameras = await prisma.camera.findMany({
+    where: {
+      ...(filters.status && ["candidate", "reviewing", "validated", "discarded"].includes(filters.status)
+        ? { catalogueStatus: filters.status as "candidate" | "reviewing" | "validated" | "discarded" } : {}),
+      ...(filters.query?.trim() ? { OR: [
+        { name: { contains: filters.query.trim().slice(0, 120), mode: "insensitive" as const } },
+        { provider: { contains: filters.query.trim().slice(0, 120), mode: "insensitive" as const } },
+        { beach: { name: { contains: filters.query.trim().slice(0, 120), mode: "insensitive" as const } } }
+      ] } : {})
+    },
     include: {
       beach: true,
       snapshots: {
@@ -32,7 +42,7 @@ export async function listAdminCameras() {
   return cameras.map(serializeCameraListItem);
 }
 
-export async function createAdminCamera(input: unknown) {
+export async function createAdminCamera(input: unknown, actorUserId?: string) {
   const data = createAdminCameraSchema.parse(input);
 
   const beach = await prisma.beach.findUnique({
@@ -44,32 +54,39 @@ export async function createAdminCamera(input: unknown) {
     notFound("Praia não encontrada.");
   }
 
-  const camera = await prisma.camera.create({
-    data: {
-      beachId: data.beachId,
-      name: data.name,
-      provider: normalizeOptionalString(data.provider),
-      snapshotUrl: data.snapshotUrl,
-      streamUrl: data.streamUrl,
-      stillImageUrl: data.snapshotUrl,
-      mode: data.mode,
-      isActive: data.isActive,
-      notes: data.notes,
-      roiMetadata: data.roiMetadata as Prisma.InputJsonValue | undefined
-    },
-    include: { beach: true }
-  });
+  return prisma.$transaction(async (tx) => {
+    const camera = await tx.camera.create({
+      data: {
+        beachId: data.beachId,
+        name: data.name,
+        provider: normalizeOptionalString(data.provider),
+        sourcePageUrl: data.sourcePageUrl,
+        catalogueStatus: data.catalogueStatus,
+        flagVisibility: data.flagVisibility,
+        usagePermission: data.usagePermission,
+        snapshotUrl: data.snapshotUrl,
+        streamUrl: data.streamUrl,
+        stillImageUrl: data.snapshotUrl,
+        mode: data.mode,
+        isActive: data.isActive,
+        notes: data.notes,
+        roiMetadata: data.roiMetadata as Prisma.InputJsonValue | undefined
+      },
+      include: { beach: true }
+    });
 
-  await prisma.moderationEvent.create({
-    data: {
-      beachId: camera.beachId,
-      action: "camera_created",
-      notes: "Câmara criada no painel admin.",
-      metadata: { cameraId: camera.id }
-    }
-  });
+    await tx.moderationEvent.create({
+      data: {
+        beachId: camera.beachId,
+        actorUserId,
+        action: "camera_created",
+        notes: "Câmara criada no painel admin.",
+        metadata: { cameraId: camera.id }
+      }
+    });
 
-  return camera;
+    return camera;
+  });
 }
 
 export async function getAdminCameraDetail(id: string) {
@@ -91,65 +108,75 @@ export async function getAdminCameraDetail(id: string) {
   return serializeCameraDetail(camera);
 }
 
-export async function updateAdminCamera(id: string, input: unknown) {
+export async function updateAdminCamera(id: string, input: unknown, actorUserId?: string) {
   const data = updateAdminCameraSchema.parse(input);
-  const current = await prisma.camera.findUnique({
-    where: { id },
-    select: { id: true, beachId: true, isActive: true }
-  });
-
-  if (!current) {
-    notFound("Câmara não encontrada.");
-  }
-
-  if (data.beachId) {
-    const beach = await prisma.beach.findUnique({
-      where: { id: data.beachId },
-      select: { id: true }
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Camera" WHERE id = ${id} FOR UPDATE`;
+    const current = await tx.camera.findUnique({
+      where: { id },
     });
 
-    if (!beach) {
-      notFound("Praia não encontrada.");
+    if (!current) {
+      notFound("Câmara não encontrada.");
     }
-  }
+    const issues = cameraCatalogueIssues({ ...current, ...data });
+    if (issues.length) badRequest(issues.join(" "));
 
-  const camera = await prisma.camera.update({
-    where: { id },
-    data: {
-      beachId: data.beachId,
-      name: data.name,
-      provider:
-        data.provider === undefined
-          ? undefined
-          : normalizeOptionalString(data.provider),
-      snapshotUrl: data.snapshotUrl,
-      streamUrl: data.streamUrl,
-      stillImageUrl:
-        data.snapshotUrl === undefined ? undefined : data.snapshotUrl,
-      mode: data.mode,
-      isActive: data.isActive,
-      notes: data.notes,
-      roiMetadata: data.roiMetadata as Prisma.InputJsonValue | undefined
-    },
-    include: {
-      beach: true,
-      snapshots: {
-        orderBy: { capturedAt: "desc" },
-        take: SNAPSHOT_HISTORY_LIMIT
+    if (data.beachId) {
+      const beach = await tx.beach.findUnique({
+        where: { id: data.beachId },
+        select: { id: true }
+      });
+
+      if (!beach) {
+        notFound("Praia não encontrada.");
       }
     }
-  });
 
-  await prisma.moderationEvent.create({
-    data: {
-      beachId: camera.beachId,
-      action: resolveCameraUpdateAction(current.isActive, camera.isActive),
-      notes: "Câmara editada no painel admin.",
-      metadata: { cameraId: camera.id }
-    }
-  });
+    const camera = await tx.camera.update({
+      where: { id },
+      data: {
+        beachId: data.beachId,
+        name: data.name,
+        sourcePageUrl: data.sourcePageUrl,
+        catalogueStatus: data.catalogueStatus,
+        flagVisibility: data.flagVisibility,
+        usagePermission: data.usagePermission,
+        provider:
+          data.provider === undefined
+            ? undefined
+            : normalizeOptionalString(data.provider),
+        snapshotUrl: data.snapshotUrl,
+        streamUrl: data.streamUrl,
+        stillImageUrl:
+          data.snapshotUrl === undefined ? undefined : data.snapshotUrl,
+        mode: data.mode,
+        isActive: data.isActive,
+        notes: data.notes,
+        roiMetadata: data.roiMetadata as Prisma.InputJsonValue | undefined
+      },
+      include: {
+        beach: true,
+        snapshots: {
+          orderBy: { capturedAt: "desc" },
+          take: SNAPSHOT_HISTORY_LIMIT
+        }
+      }
+    });
 
-  return serializeCameraDetail(camera);
+    await tx.moderationEvent.create({
+      data: {
+        beachId: camera.beachId,
+        actorUserId,
+        action: resolveCameraUpdateAction(current.isActive, camera.isActive),
+        notes: "Câmara editada no painel admin.",
+        metadata: { cameraId: camera.id, catalogueStatus: camera.catalogueStatus,
+          previousCatalogueStatus: current.catalogueStatus }
+      }
+    });
+
+    return serializeCameraDetail(camera);
+  });
 }
 
 export async function captureCameraSnapshot(id: string) {
@@ -412,6 +439,10 @@ function serializeCameraListItem(
     beachName: camera.beach.name,
     name: camera.name,
     provider: camera.provider,
+    sourcePageUrl: camera.sourcePageUrl,
+    catalogueStatus: camera.catalogueStatus,
+    flagVisibility: camera.flagVisibility,
+    usagePermission: camera.usagePermission,
     snapshotUrl: camera.snapshotUrl,
     streamUrl: camera.streamUrl,
     mode: camera.mode,
@@ -437,6 +468,10 @@ function serializeCameraDetail(
     beachName: camera.beach.name,
     name: camera.name,
     provider: camera.provider,
+    sourcePageUrl: camera.sourcePageUrl,
+    catalogueStatus: camera.catalogueStatus,
+    flagVisibility: camera.flagVisibility,
+    usagePermission: camera.usagePermission,
     snapshotUrl: camera.snapshotUrl,
     streamUrl: camera.streamUrl,
     mode: camera.mode,

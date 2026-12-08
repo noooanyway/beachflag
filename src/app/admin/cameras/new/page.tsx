@@ -13,7 +13,7 @@ export default async function NewAdminCameraPage() {
   return (
     <AdminShell
       authorized={authorized}
-      description="Cria uma câmara associada a uma praia e configura snapshotUrl, streamUrl e ROI metadata."
+      description="Guarda uma câmara candidata com a praia e a página de origem. Revê a fonte e acrescenta as ligações técnicas quando estiverem disponíveis."
       title="Nova câmara"
     >
       {result?.ok ? (
