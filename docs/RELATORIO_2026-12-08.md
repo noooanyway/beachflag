@@ -22,7 +22,7 @@ de segurança completa ou a um piloto com utilizadores.
 | Localização | Distância e praias próximas com consentimento no browser | Implementação funcional, presença física não comprovada |
 | Favoritos | Guardados no dispositivo | Funcional, sem sincronização entre dispositivos |
 | Observações | Cor, nota, fotografia e confirmação rápida | Implementação funcional |
-| Scoring | Fontes, decaimento temporal, distância, evidência e confiança | Implementado, precisa de calibração e limites por fonte |
+| Scoring | Pesos, expiração, contribuição única por fonte e confirmação mínima | Implementado e testado; calibração de terreno pendente |
 | Histerese | Preserva a última cor confirmada entre recálculos | Corrigido o caso de perda de proteção após candidato |
 | Validade | Recálculo nas leituras quando o estado expira | Implementado nas consultas públicas |
 | Confiança | Persistência do resultado numérico real | Implementado |
@@ -139,13 +139,18 @@ pública manteve HTTP 200 com as 766 praias.
    O build de produção, typecheck e lint passaram. O servidor foi ensaiado
    com login inválido (401), JSON inválido (400), upload excessivo (413)
    e consulta pública das 766 praias (200).
-3. **Confirmação permissiva.** Um report normal, recente e a menos de 500 metros
-   produz “confirmed” com 56% no ensaio do motor. Seis reports da mesma pessoa,
-   separados por 20 minutos, produzem 70%. Definir critérios mínimos e limitar
-   a contribuição acumulada de uma mesma fonte.
-4. **Peso de fotografia validada.** `auto_validated`, atribuído por metadados,
-   recebe o mesmo peso de revisão humana. Metadados do browser não comprovam
-   conteúdo, autoria, local ou data. Separar estes graus de confiança.
+3. **Confirmação permissiva — corrigido nesta entrega.** Só contribui a última
+   observação por fonte; contas mantêm a identidade mesmo entre papéis diferentes.
+   Confirmar exige uma conta ativa verificada recente ou duas contas ativas
+   distintas e confiança mínima de 55%. Uma conta comum isolada fica abaixo de
+   50%. Anónimos/câmaras contribuem, mas não confirmam sozinhos. A confirmação
+   expira aos 30 minutos sem observações suficientes; após 120 minutos os dados
+   são históricos. Permanecem pendentes a calibração no terreno e o controlo de
+   múltiplas contas da mesma pessoa. Percentagens são um índice heurístico.
+4. **Peso de fotografia validada — corrigido nesta entrega.** Fotos novas ficam
+   pendentes. `auto_validated` e fotos anexadas têm peso 1,4; só a revisão humana
+   dá peso 2. Fotos rejeitadas/duplicadas não dão bónus. Metadados do browser
+   deixam de dar um multiplicador adicional à confiança do report.
 5. **Armazenamento de ficheiros.** Uploads em `public/uploads` são públicos e
    locais. A validação assenta em tamanho e MIME declarado. Falta validação do
    conteúdo real, armazenamento privado, retenção e remoção.
@@ -167,8 +172,10 @@ pública manteve HTTP 200 com as 766 praias.
 5. **Uploads e transações.** O ficheiro é escrito fora do controlo transacional
    PostgreSQL. Uma falha posterior pode deixar ficheiros sem registo. O upload
    dentro da transação de reporte prolonga o bloqueio da praia.
-6. **Sem testes E2E e integração persistidos.** Há testes unitários, mas os
-   ensaios HTTP anteriores não foram incorporados numa suite repetível.
+6. **Cobertura E2E pendente.** Há agora cinco testes PostgreSQL repetíveis em
+   `pnpm test:integration`, com esquemas descartáveis e migrations completas.
+   Cobrem limites concorrentes e persistência do estado. Faltam testes E2E dos
+   fluxos completos no browser e de outras operações administrativas.
 7. **Sem CI no repositório.** Falta executar verificações automaticamente nas
    alterações e antes da publicação.
 8. **Escala do catálogo.** Algumas operações administrativas carregam listas
@@ -190,13 +197,23 @@ ingestão de observações não constituem análise automática de vídeo.
 1. Consolidar catálogo, granularidade e experiência do mapa.
 2. APIs públicas e limites contra abuso implementados; configurar o proxy
    de confiança antes da publicação.
-3. Calibrar confirmação e contribuição de fontes repetidas.
-4. Separar evidência automática de validação humana.
+3. Confirmação mínima e contribuição única implementadas; calibrar no piloto.
+4. Separação de evidência automática e revisão humana implementada.
 5. Completar auditoria/reputação e testes de integração.
 6. Preparar contas, armazenamento, privacidade e operação para o piloto.
 7. Retomar câmaras e ML quando houver imagens adequadas e validação humana.
 
 ## Validação
+
+Na afinação do motor de confiança passaram **175 testes** da suite normal e,
+separadamente, **cinco testes PostgreSQL** em esquemas descartáveis. Os casos
+incluem repetição por fonte, mudança de cor, papéis diferentes da mesma conta,
+ausência de identidade, datas futuras, fotografias pendentes/automáticas/revistas,
+expiração aos 30/120 minutos, versão das regras e histerese em recálculos persistidos.
+O comando `pnpm test:integration` automatiza a preparação e limpeza desses esquemas.
+Typecheck, lint e build de produção também passaram nesta entrega.
+
+Validação anterior do catálogo e do mapa:
 
 - A migration do catálogo foi aplicada à base local, que passou a ter cinco.
 - O importador validou 761 códigos únicos e guardou os registos.

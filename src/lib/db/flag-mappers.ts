@@ -17,6 +17,7 @@ import {
   applyReputationMultiplierToConfidence,
   getReputationMultiplier
 } from "@/domain/reputation/reputation";
+import { FLAG_CALCULATION_VERSION } from "@/domain/flags/state";
 
 const DOMAIN_SOURCE_TYPES = new Set<SourceType>([
   "normal_user_new",
@@ -47,6 +48,7 @@ export interface PrismaReportLike {
   user?: {
     id: string;
     reputationScore: number;
+    status?: string;
   } | null;
   photoEvidence?: {
     evidenceTrustScore: number;
@@ -85,7 +87,9 @@ export function mapPrismaReportToFlagReportInput(
     distanceMeters: report.distanceMeters,
     evidence: mapPhotoEvidenceToEvidenceType(report),
     reportConfidence: mapPhotoEvidenceToReportConfidence(report),
-    sourceId: report.sourceId
+    sourceId: report.user ? `user:${report.user.id}` : report.sourceId,
+    confirmationEligible: Boolean(report.user) &&
+      (!report.user?.status || report.user.status === "active")
   };
 }
 
@@ -154,6 +158,7 @@ export function mapCalculatedStateToPrisma(
       ? calculatedState.color as PrismaFlagColor
       : existingState?.lastConfirmedColor ?? null,
     explanation: {
+      calculationVersion: FLAG_CALCULATION_VERSION,
       explanation: calculatedState.explanation,
       leadingSourceSummary: summarizeLeadingSources(calculatedState),
       scoresByColor: calculatedState.aggregatedScores.map((score) => ({
@@ -177,6 +182,7 @@ export function serializeCalculatedState(
     validUntil: persistedState?.validUntil ?? null,
     lastObservedColor: persistedState?.lastObservedColor ?? null,
     lastObservedAt: persistedState?.lastObservedAt ?? null,
+    explanation: calculatedState.explanation,
     confidenceScore: calculatedState.confidenceScore,
     confidenceStatus: calculatedState.confidenceStatus,
     status: calculatedState.status,
@@ -208,6 +214,7 @@ export function serializePersistedState(state: PrismaFlagStateLike | null) {
     validUntil: state.validUntil ?? null,
     lastObservedColor: state.lastObservedColor ?? null,
     lastObservedAt: state.lastObservedAt ?? null,
+    explanation: explanation.explanation ?? [],
     confidenceStatus: state.confidenceStatus,
     status: state.status,
     lastChangedAt: state.lastChangedAt,
@@ -250,6 +257,7 @@ function readStringMetadata(metadata: unknown, key: string): string | undefined 
 }
 
 function parseExplanation(explanation: unknown): {
+  explanation?: string[];
   leadingSourceSummary?: unknown[];
   scoresByColor?: unknown[];
 } {
@@ -260,6 +268,9 @@ function parseExplanation(explanation: unknown): {
   const value = explanation as Record<string, unknown>;
 
   return {
+    explanation: Array.isArray(value.explanation)
+      ? value.explanation.filter((item): item is string => typeof item === "string")
+      : [],
     leadingSourceSummary: Array.isArray(value.leadingSourceSummary)
       ? value.leadingSourceSummary
       : undefined,
@@ -271,7 +282,7 @@ function parseExplanation(explanation: unknown): {
 
 function mapPhotoEvidenceToEvidenceType(report: PrismaReportLike): EvidenceType {
   if (!report.photoEvidence) {
-    return report.evidenceStatus as EvidenceType;
+    return report.evidenceStatus === "none" ? "none" : "photo";
   }
 
   if (
@@ -282,8 +293,7 @@ function mapPhotoEvidenceToEvidenceType(report: PrismaReportLike): EvidenceType 
   }
 
   if (
-    report.photoEvidence.validationStatus === "admin_validated" ||
-    report.photoEvidence.validationStatus === "auto_validated"
+    report.photoEvidence.validationStatus === "admin_validated"
   ) {
     return "photo_validated";
   }
@@ -293,28 +303,8 @@ function mapPhotoEvidenceToEvidenceType(report: PrismaReportLike): EvidenceType 
 
 function mapPhotoEvidenceToReportConfidence(report: PrismaReportLike): number {
   const sourceType = mapPrismaSourceType(report.source.type, report.metadata);
-  if (!report.photoEvidence || report.photoEvidence.validationStatus === "rejected") {
-    return applyReputationMultiplierToConfidence(
-      report.reportConfidence,
-      getReputationMultiplier({
-        reputationScore: report.user?.reputationScore,
-        sourceType,
-        isAuthenticated: Boolean(report.user)
-      })
-    );
-  }
-
-  const multiplier = report.photoEvidence.duplicateDetected
-    ? 1 + Math.min(report.photoEvidence.evidenceTrustScore, 0.25) * 0.2
-    : 1 + report.photoEvidence.evidenceTrustScore * 0.25;
-
-  const evidenceAdjustedConfidence = Math.min(
-    1,
-    report.reportConfidence * multiplier
-  );
-
   return applyReputationMultiplierToConfidence(
-    evidenceAdjustedConfidence,
+    report.reportConfidence,
     getReputationMultiplier({
       reputationScore: report.user?.reputationScore,
       sourceType,

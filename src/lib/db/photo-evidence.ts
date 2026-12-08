@@ -75,9 +75,6 @@ export async function createPhotoEvidenceForReport(tx: Prisma.TransactionClient,
     fileSizeBytes: storedPhoto.fileSizeBytes
   });
 
-  const validationStatus =
-    !duplicateDetected && evidenceTrustScore >= 0.8 ? "auto_validated" : "pending";
-
   return tx.photoEvidence.create({
     data: {
       beachId: input.beachId,
@@ -96,7 +93,7 @@ export async function createPhotoEvidenceForReport(tx: Prisma.TransactionClient,
       imageHash: storedPhoto.imageHash,
       duplicateDetected,
       evidenceTrustScore,
-      validationStatus,
+      validationStatus: "pending",
       metadata: {
         storage: "local",
         validationReasons: storedPhoto.validation.reasons

@@ -1,6 +1,7 @@
 export interface PublicFlagState {
   currentColor: string;
   confidenceScore: number;
+  explanation?: string[];
   confidenceStatus: string;
   status: string;
   lastChangedAt: string | null;

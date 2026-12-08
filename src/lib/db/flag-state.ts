@@ -1,6 +1,6 @@
 import type { FlagState, Prisma } from "@prisma/client";
-import { calculateFlagState } from "@/domain/flags";
-import { FLAG_FRESHNESS_MINUTES } from "@/domain/flags/state";
+import { calculateFlagState, selectLatestReports } from "@/domain/flags";
+import { FLAG_CALCULATION_VERSION, FLAG_FRESHNESS_MINUTES } from "@/domain/flags/state";
 import { notFound } from "@/lib/api/errors";
 import {
   mapCalculatedStateToPrisma,
@@ -15,7 +15,15 @@ export const LEGACY_OVERRIDE_MINUTES = 120;
 
 function isCurrent(state: FlagState | null, now: Date): state is FlagState {
   return state !== null && state.confidenceScore !== null &&
+    (usesCurrentRules(state) || (state.status === "no_data" && state.currentReportCount === 0)) &&
     (!state.validUntil || state.validUntil > now);
+}
+
+function usesCurrentRules(state: FlagState) {
+  const explanation = state.explanation;
+  return explanation !== null && typeof explanation === "object" &&
+    !Array.isArray(explanation) &&
+    explanation.calculationVersion === FLAG_CALCULATION_VERSION;
 }
 
 export async function getOrCalculateBeachState(
@@ -68,8 +76,7 @@ export async function calculateAndPersistBeachState(
   const existingState = await tx.flagState.findUnique({ where: { beachId } });
   const acceptedReport = {
     beachId,
-    rejectedAt: null,
-    flagColor: { not: "unknown" as const }
+    rejectedAt: null
   };
   const reports = await tx.flagReport.findMany({
     where: {
@@ -79,8 +86,8 @@ export async function calculateAndPersistBeachState(
     include: { source: true, photoEvidence: true, user: true },
     orderBy: [{ reportedAt: "desc" }, { id: "desc" }]
   });
-  const latest = reports[0] ?? await tx.flagReport.findFirst({
-    where: { ...acceptedReport, reportedAt: { lte: now } },
+  const latest = reports.find((report) => report.flagColor !== "unknown") ?? await tx.flagReport.findFirst({
+    where: { ...acceptedReport, flagColor: { not: "unknown" }, reportedAt: { lte: now } },
     orderBy: [{ reportedAt: "desc" }, { id: "desc" }],
     select: { flagColor: true, reportedAt: true }
   });
@@ -97,17 +104,20 @@ export async function calculateAndPersistBeachState(
     orderBy: { createdAt: "desc" }
   });
 
-  const confirmedColor = existingState?.lastConfirmedColor;
-  const confirmedColorStillRecent = confirmedColor && reports.some(
-    (report) => report.flagColor === confirmedColor &&
+  const domainReports = selectLatestReports(reports.map(mapPrismaReportToFlagReportInput), now);
+  const confirmedColor = existingState && usesCurrentRules(existingState)
+    ? existingState.lastConfirmedColor : null;
+  const confirmedColorStillRecent = confirmedColor && domainReports.some(
+    (report) => report.color === confirmedColor && (report.reportConfidence ?? 1) > 0 &&
       now.getTime() - report.reportedAt.getTime() <= FLAG_FRESHNESS_MINUTES * 60_000
   );
-  const calculatedState = calculateFlagState(reports.map(mapPrismaReportToFlagReportInput), {
+  const calculatedState = calculateFlagState(domainReports, {
     now,
     previousState: confirmedColorStillRecent ? { color: confirmedColor, status: "confirmed" } : undefined,
     manualOverride: override ? { color: override.flagColor, reason: override.reason } : undefined
   });
-  if (calculatedState.status === "no_data" && latest) {
+  if (calculatedState.status === "no_data" && latest &&
+    now.getTime() - latest.reportedAt.getTime() > FLAG_FRESHNESS_MINUTES * 60_000) {
     calculatedState.status = "stale";
     calculatedState.confidenceStatus = "stale";
     calculatedState.color = latest.flagColor;
@@ -116,13 +126,15 @@ export async function calculateAndPersistBeachState(
 
   const validUntil = override
     ? override.endsAt ?? new Date(override.startsAt.getTime() + LEGACY_OVERRIDE_MINUTES * 60_000)
-    : nextScoreChange(reports, now);
+    : nextScoreChange(domainReports, now);
+  const reportCount = calculatedState.aggregatedScores.reduce((count, score) => count + score.reports.length, 0);
   const stateData = {
-    ...mapCalculatedStateToPrisma(calculatedState, reports.length, existingState),
+    ...mapCalculatedStateToPrisma(calculatedState, reportCount, existingState),
     validUntil,
-    observedAt: override?.startsAt ?? reports.find(
-      (report) => report.flagColor === calculatedState.color
-    )?.reportedAt ?? null,
+    observedAt: override?.startsAt ?? calculatedState.aggregatedScores
+      .find((score) => score.color === calculatedState.color)?.reports
+      .reduce<Date | null>((latestDate, report) =>
+        !latestDate || report.reportedAt > latestDate ? report.reportedAt : latestDate, null) ?? null,
     lastObservedColor: latest?.flagColor ?? null,
     lastObservedAt: latest?.reportedAt ?? null,
     adminOverrideId: override?.id ?? null

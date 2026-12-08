@@ -6,6 +6,7 @@ import {
 } from "./weights";
 import type {
   AggregatedColorScore,
+  FlagColor,
   FlagReportInput,
   ScoredFlagReport
 } from "./types";
@@ -14,15 +15,55 @@ export const RECENT_REPORT_WINDOW_MINUTES = 30;
 export const CONFLICT_RELATIVE_DIFFERENCE_THRESHOLD = 0.2;
 export const MIN_RELEVANT_CONFLICT_SCORE = 0.5;
 export const HIGH_ABSOLUTE_SCORE = 3;
+export const UNCONFIRMED_CONFIDENCE_CAP = 0.49;
+export const VERIFIED_SOURCE_TYPES = new Set([
+  "admin", "lifeguard", "concessionaire", "municipality"
+]);
+const CONFIRMING_SOURCE_TYPES = new Set([
+  "normal_user", "trusted_user", ...VERIFIED_SOURCE_TYPES
+]);
+
+export function selectLatestReports(reports: FlagReportInput[], now: Date): FlagReportInput[] {
+  const latest = new Map<string, FlagReportInput>();
+  for (const report of reports) {
+    const time = report.reportedAt.getTime();
+    if (!Number.isFinite(time) || time > now.getTime()) continue;
+    const key = report.sourceId?.trim() || "unidentified";
+    const current = latest.get(key);
+    if (!current || time > current.reportedAt.getTime() ||
+      (time === current.reportedAt.getTime() &&
+        ((report.id ?? "") > (current.id ?? "") ||
+          ((report.id ?? "") === (current.id ?? "") && report.color > current.color)))) {
+      latest.set(key, report);
+    }
+  }
+  return [...latest.values()];
+}
+
+export function canConfirmReport(report: FlagReportInput, now: Date) {
+  return Boolean(report.sourceId?.trim()) &&
+    report.confirmationEligible !== false &&
+    CONFIRMING_SOURCE_TYPES.has(report.sourceType) &&
+    isRecent(report.reportedAt, now) &&
+    (report.reportConfidence ?? 1) > 0;
+}
+
+export function hasConfirmationQuorum(score: AggregatedColorScore, now: Date) {
+  const confirming = score.reports.filter((report) => canConfirmReport(report, now));
+  return confirming.some((report) => VERIFIED_SOURCE_TYPES.has(report.sourceType)) ||
+    new Set(confirming.map((report) => report.sourceId)).size >= 2;
+}
 
 export function calculateReportScore(
   report: FlagReportInput,
   now: Date
 ): ScoredFlagReport {
   const evidence = report.evidence ?? "none";
-  const reportConfidence = report.reportConfidence ?? 1;
+  const inputConfidence = report.reportConfidence ?? 1;
+  const reportConfidence = Number.isFinite(inputConfidence)
+    ? Math.max(0, Math.min(1, inputConfidence)) : 0;
   const sourceWeight = getSourceWeight(report.sourceType);
-  const timeWeight = getTimeWeight(report.reportedAt, now);
+  const timeWeight = report.reportedAt <= now ? getTimeWeight(report.reportedAt, now) : 0;
   const distanceWeight = getDistanceWeight(report.distanceMeters);
   const evidenceWeight = getEvidenceWeight(evidence);
   const score =
@@ -50,8 +91,10 @@ export function aggregateScoresByColor(
 ): AggregatedColorScore[] {
   const scoresByColor = new Map<string, AggregatedColorScore>();
 
-  for (const report of reports) {
+  for (const report of selectLatestReports(reports, now)) {
+    if (report.color === "unknown") continue;
     const scoredReport = calculateReportScore(report, now);
+    if (!Number.isFinite(scoredReport.score) || scoredReport.score <= 0) continue;
     const current = scoresByColor.get(scoredReport.color) ?? {
       color: scoredReport.color,
       score: 0,
@@ -72,7 +115,7 @@ export function aggregateScoresByColor(
         now
       )
     }))
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => b.score - a.score || a.color.localeCompare(b.color));
 }
 
 export function detectConflict(
@@ -97,9 +140,14 @@ export function detectConflict(
 }
 
 export function calculateConfidenceScore(
-  aggregatedScores: AggregatedColorScore[]
+  aggregatedScores: AggregatedColorScore[],
+  now: Date,
+  color?: FlagColor
 ): number {
-  const [winner, runnerUp] = aggregatedScores;
+  const winner = color
+    ? aggregatedScores.find((score) => score.color === color)
+    : aggregatedScores[0];
+  const runnerUp = aggregatedScores.find((score) => score.color !== winner?.color);
 
   if (!winner) {
     return 0;
@@ -118,7 +166,8 @@ export function calculateConfidenceScore(
     (separation * 0.4 + absoluteScore * 0.4 + sourceDiversity * 0.2) *
     conflictPenalty;
 
-  return roundTo(Math.max(0, Math.min(1, confidence)), 4);
+  const cap = !hasConfirmationQuorum(winner, now) ? UNCONFIRMED_CONFIDENCE_CAP : 1;
+  return roundTo(Math.max(0, Math.min(cap, confidence)), 4);
 }
 
 function countIndependentRecentSources(
@@ -128,11 +177,11 @@ function countIndependentRecentSources(
   const recentSourceKeys = new Set<string>();
 
   for (const report of reports) {
-    if (!isRecent(report.reportedAt, now)) {
+    if (!report.sourceId?.trim() || report.score <= 0 || !isRecent(report.reportedAt, now)) {
       continue;
     }
 
-    recentSourceKeys.add(report.sourceId ?? report.id ?? report.sourceType);
+    recentSourceKeys.add(report.sourceId);
   }
 
   return recentSourceKeys.size;

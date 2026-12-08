@@ -1,27 +1,24 @@
 import {
   aggregateScoresByColor,
   calculateConfidenceScore,
+  canConfirmReport,
   detectConflict,
-  isRecent
+  hasConfirmationQuorum,
+  selectLatestReports,
+  VERIFIED_SOURCE_TYPES
 } from "./scoring";
 import type {
   AggregatedColorScore,
   CalculatedFlagState,
   CalculateFlagStateOptions,
   FlagColor,
-  FlagReportInput,
-  SourceType
+  FlagReportInput
 } from "./types";
 
 const LOW_CONFIDENCE_SCORE_THRESHOLD = 0.55;
 const HYSTERESIS_REPLACEMENT_RATIO = 1.3;
 export const FLAG_FRESHNESS_MINUTES = 120;
-const VERIFIED_SOURCE_TYPES = new Set<SourceType>([
-  "admin",
-  "lifeguard",
-  "concessionaire",
-  "municipality"
-]);
+export const FLAG_CALCULATION_VERSION = "trust-v2";
 
 export function calculateFlagState(
   reports: FlagReportInput[],
@@ -46,8 +43,8 @@ export function calculateFlagState(
     });
   }
 
-  const validReports = reports.filter(
-    (report) => report.color !== "unknown" && report.reportedAt <= now
+  const validReports = selectLatestReports(reports, now).filter(
+    (report) => report.color !== "unknown" && (report.reportConfidence ?? 1) > 0
   );
 
   if (validReports.length === 0) {
@@ -63,13 +60,9 @@ export function calculateFlagState(
     });
   }
 
-  const recentColors = new Set(
-    validReports
-      .filter((report) => isWithinStaleWindow(report.reportedAt, now))
-      .map((report) => report.color)
-  );
+  const freshReports = validReports.filter((report) => isWithinStaleWindow(report.reportedAt, now));
   const aggregatedScores = aggregateScoresByColor(
-    recentColors.size ? validReports.filter((report) => recentColors.has(report.color)) : validReports,
+    freshReports.length ? freshReports : validReports,
     now
   );
   const [winner, runnerUp] = aggregatedScores;
@@ -87,7 +80,7 @@ export function calculateFlagState(
     });
   }
 
-  if (!recentColors.size) {
+  if (!freshReports.length) {
     return createState({
       color: winner.color,
       status: "stale",
@@ -102,9 +95,9 @@ export function calculateFlagState(
     });
   }
 
-  const confidenceScore = calculateConfidenceScore(aggregatedScores);
+  const confidenceScore = calculateConfidenceScore(aggregatedScores, now);
   const heldColor = shouldHoldPreviousConfirmedState(
-    winner, validReports, aggregatedScores, options, now
+    winner, aggregatedScores, options, now
   ) ? options.previousState?.color : undefined;
 
   if (detectConflict(aggregatedScores)) {
@@ -112,7 +105,7 @@ export function calculateFlagState(
       color: heldColor ?? winner.color,
       status: "conflict",
       confidenceStatus: "conflict",
-      confidenceScore,
+      confidenceScore: calculateConfidenceScore(aggregatedScores, now, heldColor ?? winner.color),
       score: aggregatedScores.find((score) => score.color === heldColor)?.score ?? winner.score,
       calculatedAt: now,
       aggregatedScores,
@@ -135,19 +128,19 @@ export function calculateFlagState(
       color: previousColor,
       status: "candidate",
       confidenceStatus: "confirming",
-      confidenceScore,
+      confidenceScore: calculateConfidenceScore(aggregatedScores, now, previousColor),
       score: previousScore,
       calculatedAt: now,
       aggregatedScores,
       winningScore: winner,
       runnerUpScore: runnerUp,
       explanation: [
-        "A cor candidata ainda não ultrapassou as regras de histerese face ao estado confirmado anterior."
+        "A nova cor precisa de confirmação suficiente antes de substituir a última cor confirmada."
       ]
     });
   }
 
-  if (confidenceScore < LOW_CONFIDENCE_SCORE_THRESHOLD) {
+  if (!hasConfirmationQuorum(winner, now) || confidenceScore < LOW_CONFIDENCE_SCORE_THRESHOLD) {
     return createState({
       color: winner.color,
       status: "low_confidence",
@@ -159,7 +152,9 @@ export function calculateFlagState(
       winningScore: winner,
       runnerUpScore: runnerUp,
       explanation: [
-        "Existe uma cor vencedora, mas a confiança calculada ainda é baixa."
+        !hasConfirmationQuorum(winner, now)
+          ? "É necessária uma fonte verificada recente ou duas contas distintas com observações recentes."
+          : "As fontes e a pontuação disponíveis ainda não dão confiança suficiente."
       ]
     });
   }
@@ -182,7 +177,6 @@ export function calculateFlagState(
 
 function shouldHoldPreviousConfirmedState(
   winner: AggregatedColorScore,
-  reports: FlagReportInput[],
   scores: AggregatedColorScore[],
   options: CalculateFlagStateOptions,
   now: Date
@@ -201,13 +195,15 @@ function shouldHoldPreviousConfirmedState(
     scores.find((score) => score.color === previousState.color)?.score ??
     previousState.score ??
     0;
+  if (!hasConfirmationQuorum(winner, now) ||
+    calculateConfidenceScore(scores, now) < LOW_CONFIDENCE_SCORE_THRESHOLD) return true;
   const verifiedSourceSupportsWinner = winner.reports.some((report) =>
     VERIFIED_SOURCE_TYPES.has(report.sourceType) &&
-    isRecent(report.reportedAt, now) &&
+    canConfirmReport(report, now) &&
     report.score > 0
   );
   const hasIndependentRecentReports =
-    countIndependentRecentReportsForColor(reports, winner.color, now) >= 2;
+    countIndependentRecentReportsForColor(winner.reports, winner.color, now) >= 2;
   const beatsPreviousByRatio =
     previousColorScore > 0 &&
     winner.score >= previousColorScore * HYSTERESIS_REPLACEMENT_RATIO;
@@ -227,11 +223,11 @@ function countIndependentRecentReportsForColor(
   const sourceKeys = new Set<string>();
 
   for (const report of reports) {
-    if (report.color !== color || report.reportConfidence === 0 || !isRecent(report.reportedAt, now)) {
+    if (report.color !== color || !canConfirmReport(report, now)) {
       continue;
     }
 
-    sourceKeys.add(report.sourceId ?? report.id ?? report.sourceType);
+    if (report.sourceId) sourceKeys.add(report.sourceId);
   }
 
   return sourceKeys.size;

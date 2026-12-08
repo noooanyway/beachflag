@@ -213,6 +213,53 @@ curl -c cookies.txt -X POST http://localhost:3000/api/auth/login \
 curl -b cookies.txt http://localhost:3000/api/admin/summary
 ```
 
+## Regras de confiança
+
+O motor usa a observação mais recente de cada fonte por praia. Repetir reports
+não acumula peso; uma mudança de cor substitui o contributo anterior dessa fonte.
+As contas mantêm a mesma identidade no cálculo mesmo quando mudam de papel.
+Uma observação nova sem cor identificável também substitui a anterior.
+
+Para chegar a **Confirmado**, são necessárias observações dos últimos 30 minutos:
+uma conta ativa de fonte verificada (nadador-salvador, concessionário, município
+ou administrador), ou pelo menos duas contas ativas distintas. É também exigida
+confiança calculada de pelo menos 55%. Reports anónimos e observações de câmaras
+contribuem com o respetivo peso, mas não confirmam uma cor por si só.
+Uma única conta normal ou confiável fica com confiança inferior a 50%, mesmo
+com fotografia revista. Contas distintas não são prova de presença independente;
+esta regra ainda precisa de calibração no piloto.
+
+Depois dos 30 minutos, deixa de haver confirmação apenas com essas observações.
+Depois dos 120 minutos, são apresentadas como históricas, com **Sem dados recentes**.
+Dados antigos não aumentam o score de uma cor que tenha observações recentes.
+A histerese conserva a última cor confirmada enquanto a mudança não tiver
+confirmação suficiente. A confiança mostrada corresponde à cor apresentada.
+Os valores percentuais são um índice heurístico, não uma probabilidade de segurança.
+
+Fotografias novas ficam pendentes. Uma foto anexada tem peso 1,4; só a revisão
+humana (`admin_validated`) dá peso 2. A antiga validação automática tem peso de
+foto anexada. Fotos rejeitadas ou duplicadas não dão peso adicional.
+Metadados de localização e data não dão um bónus adicional à confiança do report.
+
+Os estados calculados guardam a versão das regras e são recalculados na próxima
+consulta quando necessário. Não é preciso uma nova migration para esta alteração.
+
+Para validar as regras e a persistência:
+
+```powershell
+pnpm test
+pnpm test:integration
+pnpm typecheck
+pnpm lint
+pnpm build
+```
+
+`test:integration` usa o PostgreSQL local de `DATABASE_URL`, aplica as migrations
+em esquemas temporários separados e remove esses esquemas no fim. Não importa
+o seed nem altera os dados da aplicação. As cinco verificações de integração
+cobrem concorrência dos limites, expiração, versão das regras e histerese persistida.
+Na suite normal, esses testes são ignorados por não terem uma base isolada.
+
 ## APIs base
 
 A consulta de praias é pública. Criar uma praia por `POST /api/beaches` e

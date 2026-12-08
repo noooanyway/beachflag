@@ -10,6 +10,7 @@ export function serializePublicState(value: unknown): PublicFlagState | null {
   return {
     currentColor: readString(state.currentColor, "unknown"),
     confidenceScore: readNumber(state.confidenceScore, 0),
+    explanation: readArray(state.explanation).filter((item): item is string => typeof item === "string"),
     confidenceStatus: readString(state.confidenceStatus, "no_data"),
     status: readString(state.status, "no_data"),
     lastChangedAt: serializeDateLike(state.lastChangedAt),

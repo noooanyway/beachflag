@@ -218,7 +218,7 @@ describe("flag state", () => {
   ): FlagReportInput {
     return {
       id: overrides.id ?? `${overrides.color}-${overrides.sourceType}`,
-      sourceId: overrides.sourceId,
+      sourceId: overrides.sourceId ?? overrides.id ?? `${overrides.color}-${overrides.sourceType}`,
       color: "green",
       sourceType: "normal_user",
       reportedAt: minutesAgo(5),

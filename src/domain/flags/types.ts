@@ -50,6 +50,8 @@ export interface FlagReportInput {
   evidence?: EvidenceType;
   reportConfidence?: number;
   sourceId?: string;
+  /** False when the source's identity cannot support an independent confirmation. */
+  confirmationEligible?: boolean;
 }
 
 export interface ScoredFlagReport extends FlagReportInput {

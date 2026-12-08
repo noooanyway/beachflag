@@ -58,6 +58,10 @@ export function getConfidenceLabel(
     return CONFIDENCE_STATUS_LABELS.confirming;
   }
 
+  if (status === "low_confidence") {
+    return CONFIDENCE_STATUS_LABELS.low;
+  }
+
   if (confidenceScore >= 0.75) {
     return CONFIDENCE_STATUS_LABELS.high;
   }

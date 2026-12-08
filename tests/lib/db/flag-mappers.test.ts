@@ -7,8 +7,52 @@ import {
   mapPrismaReportToFlagReportInput,
   mapPrismaSourceType
 } from "@/lib/db/flag-mappers";
+import type { PrismaReportLike } from "@/lib/db/flag-mappers";
 
 describe("flag Prisma/domain mappers", () => {
+  const observation: PrismaReportLike = {
+    id: "report", flagColor: "green", reportedAt: new Date("2026-12-08T12:00:00Z"),
+    distanceMeters: 100, evidenceStatus: "none", reportConfidence: 1,
+    sourceId: "source-a", source: { type: "normal_user" }, metadata: {}
+  };
+
+  it("keeps one identity per account even across source records and role changes", () => {
+    const user = { id: "account", reputationScore: 0, status: "active" };
+    const first = mapPrismaReportToFlagReportInput({ ...observation, user });
+    const second = mapPrismaReportToFlagReportInput({
+      ...observation, user, sourceId: "source-b", source: { type: "trusted_user" }
+    });
+    expect(first.sourceId).toBe("user:account");
+    expect(second.sourceId).toBe(first.sourceId);
+    expect(first.confirmationEligible).toBe(true);
+  });
+
+  it("does not let anonymous or inactive accounts provide confirmation quorum", () => {
+    expect(mapPrismaReportToFlagReportInput(observation).confirmationEligible).toBe(false);
+    expect(mapPrismaReportToFlagReportInput({
+      ...observation, user: { id: "a", reputationScore: 0, status: "suspended" }
+    }).confirmationEligible).toBe(false);
+  });
+
+  it.each([
+    ["pending", "photo"], ["auto_validated", "photo"],
+    ["admin_validated", "photo_validated"], ["rejected", "none"]
+  ])("maps %s evidence without a metadata confidence bonus", (validationStatus, evidence) => {
+    const mapped = mapPrismaReportToFlagReportInput({
+      ...observation, evidenceStatus: "photo_validated",
+      photoEvidence: { validationStatus, evidenceTrustScore: 1, duplicateDetected: false }
+    });
+    expect(mapped.evidence).toBe(evidence);
+    expect(mapped.reportConfidence).toBe(mapPrismaReportToFlagReportInput(observation).reportConfidence);
+  });
+
+  it("requires human review metadata even for a legacy validated photo", () => {
+    expect(mapPrismaReportToFlagReportInput({ ...observation, evidenceStatus: "photo_validated" }).evidence).toBe("photo");
+    expect(mapPrismaReportToFlagReportInput({
+      ...observation, photoEvidence: { validationStatus: "admin_validated", evidenceTrustScore: 1, duplicateDetected: true }
+    }).evidence).toBe("none");
+  });
+
   it("maps granular domain source types to Prisma source types", () => {
     expect(mapDomainSourceTypeToPrismaSourceType("normal_user_new")).toBe(
       "normal_user"
@@ -42,6 +86,11 @@ describe("flag Prisma/domain mappers", () => {
       },
       metadata: {
         domainSourceType: "camera_ml_high"
+      },
+      photoEvidence: {
+        evidenceTrustScore: 0.9,
+        validationStatus: "admin_validated",
+        duplicateDetected: false
       }
     });
 
@@ -53,7 +102,8 @@ describe("flag Prisma/domain mappers", () => {
       distanceMeters: 250,
       evidence: "photo_validated",
       reportConfidence: 0.9,
-      sourceId: "source-1"
+      sourceId: "source-1",
+      confirmationEligible: false
     });
   });
 
@@ -63,6 +113,7 @@ describe("flag Prisma/domain mappers", () => {
       [
         {
           id: "report-1",
+          sourceId: "lifeguard-1",
           color: "red",
           sourceType: "lifeguard",
           reportedAt: now,

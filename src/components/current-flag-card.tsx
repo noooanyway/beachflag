@@ -41,6 +41,9 @@ export function CurrentFlagCard({ state }: { state: PublicFlagState | null }) {
             )}
             <FlagStatusBadge status={state.status} />
           </div>
+          {state.explanation?.[0] && (
+            <p className="mt-3 text-sm leading-6 text-slate-600">{state.explanation[0]}</p>
+          )}
         </>
       ) : state?.lastObservedColor && (
         <p className="mt-2 text-sm text-slate-600">
