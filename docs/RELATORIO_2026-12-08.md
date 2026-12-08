@@ -4,6 +4,41 @@ Data da revisão: 8 de dezembro de 2026.
 
 ## Atualização: catálogo de câmaras
 
+### Pesquisa de fontes existentes
+
+Foram consultados os índices públicos de MEO Beachcam, Surftotal e NetMadeira:
+276 páginas de câmaras (186/61/29). O manifesto versionado guarda fornecedor,
+nome, página, região e coordenadas quando publicadas. A pesquisa é repetível com
+`pnpm cameras:discover`; a importação tem simulação e `--apply`, auditoria e
+deduplicação da mesma página sem substituir revisões.
+
+A importação local criou 89 candidatas associadas a 73 das 766 praias ativas;
+187 fontes ficaram por associar. Uma segunda simulação encontrou as 89 já
+existentes e nenhuma criação adicional. Estes números medem fontes registadas,
+sem confirmar disponibilidade em direto ou cobertura visual da bandeira.
+
+`/admin/cameras/discovery` apresenta cobertura por praia, fontes por associar,
+pesquisa, sugestões e formulário preenchido para associação manual. Nomes iguais
+em regiões distintas e panoramas ambíguos ficam por rever. A correspondência
+automática exige nome completo e evidência geográfica compatível; proximidade
+isolada nunca determina uma associação.
+
+Validação desta entrega: 216 testes unitários/API, 18 testes PostgreSQL e sete
+testes de navegação passaram. Foram verificados lint, tipos e build de produção.
+Os testes incluem importações concorrentes, simulação sem escrita, preservação
+de revisões e o fluxo de associação manual de uma fonte encontrada.
+
+As páginas encontradas não foram marcadas como câmaras operacionais ou bandeiras
+visíveis. Na verificação pontual de Carcavelos não foi confirmada imagem útil;
+o leitor do Vigário apresentou indisponibilidade. Não foram guardadas imagens de
+terceiros ou iniciada captura/ML. Falta confirmar enquadramento, condições de uso,
+ligações técnicas e amostras diurnas. NetMadeira disponibiliza incorporação por
+iframe, o que não comprova autorização de recolha para ML.
+
+A Surftotal/Matosinhos apresentou vídeo em reprodução a 1280×720, sem bandeira
+identificada no enquadramento observado. A ligação HLS do leitor usa token
+temporário; foi preservada apenas a página de origem, sem guardar o token.
+
 Por indicação posterior, foi retomada apenas a organização das fontes, antes de
 avançar para ML. `/admin/cameras` é agora um catálogo de candidatas: praia,
 fornecedor, página de origem, notas, estado de revisão, visibilidade da bandeira

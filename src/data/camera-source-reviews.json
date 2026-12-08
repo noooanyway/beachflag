@@ -1,0 +1,17 @@
+[
+  {
+    "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/matosinhos-hd",
+    "checkedOn": "2026-12-08",
+    "result": "Vídeo em reprodução confirmado a 1280×720. No enquadramento observado não foi identificada uma bandeira; isto não exclui outros enquadramentos ou horários. O leitor usa uma ligação HLS com token temporário, que não deve ser guardada como ligação permanente. Autorização para recolha/análise por confirmar. Não foram guardadas amostras."
+  },
+  {
+    "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-de-carcavelos/",
+    "checkedOn": "2026-12-08",
+    "result": "Página e leitor disponíveis; não foi possível confirmar uma imagem útil da praia nesta verificação. Bandeira por verificar. O fornecedor apresenta aviso de autorização prévia para reprodução, redistribuição ou retransmissão. Não foram guardadas amostras."
+  },
+  {
+    "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/praia-do-vigario",
+    "checkedOn": "2026-12-08",
+    "result": "O leitor apresentou Webcam indisponível. Bandeira por verificar. A página de partilha oferece incorporação por iframe; isso não confirma autorização para recolha automática ou ML. Não foram guardadas amostras."
+  }
+]

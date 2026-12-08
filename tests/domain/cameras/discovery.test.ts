@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { cameraDiscoverySchema, canonicalCameraUrl, matchCameraBeach, normalizeCameraName, suggestCameraBeaches, type DiscoveredCamera } from "@/domain/cameras/discovery";
+import manifest from "@/data/camera-sources.json";
+
+const beach = { id: "bar", name: "Praia da Barra", municipality: "Ílhavo", latitude: 40.64, longitude: -8.75 };
+const source: DiscoveredCamera = { name: "Praia da Barra", provider: "MEO Beachcam", sourcePageUrl: "https://beachcam.meo.pt/livecams/praia-da-barra/", latitude: 40.64, longitude: -8.75, region: "centro" };
+describe("camera discovery matching", () => {
+  it("validates the collected manifest and unique canonical URLs", () => {
+    const data = cameraDiscoverySchema.parse(manifest);
+    expect(new Set(data.sources.map((s) => canonicalCameraUrl(s.sourcePageUrl))).size).toBe(data.sources.length);
+    expect(data.indexes.reduce((sum, index) => sum + index.count, 0)).toBe(data.sources.length);
+  });
+  it("normalizes accents and technical qualifiers while preserving directions", () => {
+    expect(normalizeCameraName("Praia da Âncora | Estática HD")).toBe("ancora");
+    expect(normalizeCameraName("Praia Grande | Norte")).toBe("grande norte");
+  });
+  it("matches whole names with compatible coordinates", () => expect(matchCameraBeach(source, [beach])?.id).toBe(beach.id));
+  it("rejects same-name beaches far away", () => expect(matchCameraBeach(source, [{ ...beach, latitude: 32 }])).toBeNull());
+  it("does not assign ambiguous beaches", () => expect(matchCameraBeach(source, [beach, { ...beach, id: "other" }])).toBeNull());
+  it("keeps nearby beaches as suggestions without assigning them", () => {
+    expect(matchCameraBeach({ ...source, name: "São Jacinto | Barra" }, [beach])).toBeNull();
+    expect(suggestCameraBeaches({ ...source, name: "Panorama" }, [beach])).toHaveLength(1);
+  });
+  it("does not mistake a panorama spanning north and south for just the north beach", () => {
+    expect(matchCameraBeach({ ...source, name: "Praia Canide NORTE | SUL" }, [{ ...beach, name: "Canide Norte" }])).toBeNull();
+  });
+  it("uses the Surftotal region to avoid assigning Praia Grande to the Azores", () => {
+    expect(matchCameraBeach({ ...source, name: "Praia Grande HD", provider: "Surftotal", latitude: null, longitude: null, region: "sintra" }, [{ ...beach, name: "Praia Grande", municipality: "Praia da Vitória", longitude: -27 }])).toBeNull();
+  });
+  it("does not assign a Madeira camera to inland Rabaçal", () => {
+    expect(matchCameraBeach({ ...source, name: "Rabaçal", provider: "NetMadeira", latitude: null, longitude: null, region: "Madeira" }, [{ ...beach, name: "Rabaçal", municipality: "Valpaços" }])).toBeNull();
+  });
+  it("requires geography when coordinates are missing", () => expect(matchCameraBeach({ ...source, latitude: null, longitude: null }, [beach])).toBeNull());
+  it("deduplicates equivalent http/https and trailing slashes", () => {
+    expect(canonicalCameraUrl("http://beachcam.meo.pt/livecams/barra/#x")).toBe(canonicalCameraUrl("https://beachcam.meo.pt/livecams/barra"));
+  });
+});

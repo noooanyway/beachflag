@@ -539,6 +539,40 @@ existe utilizador autenticado e recalcula o estado da praia.
 
 ## Câmaras e snapshots
 
+O catálogo em `/admin/cameras` permite rever as fontes por praia. A página
+`/admin/cameras/discovery` mostra fontes encontradas, cobertura, sugestões de
+associação e ligações para registar uma fonte com os dados preenchidos.
+
+```bash
+pnpm cameras:discover
+pnpm cameras:import
+pnpm cameras:import --apply
+```
+
+`cameras:discover` consulta os índices públicos de MEO Beachcam, Surftotal e
+NetMadeira e atualiza `src/data/camera-sources.json`. Não executa scripts dos
+fornecedores nem descarrega vídeo/imagens. Requer as dependências de desenvolvimento
+(`jsdom`). A consulta falha sem substituir o manifesto se um fornecedor não devolver
+fontes. A lista inclui panoramas e locais que podem não corresponder a praias.
+
+`cameras:import` simula o cruzamento com praias ativas; `--apply` guarda apenas
+correspondências únicas por nome e localização. Cada criação tem auditoria, fica
+inativa, com visibilidade e autorização por confirmar. Importações repetidas não
+duplicam a mesma página nem alteram revisões existentes. As fontes ambíguas ficam
+na página de descoberta e no relatório `.local/cameras/import-report.json`.
+As sugestões não comprovam que a câmara enquadre a praia.
+
+A pesquisa inicial de 8/12/2026 encontrou 276 páginas: 186 MEO Beachcam, 61
+Surftotal e 29 NetMadeira. Isto não significa 276 emissões disponíveis ou bandeiras
+visíveis. As verificações pontuais estão em `src/data/camera-source-reviews.json`.
+Não foram guardadas amostras de terceiros: Carcavelos não apresentou imagem útil
+confirmável e o Vigário estava indisponível. Matosinhos/Surftotal apresentou
+vídeo 1280×720, sem bandeira identificada na observação; a ligação HLS usa token
+temporário. O passo seguinte é confirmar o enquadramento e a utilização das
+imagens, obter ligações técnicas autorizadas e
+recolher amostras em horários diurnos. A partilha de um iframe não equivale a uma
+autorização para recolha automática ou ML. Ainda não há captura periódica ou ML real.
+
 Snapshots de câmaras são guardados localmente em:
 
 ```text

@@ -53,6 +53,25 @@ describe.skipIf(!databaseUrl)("moderation, private media and account lifecycle i
     expect((await db.user.findUniqueOrThrow({ where: { id: owner.id } })).reputationScore).toBe(24);
     expect(await db.reputationEvent.count({ where: { userId: owner.id } })).toBe(8);
   });
+  it("imports only unambiguous cameras, preserves reviews and deduplicates repeated imports", async () => {
+    const { importDiscoveredCameras } = await import("@/lib/db/camera-import");
+    const beach = await db.beach.create({ data: { name: "Barra Importação", slug: crypto.randomUUID(), municipality: "Ílhavo", latitude: 40.64, longitude: -8.75 } });
+    const source = { name: "Praia Barra Importação", provider: "MEO Beachcam", sourcePageUrl: "https://beachcam.meo.pt/livecams/import-test/", latitude: 40.64, longitude: -8.75, region: "centro" };
+    const data = { discoveredAt: new Date().toISOString(), indexes: [{ url: "https://beachcam.meo.pt/livecams/", count: 2 }], sources: [source, { ...source, sourcePageUrl: "https://beachcam.meo.pt/livecams/import-ambiguous/", name: "Panorama sem praia definida" }] };
+    const reports = await db.flagReport.count(); const ml = await db.mLObservation.count();
+    await importDiscoveredCameras(db, data);
+    expect(await db.camera.count({ where: { beachId: beach.id } })).toBe(0);
+    const [first, second] = await Promise.all([importDiscoveredCameras(db, data, true), importDiscoveredCameras(db, data, true)]);
+    expect([first, second].flatMap((r) => r.rows).filter((r) => r.result === "matched")).toHaveLength(1);
+    const camera = await db.camera.findFirstOrThrow({ where: { beachId: beach.id } });
+    expect(camera).toMatchObject({ isActive: false, catalogueStatus: "candidate", usagePermission: "unknown", snapshotUrl: null });
+    await db.camera.update({ where: { id: camera.id }, data: { catalogueStatus: "reviewing", notes: "Revisão manual preservada" } });
+    await importDiscoveredCameras(db, data, true);
+    expect(await db.camera.count({ where: { beachId: beach.id } })).toBe(1);
+    expect((await db.camera.findUniqueOrThrow({ where: { id: camera.id } })).notes).toBe("Revisão manual preservada");
+    expect(await db.moderationEvent.count({ where: { beachId: beach.id, action: "camera_created" } })).toBe(1);
+    expect(await db.flagReport.count()).toBe(reports); expect(await db.mLObservation.count()).toBe(ml);
+  });
   it("collects and reviews a camera without producing flag or ML observations", async () => {
     const { beach, moderator } = await fixture();
     const { createAdminCamera, updateAdminCamera, listAdminCameras } = await import("@/lib/db/cameras");

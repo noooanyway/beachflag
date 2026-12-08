@@ -1,0 +1,2227 @@
+{
+  "discoveredAt": "2026-12-08T19:16:23.484Z",
+  "indexes": [
+    {
+      "url": "https://beachcam.meo.pt/livecams/",
+      "count": 186
+    },
+    {
+      "url": "https://www.surftotal.com/",
+      "count": 61
+    },
+    {
+      "url": "https://www.netmadeira.com/webcams-madeira-for-webmasters",
+      "count": 29
+    }
+  ],
+  "sources": [
+    {
+      "name": "Carcavelos",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-de-carcavelos/",
+      "latitude": 38.680088,
+      "longitude": -9.335203,
+      "region": "cascais"
+    },
+    {
+      "name": "Costa de Caparica | CDS NORTE",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/costa-da-caparica/",
+      "latitude": 38.646801,
+      "longitude": -9.242691,
+      "region": "almada"
+    },
+    {
+      "name": "Matosinhos",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-de-matosinhos/",
+      "latitude": 41.175365,
+      "longitude": -8.69026,
+      "region": "norte"
+    },
+    {
+      "name": "Praia da Barra",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-barra/",
+      "latitude": 40.633841,
+      "longitude": -8.747866,
+      "region": "centro"
+    },
+    {
+      "name": "Espinho | Panorâmica",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-de-espinho/",
+      "latitude": 41.009377,
+      "longitude": -8.645534,
+      "region": "norte"
+    },
+    {
+      "name": "Santa Cruz | Navio",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/santa-cruz/",
+      "latitude": 39.145601,
+      "longitude": -9.374087,
+      "region": "costa-oeste"
+    },
+    {
+      "name": "Praia Grande | Norte",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-grande/",
+      "latitude": 38.814387,
+      "longitude": -9.476748,
+      "region": "sintra"
+    },
+    {
+      "name": "Nazaré | Praia da Vila",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-nazare/",
+      "latitude": 39.603184,
+      "longitude": -9.074411,
+      "region": "nazare"
+    },
+    {
+      "name": "Praia do Guincho | Sul",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-do-guincho/",
+      "latitude": 38.729702,
+      "longitude": -9.474801,
+      "region": "cascais"
+    },
+    {
+      "name": "Furadouro",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/furadouro/",
+      "latitude": 40.873808,
+      "longitude": -8.676849,
+      "region": "centro"
+    },
+    {
+      "name": "Nazaré | Praia do Norte Panorâmica",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-do-norte/",
+      "latitude": 39.604673202715006,
+      "longitude": -9.084876617739758,
+      "region": "nazare"
+    },
+    {
+      "name": "Peniche | Molhe Leste",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/peniche-molhe-leste/",
+      "latitude": 39.345904,
+      "longitude": -9.363183,
+      "region": "peniche"
+    },
+    {
+      "name": "Arrifana",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/arrifana/",
+      "latitude": 37.295817,
+      "longitude": -8.866059,
+      "region": "costa-vicentina"
+    },
+    {
+      "name": "Peniche | Lagide",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/lagide/",
+      "latitude": 39.372226,
+      "longitude": -9.337493,
+      "region": "peniche"
+    },
+    {
+      "name": "Ribeira D´Ilhas",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/ribeira-dilhas/",
+      "latitude": 38.987859,
+      "longitude": -9.41812,
+      "region": "mafra"
+    },
+    {
+      "name": "Peniche | Baleal | Panorâmica",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/peniche-baleal-panoramica/",
+      "latitude": 39.36830435694788,
+      "longitude": -9.340089339515906,
+      "region": "peniche"
+    },
+    {
+      "name": "Carvoeiro",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/carvoeiro/",
+      "latitude": 37.096413,
+      "longitude": -8.471276,
+      "region": "algarve"
+    },
+    {
+      "name": "Praia do Pedrógão",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-do-pedrogao/",
+      "latitude": 39.92248,
+      "longitude": -8.952425,
+      "region": "centro"
+    },
+    {
+      "name": "Foz do Arelho",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/foz-do-arelho/",
+      "latitude": 39.43279118481286,
+      "longitude": -9.230141957402639,
+      "region": "costa-oeste"
+    },
+    {
+      "name": "Leça da Palmeira",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/leca-da-palmeira/",
+      "latitude": 41.188957,
+      "longitude": -8.705077,
+      "region": "norte"
+    },
+    {
+      "name": "Esmoriz",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/esmoriz/",
+      "latitude": 40.958492,
+      "longitude": -8.653978,
+      "region": "norte"
+    },
+    {
+      "name": "Costa de Caparica | Praia Nova",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/costa-da-caparica-praia-nova/",
+      "latitude": 38.636631,
+      "longitude": -9.233888,
+      "region": "almada"
+    },
+    {
+      "name": "Paredes da Vitória",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/paredes-da-vitoria/",
+      "latitude": 39.70075933923633,
+      "longitude": -9.04939898108565,
+      "region": "costa-oeste"
+    },
+    {
+      "name": "São Pedro de Moel",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/sao-pedro-de-moel/",
+      "latitude": 39.75539274606013,
+      "longitude": -9.03231195842556,
+      "region": "costa-oeste"
+    },
+    {
+      "name": "Praia da Rocha Panorâmica",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-rocha/",
+      "latitude": 37.119197,
+      "longitude": -8.536797,
+      "region": "algarve"
+    },
+    {
+      "name": "Praia do Amado",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-do-amado/",
+      "latitude": 37.167042,
+      "longitude": -8.902465,
+      "region": "costa-vicentina"
+    },
+    {
+      "name": "Praia Canide NORTE | SUL",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-canide-norte-sul/",
+      "latitude": 41.11262,
+      "longitude": -8.66351,
+      "region": "norte"
+    },
+    {
+      "name": "Fonte da Telha | Norte",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/fonte-da-telha/",
+      "latitude": 38.57518,
+      "longitude": -9.197515,
+      "region": "almada"
+    },
+    {
+      "name": "Praia de Mira",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-de-mira/",
+      "latitude": 40.454975,
+      "longitude": -8.803279,
+      "region": "centro"
+    },
+    {
+      "name": "Ofir",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/ofir/",
+      "latitude": 41.517102,
+      "longitude": -8.787754,
+      "region": "norte"
+    },
+    {
+      "name": "Praia da Torreira",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-torreira/",
+      "latitude": 40.762571,
+      "longitude": -8.71227,
+      "region": "centro"
+    },
+    {
+      "name": "Costa de Caparica | São João | Cova do Vapor",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/costa-de-caparica-sao-joao-cova-do-vapor/",
+      "latitude": 38.656224,
+      "longitude": -9.249357,
+      "region": "almada"
+    },
+    {
+      "name": "Ericeira | Praia do Sul",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/ericeira-praia-do-sul/",
+      "latitude": 38.956446,
+      "longitude": -9.415553,
+      "region": "mafra"
+    },
+    {
+      "name": "Praia da Luz",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-luz/",
+      "latitude": 37.087476,
+      "longitude": -8.727162,
+      "region": "algarve"
+    },
+    {
+      "name": "Costa de Caparica | Riviera",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/costa-da-caparica-riviera/",
+      "latitude": 38.619311,
+      "longitude": -9.219895,
+      "region": "almada"
+    },
+    {
+      "name": "Praia da Falésia",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-falesia/",
+      "latitude": 37.076478,
+      "longitude": -8.134573,
+      "region": "algarve"
+    },
+    {
+      "name": "São Pedro do Estoril",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/sao-pedro-do-estoril/",
+      "latitude": 38.693546,
+      "longitude": -9.368644,
+      "region": "cascais"
+    },
+    {
+      "name": "Figueira da Foz | Cabedelo",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/figueira-da-foz-cabedelo/",
+      "latitude": 40.139997,
+      "longitude": -8.863034,
+      "region": "centro"
+    },
+    {
+      "name": "São Martinho do Porto",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/sao-martinho-do-porto/",
+      "latitude": 39.50406784086068,
+      "longitude": -9.137642776351035,
+      "region": "costa-oeste"
+    },
+    {
+      "name": "Areia Branca",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/areia-branca/",
+      "latitude": 39.266173751847916,
+      "longitude": -9.336013263085958,
+      "region": "costa-oeste"
+    },
+    {
+      "name": "Apúlia",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/apulia/",
+      "latitude": 41.48347517513001,
+      "longitude": -8.77799218916014,
+      "region": "norte"
+    },
+    {
+      "name": "Meia Praia",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/meia-praia/",
+      "latitude": 37.111224,
+      "longitude": -8.660683,
+      "region": "algarve"
+    },
+    {
+      "name": "Praia dos Pescadores",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-dos-pescadores/",
+      "latitude": 38.964423,
+      "longitude": -9.418602,
+      "region": "mafra"
+    },
+    {
+      "name": "Praia Sesimbra",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-sesimbra/",
+      "latitude": 38.442867,
+      "longitude": -9.105705,
+      "region": "sesimbra"
+    },
+    {
+      "name": "Armação de Pêra",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/armacao-de-pera/",
+      "latitude": 37.10079564889162,
+      "longitude": -8.357136194420553,
+      "region": "algarve"
+    },
+    {
+      "name": "Praia de Santa Rita",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-de-santa-rita/",
+      "latitude": 39.174051,
+      "longitude": -9.356267,
+      "region": "costa-oeste"
+    },
+    {
+      "name": "Praia Grande | Sul",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-grande-sul/",
+      "latitude": 38.811212,
+      "longitude": -9.47909,
+      "region": "sintra"
+    },
+    {
+      "name": "Alvor",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/alvor/",
+      "latitude": 37.12348,
+      "longitude": -8.597978,
+      "region": "algarve"
+    },
+    {
+      "name": "Viana do Castelo | Cabedelo",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/viana-do-castelo-cabedelo/",
+      "latitude": 41.67880826311497,
+      "longitude": -8.832010044816927,
+      "region": "norte"
+    },
+    {
+      "name": "Carcavelos | Calhau",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/carcavelos-calhau/",
+      "latitude": 38.678291,
+      "longitude": -9.330825,
+      "region": "cascais"
+    },
+    {
+      "name": "Nazaré | Praia do Norte",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-do-norte-canhao-nazare/",
+      "latitude": 39.610465,
+      "longitude": -9.084496,
+      "region": "nazare"
+    },
+    {
+      "name": "Praia da Tocha",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-tocha/",
+      "latitude": 40.33032,
+      "longitude": -8.843663,
+      "region": "centro"
+    },
+    {
+      "name": "Praia Verde | Castro Marim",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-verde/",
+      "latitude": 37.173728,
+      "longitude": -7.480874,
+      "region": "algarve"
+    },
+    {
+      "name": "Santa Cruz | Praia Azul",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/santa-cruz-praia-azul/",
+      "latitude": 39.112567,
+      "longitude": -9.393881,
+      "region": "costa-oeste"
+    },
+    {
+      "name": "Monte Clérigo",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/monte-clerigo/",
+      "latitude": 37.340748,
+      "longitude": -8.852731,
+      "region": "costa-vicentina"
+    },
+    {
+      "name": "Costa de Caparica | Tarquínio",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/costa-da-caparica-tarquinio/",
+      "latitude": 38.64294486156163,
+      "longitude": -9.239144501019402,
+      "region": "almada"
+    },
+    {
+      "name": "São Torpes",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-de-sao-torpes/",
+      "latitude": 37.925362,
+      "longitude": -8.806546,
+      "region": "alentejo"
+    },
+    {
+      "name": "Praia da Torre",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-torre/",
+      "latitude": 38.675701,
+      "longitude": -9.322835,
+      "region": "oeiras"
+    },
+    {
+      "name": "Foz do Lizandro",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/foz-do-lizandro/",
+      "latitude": 38.942264,
+      "longitude": -9.415402,
+      "region": "mafra"
+    },
+    {
+      "name": "Figueira da Foz  | Panorâmica",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/figueira-da-foz-cabedelo-buarcos/",
+      "latitude": 40.150655,
+      "longitude": -8.866424,
+      "region": "centro"
+    },
+    {
+      "name": "Faro | Praia de Faro Este",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/faro/",
+      "latitude": 37.004321883933855,
+      "longitude": -7.989531032510936,
+      "region": "algarve"
+    },
+    {
+      "name": "Figueira da Foz | Buarcos",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/figueira-da-foz-tamargueira/",
+      "latitude": 40.163566,
+      "longitude": -8.878817,
+      "region": "centro"
+    },
+    {
+      "name": "Porto Santo",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/porto-santo/",
+      "latitude": 33.055902,
+      "longitude": -16.337417,
+      "region": "madeira"
+    },
+    {
+      "name": "Vila Praia de Âncora",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/vila-praia-de-ancora/",
+      "latitude": 41.811625,
+      "longitude": -8.864792,
+      "region": "norte"
+    },
+    {
+      "name": "Praia do Guincho | Norte",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-do-guincho-norte/",
+      "latitude": 38.735528,
+      "longitude": -9.471635,
+      "region": "cascais"
+    },
+    {
+      "name": "Costa Nova",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/costa-nova/",
+      "latitude": 40.61959,
+      "longitude": -8.752463,
+      "region": "centro"
+    },
+    {
+      "name": "Praia da Vieira",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-vieira/",
+      "latitude": 39.87565246143744,
+      "longitude": -8.972273957486854,
+      "region": "centro"
+    },
+    {
+      "name": "Praia da Galé",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-gale/",
+      "latitude": 37.08068,
+      "longitude": -8.316005,
+      "region": "algarve"
+    },
+    {
+      "name": "Esposende",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/esposende/",
+      "latitude": 41.54564952392703,
+      "longitude": -8.792716844035613,
+      "region": "norte"
+    },
+    {
+      "name": "Baía de Cascais",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-do-peixe-baia-de-cascais/",
+      "latitude": 38.697201,
+      "longitude": -9.419718,
+      "region": "cascais"
+    },
+    {
+      "name": "Parede",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/parede/",
+      "latitude": 38.68578,
+      "longitude": -9.353703,
+      "region": "cascais"
+    },
+    {
+      "name": "Ericeira | Reef | Pedra Branca",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/ericeira/",
+      "latitude": 38.979299,
+      "longitude": -9.421727,
+      "region": "mafra"
+    },
+    {
+      "name": "Praia das Maçãs",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-das-macas/",
+      "latitude": 38.825566,
+      "longitude": -9.469337,
+      "region": "sintra"
+    },
+    {
+      "name": "Santo Amaro",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/santo-amaro/",
+      "latitude": 38.684956,
+      "longitude": -9.311402,
+      "region": "oeiras"
+    },
+    {
+      "name": "Praia da Amoreira",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-amoreira/",
+      "latitude": 37.351113,
+      "longitude": -8.8448,
+      "region": "costa-vicentina"
+    },
+    {
+      "name": "Comporta",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/comporta/",
+      "latitude": 38.382137,
+      "longitude": -8.801577,
+      "region": "alentejo"
+    },
+    {
+      "name": "Praia do Peneco",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-do-peneco/",
+      "latitude": 37.086494,
+      "longitude": -8.253864,
+      "region": "algarve"
+    },
+    {
+      "name": "Lagoa de Albufeira",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/lagoa-de-albufeira/",
+      "latitude": 38.506884,
+      "longitude": -9.180031,
+      "region": "sesimbra"
+    },
+    {
+      "name": "Odeceixe",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/odeceixe/",
+      "latitude": 37.441454,
+      "longitude": -8.797388,
+      "region": "costa-vicentina"
+    },
+    {
+      "name": "Praia do Meco",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-do-meco/",
+      "latitude": 38.489278,
+      "longitude": -9.182096,
+      "region": "sesimbra"
+    },
+    {
+      "name": "Praia do Vau",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-do-vau/",
+      "latitude": 37.119838023797044,
+      "longitude": -8.557757632419904,
+      "region": "algarve"
+    },
+    {
+      "name": "São Julião",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/sao-juliao/",
+      "latitude": 38.932163453498475,
+      "longitude": -9.42009175212114,
+      "region": "mafra"
+    },
+    {
+      "name": "Costa de Caparica | CDS SUL",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/costa-da-caparica-cds/",
+      "latitude": 38.645943,
+      "longitude": -9.242064,
+      "region": "almada"
+    },
+    {
+      "name": "Praia da Cresmina",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/cresmina/",
+      "latitude": 38.725124,
+      "longitude": -9.475464,
+      "region": "cascais"
+    },
+    {
+      "name": "Praia do Tamariz",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/tamariz/",
+      "latitude": 38.702777,
+      "longitude": -9.399036,
+      "region": "cascais"
+    },
+    {
+      "name": "Alagoa | Altura",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-alagoa/",
+      "latitude": 37.169909,
+      "longitude": -7.496506,
+      "region": "algarve"
+    },
+    {
+      "name": "Fonte da Telha | SUL",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/fonte-da-telha-sul/",
+      "latitude": 38.56534420161445,
+      "longitude": -9.192163688257558,
+      "region": "almada"
+    },
+    {
+      "name": "Cordoama",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/cordoama/",
+      "latitude": 37.108891,
+      "longitude": -8.936294,
+      "region": "costa-vicentina"
+    },
+    {
+      "name": "Paço de Arcos",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/paco-de-arcos/",
+      "latitude": 38.690525,
+      "longitude": -9.297018,
+      "region": "oeiras"
+    },
+    {
+      "name": "Peniche | Consolação",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-consolacao/",
+      "latitude": 39.325446,
+      "longitude": -9.358892,
+      "region": "peniche"
+    },
+    {
+      "name": "Senhora da Rocha e Praia Nova",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/senhora-da-rocha-praia-nova/",
+      "latitude": 37.096406,
+      "longitude": -8.386563,
+      "region": "algarve"
+    },
+    {
+      "name": "Espinho | Silvalde",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/espinho-silvalde/",
+      "latitude": 40.99806714090027,
+      "longitude": -8.647296248547374,
+      "region": "norte"
+    },
+    {
+      "name": "Praia das Bicas",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-das-bicas/",
+      "latitude": 38.463298,
+      "longitude": -9.19168,
+      "region": "sesimbra"
+    },
+    {
+      "name": "Praia do Carvalhal",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-do-carvalhal/",
+      "latitude": 38.305327,
+      "longitude": -8.779836,
+      "region": "alentejo"
+    },
+    {
+      "name": "Troia",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/troia/",
+      "latitude": 38.48920706183639,
+      "longitude": -8.909373914298278,
+      "region": "setubal"
+    },
+    {
+      "name": "Praia da Rocha | Marina",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-rocha-marina/",
+      "latitude": 37.115871942529736,
+      "longitude": -8.533615577824365,
+      "region": "algarve"
+    },
+    {
+      "name": "Leça da Palmeira | Panorâmica | Aterro",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/leca-da-palmeira-panoraminca-aterro/",
+      "latitude": 41.20174787920973,
+      "longitude": -8.713362360308265,
+      "region": "norte"
+    },
+    {
+      "name": "Faro | Ilha da Culatra",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/ilha-do-farol-culatra/",
+      "latitude": 36.97458746700401,
+      "longitude": -7.86457987912956,
+      "region": "algarve"
+    },
+    {
+      "name": "Matadouro",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/matadouro/",
+      "latitude": 38.97569,
+      "longitude": -9.420169,
+      "region": "mafra"
+    },
+    {
+      "name": "Praia da Conceição e Duquesa",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-conceicao-e-duquesa/",
+      "latitude": 38.700644,
+      "longitude": -9.415732,
+      "region": "cascais"
+    },
+    {
+      "name": "Murtinheira",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/murtinheira/",
+      "latitude": 40.20844424252885,
+      "longitude": -8.89708400741345,
+      "region": "centro"
+    },
+    {
+      "name": "Ferragudo | Praia Grande",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/ferragudo/",
+      "latitude": 37.117786,
+      "longitude": -8.521093,
+      "region": "algarve"
+    },
+    {
+      "name": "Portinho da Arrábida",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/portinho-da-arrabida/",
+      "latitude": 38.476593003174564,
+      "longitude": -8.984366329774156,
+      "region": "setubal"
+    },
+    {
+      "name": "Zambujeira do Mar",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/zambujeira-do-mar/",
+      "latitude": 37.524256,
+      "longitude": -8.786278,
+      "region": "alentejo"
+    },
+    {
+      "name": "Madeira | Fajã da Areia",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/faja-da-areia/",
+      "latitude": 32.811236679995034,
+      "longitude": -17.038668632218577,
+      "region": "madeira"
+    },
+    {
+      "name": "Almograve",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/almograve/",
+      "latitude": 37.652568,
+      "longitude": -8.802138,
+      "region": "alentejo"
+    },
+    {
+      "name": "Peniche | Supertubos",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/peniche-supertubos/",
+      "latitude": 39.345702134647226,
+      "longitude": -9.364156997229573,
+      "region": "peniche"
+    },
+    {
+      "name": "Costa de Caparica | Praia do Norte",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/costa-de-caparica-praia-do-norte/",
+      "latitude": 38.65085270363752,
+      "longitude": -9.245797444916905,
+      "region": "almada"
+    },
+    {
+      "name": "Praia das Avencas",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-das-avencas/",
+      "latitude": 38.688471,
+      "longitude": -9.36045,
+      "region": "cascais"
+    },
+    {
+      "name": "Nazaré | Forte S. Miguel Arcanjo",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/nazare-forte-sao-miguel-arcanjo/",
+      "latitude": 39.604673202715006,
+      "longitude": -9.084876617739758,
+      "region": "nazare"
+    },
+    {
+      "name": "Praia do Magoito",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-do-magoito/",
+      "latitude": 38.86465755593225,
+      "longitude": -9.449441660488828,
+      "region": "sintra"
+    },
+    {
+      "name": "Viana do Castelo | Arda | Afife",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/viana-do-castelo-afife-arda/",
+      "latitude": 41.780939802566536,
+      "longitude": -8.871223445156872,
+      "region": "norte"
+    },
+    {
+      "name": "Madeira | Seixal",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/seixal/",
+      "latitude": 32.82217196806101,
+      "longitude": -17.103100860069002,
+      "region": "madeira"
+    },
+    {
+      "name": "Praia Osso da Baleia",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-osso-da-baleia/",
+      "latitude": 40.04258,
+      "longitude": -8.895174,
+      "region": "centro"
+    },
+    {
+      "name": "Porto | Carneiro",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/porto-carneiro/",
+      "latitude": 41.14836390439139,
+      "longitude": -8.675760752041615,
+      "region": "norte"
+    },
+    {
+      "name": "Vagueira | Labrego",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/vagueira/",
+      "latitude": 40.549322,
+      "longitude": -8.773478,
+      "region": "centro"
+    },
+    {
+      "name": "Lagoa de Santo André",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/lagoa-de-santo-andre/",
+      "latitude": 38.111817945479885,
+      "longitude": -8.799849194414085,
+      "region": "alentejo"
+    },
+    {
+      "name": "Praia das Rocas",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-das-rocas/",
+      "latitude": 40.004561,
+      "longitude": -8.207936,
+      "region": "fluviaispiscinas"
+    },
+    {
+      "name": "Faro | Praia de Faro Oeste",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/faro-oeste/",
+      "latitude": 37.009383524488854,
+      "longitude": -7.997530726333854,
+      "region": "algarve"
+    },
+    {
+      "name": "Pedra do Ouro",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/pedra-do-ouro/",
+      "latitude": 39.72610832405013,
+      "longitude": -9.046540076009885,
+      "region": "costa-oeste"
+    },
+    {
+      "name": "Vilamoura",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/vilamoura/",
+      "latitude": 37.072409,
+      "longitude": -8.11937,
+      "region": "algarve"
+    },
+    {
+      "name": "Praia Pequena",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-pequena/",
+      "latitude": 38.820187490043715,
+      "longitude": -9.474039205989435,
+      "region": "sintra"
+    },
+    {
+      "name": "Vagueira | Casablanca",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/vagueiracasablanca/",
+      "latitude": 40.559365,
+      "longitude": -8.77105,
+      "region": "centro"
+    },
+    {
+      "name": "Albarquel",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/albarquel/",
+      "latitude": 38.510891,
+      "longitude": -8.915333,
+      "region": "setubal"
+    },
+    {
+      "name": "Porto | Homem do Leme",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/porto-homem-do-leme/",
+      "latitude": 41.160763372075,
+      "longitude": -8.685514002164362,
+      "region": "norte"
+    },
+    {
+      "name": "Vila do Conde | Caxinas",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/caxinas-macaco-17/",
+      "latitude": 41.361131046226554,
+      "longitude": -8.758007730063435,
+      "region": "norte"
+    },
+    {
+      "name": "V.N.Milfontes | Furnas Mar",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/vila-nova-de-milfontes-furnas-mar/",
+      "latitude": 37.714827794944576,
+      "longitude": -8.786294007526163,
+      "region": "alentejo"
+    },
+    {
+      "name": "Praia da Rocha | Miradouro",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-rocha-miradouro/",
+      "latitude": 37.115871942529736,
+      "longitude": -8.533615577824365,
+      "region": "algarve"
+    },
+    {
+      "name": "Sagres",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/sagres/",
+      "latitude": 36.99481751920713,
+      "longitude": -8.949097670626054,
+      "region": "costa-vicentina"
+    },
+    {
+      "name": "Praia da Calada",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/ericeira-praia-da-calada/",
+      "latitude": 39.032509,
+      "longitude": -9.417942,
+      "region": "mafra"
+    },
+    {
+      "name": "Praia de São Jacinto | Barra",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-de-sao-jacinto-barra/",
+      "latitude": 40.642973412826805,
+      "longitude": -8.74787408167091,
+      "region": "centro"
+    },
+    {
+      "name": "Madeira | Paul do Mar",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/madeira-paul-do-mar/",
+      "latitude": 32.738595,
+      "longitude": -17.212211,
+      "region": "madeira"
+    },
+    {
+      "name": "Esposende | Foz Do Rio Cávado",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/esposende-foz-do-cavado/",
+      "latitude": 41.54127399662888,
+      "longitude": -8.791433004557378,
+      "region": "norte"
+    },
+    {
+      "name": "Madeira | Ponta Pequena",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/ponta-pequena/",
+      "latitude": 32.738595,
+      "longitude": -17.212211,
+      "region": "madeira"
+    },
+    {
+      "name": "Vagueira | Areão",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/vagueira-areao/",
+      "latitude": 40.52109024938583,
+      "longitude": -8.78228195188481,
+      "region": "centro"
+    },
+    {
+      "name": "Madeira | Jardim do Mar",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/madeira-jardim-do-mar/",
+      "latitude": 32.738595,
+      "longitude": -17.212211,
+      "region": "madeira"
+    },
+    {
+      "name": "Portimão | Praia do Amado",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/portimao-praia-do-amado/",
+      "latitude": 37.118828768467026,
+      "longitude": -8.55181002142344,
+      "region": "algarve"
+    },
+    {
+      "name": "Alvor Nascente",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/alvor-nascente/",
+      "latitude": 37.12348,
+      "longitude": -8.597978,
+      "region": "algarve"
+    },
+    {
+      "name": "Bafureira | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/bafureira/",
+      "latitude": 38.693546,
+      "longitude": -9.368644,
+      "region": "cascais"
+    },
+    {
+      "name": "V.N.Milfontes | Farol",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/vila-nova-de-milfontes-farol/",
+      "latitude": 37.71884498736173,
+      "longitude": -8.790566068566706,
+      "region": "alentejo"
+    },
+    {
+      "name": "Praia das Moitas",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-das-moitas/",
+      "latitude": 38.702777,
+      "longitude": -9.399036,
+      "region": "cascais"
+    },
+    {
+      "name": "V.N.Milfontes | Franquia",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/vila-nova-de-milfontes-franquia/",
+      "latitude": 37.722551,
+      "longitude": -8.787091,
+      "region": "alentejo"
+    },
+    {
+      "name": "Nazaré | Porto de Abrigo",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/nazare-porto-de-abrigo/",
+      "latitude": 39.580914,
+      "longitude": -9.073564,
+      "region": "nazare"
+    },
+    {
+      "name": "Carvalhal",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/carvalhal/",
+      "latitude": 37.50020046663476,
+      "longitude": -8.791720218798872,
+      "region": "alentejo"
+    },
+    {
+      "name": "Espinho | Pico do casino | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/espinhopicodocasino/",
+      "latitude": 41.009377,
+      "longitude": -8.645534,
+      "region": "norte"
+    },
+    {
+      "name": "Praia Fluvial Lago Azul",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/ferreira-do-zezere-lago-azul/",
+      "latitude": 39.40335,
+      "longitude": -8.135042,
+      "region": "fluviaispiscinas"
+    },
+    {
+      "name": "Costa de Caparica | Praia da Sereia | Morena",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/costa-de-caparica-praia-da-sereia-morena/",
+      "latitude": 38.60140828372269,
+      "longitude": -9.210110453479814,
+      "region": "almada"
+    },
+    {
+      "name": "Nazaré | Forte S. Miguel Arcanjo | Baía",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/nazare-forte-sao-miguel-arcanjo-baia/",
+      "latitude": 39.604673202715006,
+      "longitude": -9.084876617739758,
+      "region": "nazare"
+    },
+    {
+      "name": "Ribeira D´Ilhas | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/ribeira-dilhas-estatica/",
+      "latitude": 38.987498415198964,
+      "longitude": -9.419170702442663,
+      "region": "mafra"
+    },
+    {
+      "name": "Costa de Caparica | São João | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/costa-de-caparica-sao-joao-estatica/",
+      "latitude": 38.654252695499174,
+      "longitude": -9.248508809039103,
+      "region": "almada"
+    },
+    {
+      "name": "Praia do Monte Verde",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/acores-ribeira-grande-praia-do-monte-verde/",
+      "latitude": 37.82283518670187,
+      "longitude": -25.525591721374866,
+      "region": "acores"
+    },
+    {
+      "name": "Praia Quarteira | Este",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-quarteira-este/",
+      "latitude": 37.06361,
+      "longitude": -8.094395,
+      "region": "algarve"
+    },
+    {
+      "name": "Lisboa | Belém",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/lisboa-belem/",
+      "latitude": 38.693925,
+      "longitude": -9.206913,
+      "region": "lagos-e-rios"
+    },
+    {
+      "name": "Praia da Adraga",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-adraga/",
+      "latitude": 38.8023384011749,
+      "longitude": -9.484729300644004,
+      "region": "sintra"
+    },
+    {
+      "name": "Costa de Caparica | Nova Praia",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/costa-da-caparica-nova-praia/",
+      "latitude": 38.63388911412906,
+      "longitude": -9.231059752066729,
+      "region": "almada"
+    },
+    {
+      "name": "Ferreira do Zêzere | Dornes",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/ferreira-do-zezere-dornes/",
+      "latitude": 39.461561,
+      "longitude": -8.161138,
+      "region": "lagos-e-rios"
+    },
+    {
+      "name": "Nazaré | Forte S. Miguel Arcanjo \"Pedra do Guilhim\"",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/nazare-forte-sao-miguel-arcanjo-pedra-do-guilhim/",
+      "latitude": 39.604673202715006,
+      "longitude": -9.084876617739758,
+      "region": "nazare"
+    },
+    {
+      "name": "Praia da Rocha | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-rocha-estatica/",
+      "latitude": 37.115871942529736,
+      "longitude": -8.533615577824365,
+      "region": "algarve"
+    },
+    {
+      "name": "Praia do Alemão",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-do-alemao/",
+      "latitude": 37.11972437796715,
+      "longitude": -8.56400321352163,
+      "region": "algarve"
+    },
+    {
+      "name": "Praia do Guincho | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-do-guincho-estatica/",
+      "latitude": 38.73388758724765,
+      "longitude": -9.473131759366103,
+      "region": "cascais"
+    },
+    {
+      "name": "São Pedro do Estoril | Bico Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/sao-pedro-do-estoril-bico-estatica/",
+      "latitude": 38.693546,
+      "longitude": -9.368644,
+      "region": "cascais"
+    },
+    {
+      "name": "Madeira | Praia da Maiata",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/madeira-maiata/",
+      "latitude": 32.7677076239895,
+      "longitude": -16.820868595749243,
+      "region": "madeira"
+    },
+    {
+      "name": "Paço de Arcos | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/paco-de-arcos-estatica/",
+      "latitude": 38.690525,
+      "longitude": -9.297018,
+      "region": "oeiras"
+    },
+    {
+      "name": "Figueira da Foz | Buarcos | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/figueiradafozbuarcosestatica/",
+      "latitude": 40.163566,
+      "longitude": -8.878817,
+      "region": "centro"
+    },
+    {
+      "name": "Espinho | Silvalde | Estática |",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/espinhosilvaldeestatica/",
+      "latitude": 40.99806714090027,
+      "longitude": -8.647296248547374,
+      "region": "norte"
+    },
+    {
+      "name": "Santo Amaro | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/santo-amaro-estatica/",
+      "latitude": 38.684956,
+      "longitude": -9.311402,
+      "region": "oeiras"
+    },
+    {
+      "name": "Carcavelos | Norte | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/carcavelos-norte-estatica/",
+      "latitude": 38.678291,
+      "longitude": -9.330825,
+      "region": "cascais"
+    },
+    {
+      "name": "Praia Fluvial do Cabril",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-fluvial-do-cabril/",
+      "latitude": 39.921471673807,
+      "longitude": -8.13302223786057,
+      "region": "fluviaispiscinas"
+    },
+    {
+      "name": "Costa de Caparica | Praia Nova | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/costa-da-caparica-praia-nova-estatica/",
+      "latitude": 38.636631,
+      "longitude": -9.233888,
+      "region": "almada"
+    },
+    {
+      "name": "Carcavelos | Calhau | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/carcavelos-calhau-estatica/",
+      "latitude": 38.678291,
+      "longitude": -9.330825,
+      "region": "cascais"
+    },
+    {
+      "name": "São Torpes | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-de-sao-torpes-estatica/",
+      "latitude": 37.925362,
+      "longitude": -8.806546,
+      "region": "alentejo"
+    },
+    {
+      "name": "Praia Quarteira | Oeste",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-quarteira-oeste/",
+      "latitude": 37.068291,
+      "longitude": -8.1071,
+      "region": "algarve"
+    },
+    {
+      "name": "Farol do Bugio Norte",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/farol-do-bugio-norte/",
+      "latitude": 38.66024642372443,
+      "longitude": -9.298844668495201,
+      "region": "lagos-e-rios"
+    },
+    {
+      "name": "Parede | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/parede-estatica/",
+      "latitude": 38.68578,
+      "longitude": -9.353703,
+      "region": "cascais"
+    },
+    {
+      "name": "Boardriders | Skatepark",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/boardriders-skatepark/",
+      "latitude": 38.975700661984206,
+      "longitude": -9.419992380928624,
+      "region": "mafra"
+    },
+    {
+      "name": "Costa de Caparica | Tarquínio | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/costa-da-caparica-tarquinio-fixa/",
+      "latitude": 38.64308887699188,
+      "longitude": -9.240257337119214,
+      "region": "almada"
+    },
+    {
+      "name": "Praia das Moitas | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-das-moitas-estatica/",
+      "latitude": 38.70177315123268,
+      "longitude": -9.408989638164986,
+      "region": "cascais"
+    },
+    {
+      "name": "Costa de Caparica | CDS NORTE | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/costa-da-caparica-cds-norte-estatica/",
+      "latitude": 38.64704454623691,
+      "longitude": -9.243099639619393,
+      "region": "almada"
+    },
+    {
+      "name": "Costa de Caparica | CDS SUL | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/costadecaparicacdssulestatica/",
+      "latitude": 38.64603988552563,
+      "longitude": -9.242195224603572,
+      "region": "almada"
+    },
+    {
+      "name": "Nazaré | Forte S. Miguel Arcanjo | Canhão da Nazaré",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/nazare-forte-sao-miguel-arcanjo-canhao-da-nazare/",
+      "latitude": 39.604673202715006,
+      "longitude": -9.084876617739758,
+      "region": "nazare"
+    },
+    {
+      "name": "Farol do Bugio Sul",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/farol-do-bugio-sul/",
+      "latitude": 38.6606276190324,
+      "longitude": -9.300311505528637,
+      "region": "lagos-e-rios"
+    },
+    {
+      "name": "Ferreira do Zêzere | Wake Park",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/ferreira-do-zezere-lago-azul-cable-park/",
+      "latitude": 39.401024,
+      "longitude": -8.14954,
+      "region": "lagos-e-rios"
+    },
+    {
+      "name": "Costa de Caparica | Praia Norte | Estática",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/costadecaparicapraianorteestatica/",
+      "latitude": 38.656224,
+      "longitude": -9.249357,
+      "region": "almada"
+    },
+    {
+      "name": "Viana do Castelo | Wake Park",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/viana-do-castelo-wakepark/",
+      "latitude": 41.68315225283949,
+      "longitude": -8.829248367549393,
+      "region": "lagos-e-rios"
+    },
+    {
+      "name": "Ski Clube Quinta Grande",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/ski-clube-quinta-grande/",
+      "latitude": 38.939126250946245,
+      "longitude": -8.523819815231425,
+      "region": "lagos-e-rios"
+    },
+    {
+      "name": "Santa Cruz | Norte | Física",
+      "provider": "MEO Beachcam",
+      "sourcePageUrl": "https://beachcam.meo.pt/livecams/santa-cruz-norte-fisica/",
+      "latitude": 39.13671257165263,
+      "longitude": -9.380754864496357,
+      "region": "costa-oeste"
+    },
+    {
+      "name": "Moledo HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/minho/moledo",
+      "latitude": null,
+      "longitude": null,
+      "region": "minho"
+    },
+    {
+      "name": "Vila Praia de Âncora HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/minho/vila-praia-ancora",
+      "latitude": null,
+      "longitude": null,
+      "region": "minho"
+    },
+    {
+      "name": "Viana do Castelo HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/minho/viana-do-castelo-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "minho"
+    },
+    {
+      "name": "Viana Pontão HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/minho/viana-pontao-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "minho"
+    },
+    {
+      "name": "Ofir",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/minho/ofir",
+      "latitude": null,
+      "longitude": null,
+      "region": "minho"
+    },
+    {
+      "name": "Aguçadoura HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/agucadoura",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Póvoa de Varzim",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/povoa-de-varzim",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Póvoa de Varzim - Ferrari HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/povoa-de-varzim-ferrari",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Azurara HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/azurara",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Praia de Árvore - Areal HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/praia-da-arvore-areal",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Mindelo",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/mindelo",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Mindelo meia laranja HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/mindelo-meia-laranja",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Pedras do Corgo - Melanina HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/pedras-do-corgo",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Cabo do Mundo HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/cabo-do-mundo-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Leça - L'Kodak (Aterro) HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/leca-kodak-aterro",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Leça da Palmeira HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/leca-da-palmeira",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Leça da Palmeira bar Oscar HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/leca-da-palmeira-bar-oscar-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Matosinhos HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/matosinhos-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Matosinhos - Vagas Bar HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/matosinhos-vagas-bar",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Cabedelo do Porto",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/cabedelo-do-porto",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Espinho HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/espinho-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Espinho - vista aérea HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/espinho-vista-aerea",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Espinho - Silvalde HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/espinho-silvalde",
+      "latitude": null,
+      "longitude": null,
+      "region": "grande-porto-douro-litoral"
+    },
+    {
+      "name": "Cortegaça (Vila do Surf) HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/aveiro/cortegaca-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "aveiro"
+    },
+    {
+      "name": "Cortegaça Onda Pontão HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/aveiro/cortegaca-onda-pontao-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "aveiro"
+    },
+    {
+      "name": "Praia da Barra Norte HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/aveiro/praia-da-barra-norte-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "aveiro"
+    },
+    {
+      "name": "Mira",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/aveiro/mira",
+      "latitude": null,
+      "longitude": null,
+      "region": "aveiro"
+    },
+    {
+      "name": "Praia do Cabedelo HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/figueira-da-foz/praia-do-cabedelo-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "figueira-da-foz"
+    },
+    {
+      "name": "Nazaré panoramica praia norte",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/nazare/nazare-panoramica-praia-norte",
+      "latitude": null,
+      "longitude": null,
+      "region": "nazare"
+    },
+    {
+      "name": "Nazaré HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/nazare/nazare-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "nazare"
+    },
+    {
+      "name": "Nazaré Praias Sul",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/nazare/nazare-praias-sul",
+      "latitude": null,
+      "longitude": null,
+      "region": "nazare"
+    },
+    {
+      "name": "Peniche - Consolação Norte HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/peniche/peniche-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "peniche"
+    },
+    {
+      "name": "Peniche Supertubos HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/peniche/peniche-super-tubos",
+      "latitude": null,
+      "longitude": null,
+      "region": "peniche"
+    },
+    {
+      "name": "Praia do Navio HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/santa-cruz/praia-do-navio-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "santa-cruz"
+    },
+    {
+      "name": "Ericeira HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/ericeira/ericeira-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "ericeira"
+    },
+    {
+      "name": "Ericeira - Ribeira D'Ilhas HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/ericeira/ribeira-d-ilhas",
+      "latitude": null,
+      "longitude": null,
+      "region": "ericeira"
+    },
+    {
+      "name": "Boardriders Ericeira HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/ericeira/boardriders-ericeira-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "ericeira"
+    },
+    {
+      "name": "Ericeira Praias Sul HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/ericeira/ericeira-praias-sul",
+      "latitude": null,
+      "longitude": null,
+      "region": "ericeira"
+    },
+    {
+      "name": "Foz do Lizandro",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/ericeira/foz-do-lizandro",
+      "latitude": null,
+      "longitude": null,
+      "region": "ericeira"
+    },
+    {
+      "name": "Praia Grande HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/sintra/praiagrande",
+      "latitude": null,
+      "longitude": null,
+      "region": "sintra"
+    },
+    {
+      "name": "Praia Grande Panorâmica HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/sintra/praia-grande-panoramica",
+      "latitude": null,
+      "longitude": null,
+      "region": "sintra"
+    },
+    {
+      "name": "Guincho Norte",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/linha-de-cascais-estoril/guincho-norte",
+      "latitude": null,
+      "longitude": null,
+      "region": "linha-de-cascais-estoril"
+    },
+    {
+      "name": "São Pedro do estoril",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/linha-de-cascais-estoril/sao-pedro-do-estoril",
+      "latitude": null,
+      "longitude": null,
+      "region": "linha-de-cascais-estoril"
+    },
+    {
+      "name": "Parede",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/linha-de-cascais-estoril/parede",
+      "latitude": null,
+      "longitude": null,
+      "region": "linha-de-cascais-estoril"
+    },
+    {
+      "name": "Carcavelos HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/linha-de-cascais-estoril/carcavelos",
+      "latitude": null,
+      "longitude": null,
+      "region": "linha-de-cascais-estoril"
+    },
+    {
+      "name": "Carcavelos Secret HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/linha-de-cascais-estoril/carcavelos-secret",
+      "latitude": null,
+      "longitude": null,
+      "region": "linha-de-cascais-estoril"
+    },
+    {
+      "name": "Carcavelos - Calhau",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/linha-de-cascais-estoril/carcavelos-calhau",
+      "latitude": null,
+      "longitude": null,
+      "region": "linha-de-cascais-estoril"
+    },
+    {
+      "name": "Costa da Caparica - Café do Mar HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/costa-da-caparica/costa-da-caparica-marcelino-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "costa-da-caparica"
+    },
+    {
+      "name": "Costa da Caparica - Praia Norte HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/costa-da-caparica/caparica-praia-norte-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "costa-da-caparica"
+    },
+    {
+      "name": "Costa da Caparica - Praia CDS - HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/costa-da-caparica/costa-da-caparica-praia-cds",
+      "latitude": null,
+      "longitude": null,
+      "region": "costa-da-caparica"
+    },
+    {
+      "name": "Costa da Caparica - Marcelino Beach Cafe HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/costa-da-caparica/caparica-marcelino-beach-cafe-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "costa-da-caparica"
+    },
+    {
+      "name": "Costa da Caparica - Fonte da Telha HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/costa-da-caparica/fonte-da-telha",
+      "latitude": null,
+      "longitude": null,
+      "region": "costa-da-caparica"
+    },
+    {
+      "name": "Monte Clérigo HD - O sargo",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/alentejo-algarve/monte-clerigo-o-sargo",
+      "latitude": null,
+      "longitude": null,
+      "region": "alentejo-algarve"
+    },
+    {
+      "name": "Quarteira HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/alentejo-algarve/quarteira",
+      "latitude": null,
+      "longitude": null,
+      "region": "alentejo-algarve"
+    },
+    {
+      "name": "Faro HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/alentejo-algarve/faro-webcam-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "alentejo-algarve"
+    },
+    {
+      "name": "Faro Surf Spot HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/alentejo-algarve/ilha-de-faro",
+      "latitude": null,
+      "longitude": null,
+      "region": "alentejo-algarve"
+    },
+    {
+      "name": "Fuzeta",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/alentejo-algarve/fuzeta",
+      "latitude": null,
+      "longitude": null,
+      "region": "alentejo-algarve"
+    },
+    {
+      "name": "Fuzeta Vista Mar HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/alentejo-algarve/fuzeta-vista-mar",
+      "latitude": null,
+      "longitude": null,
+      "region": "alentejo-algarve"
+    },
+    {
+      "name": "Machico HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/madeira/machico-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "madeira"
+    },
+    {
+      "name": "Laje, Contreiras e Ribeira da Janela HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/madeira/laje-contreiras-e-ribeira-da-janela-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "madeira"
+    },
+    {
+      "name": "Seixal HD",
+      "provider": "Surftotal",
+      "sourcePageUrl": "https://www.surftotal.com/camaras-report/madeira/seixal-hd",
+      "latitude": null,
+      "longitude": null,
+      "region": "madeira"
+    },
+    {
+      "name": "Achada do Teixeira",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/achada-do-teixeira",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Boaventura",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/boaventura",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Câmara de Lobos",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/camara-de-lobos",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Câmara de Lobos - Baía",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/camara-de-lobos-baia",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Caniçal",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/canical",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Eira do Serrado",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/eira-do-serrado",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Funchal - Baia do Funchal",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/funchal-baia-do-funchal",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Funchal - Lido",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/funchal-lido",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Funchal - Parque Ecológico",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/funchal-parque-ecologico",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Funchal - Pontinha",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/funchal-pontinha",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Machico",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/machico",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Monte",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/monte",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Palheiro Golf",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/palheiro-golf",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Pico do Arieiro",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/pico-do-arieiro",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Ponta Delgada",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/ponta-delgada",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Ponta do Sol",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/ponta-do-sol",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Portela - Porto da cruz",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/portela-porto-da-cruz",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Porto Moniz",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/porto-moniz",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Porto Santo",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/porto-santo",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Praia do Faial",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/praia-faial",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Praia do Vigário",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/praia-do-vigario",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Rabaçal",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/rabacal-madeira",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Ribeira Brava",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/ribeira-brava",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Santa Cruz",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/santa-cruz",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Santana - Cortado",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/santana-cortado",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Santana - Parque Temático",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/santana-parque-tematico",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Santo da Serra - Golf",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/santo-da-serra-golf",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "São Jorge",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/sao-jorge",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    },
+    {
+      "name": "Seixal",
+      "provider": "NetMadeira",
+      "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/seixal",
+      "latitude": null,
+      "longitude": null,
+      "region": "Madeira"
+    }
+  ]
+}

@@ -30,6 +30,7 @@ interface CameraFormValue {
 interface AdminCameraFormProps {
   beaches: BeachOption[];
   camera?: CameraFormValue;
+  source?: Pick<CameraFormValue, "name" | "provider" | "sourcePageUrl" | "notes" | "beachId">;
 }
 
 const CAMERA_MODES = [
@@ -39,7 +40,8 @@ const CAMERA_MODES = [
   { value: "unknown", label: "Desconhecida" }
 ];
 
-export function AdminCameraForm({ beaches, camera }: AdminCameraFormProps) {
+export function AdminCameraForm({ beaches, camera: existingCamera, source }: AdminCameraFormProps) {
+  const camera = existingCamera ?? (source ? { ...source, catalogueStatus: "candidate", flagVisibility: "unknown", usagePermission: "unknown", snapshotUrl: null, streamUrl: null, mode: "unknown", isActive: false, roiMetadata: null } : undefined);
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);

@@ -3,12 +3,20 @@ import { AdminShell } from "@/components/admin/admin-shell";
 import { ErrorState } from "@/components/error-state";
 import { isAdminServerContextAuthorized } from "@/lib/admin/auth";
 import { getAdminBeachOptions } from "@/lib/db/admin";
+import { cameraDiscovery } from "@/lib/db/camera-discovery";
+import { discoveryNotes, matchCameraBeach } from "@/domain/cameras/discovery";
+import { prisma } from "@/lib/db/prisma";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewAdminCameraPage() {
+export default async function NewAdminCameraPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const authorized = await isAdminServerContextAuthorized({ requireAdmin: true });
   const result = authorized ? await loadBeaches() : null;
+  const params = await searchParams;
+  const found = authorized && typeof params.source === "string" ? cameraDiscovery.sources.find((source) => source.sourcePageUrl === params.source) : undefined;
+  const sourceBeaches = found && result?.ok ? await prisma.beach.findMany({ where: { isActive: true }, select: { id: true, name: true, municipality: true, latitude: true, longitude: true } }) : [];
+  const source = found ? { name: found.name, provider: found.provider, sourcePageUrl: found.sourcePageUrl,
+    notes: discoveryNotes(found, cameraDiscovery.discoveredAt), beachId: matchCameraBeach(found, sourceBeaches)?.id ?? "" } : undefined;
 
   return (
     <AdminShell
@@ -17,7 +25,7 @@ export default async function NewAdminCameraPage() {
       title="Nova câmara"
     >
       {result?.ok ? (
-        <AdminCameraForm beaches={result.beaches} />
+        <AdminCameraForm beaches={result.beaches} source={source} />
       ) : (
         <ErrorState
           description={

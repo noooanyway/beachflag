@@ -123,3 +123,21 @@ test("o catálogo guarda uma câmara candidata pela página de origem e permite 
   expect(camera.sourcePageUrl).toBe("https://example.test/praia-webcam");
   expect(await db.mLObservation.count({ where: { cameraId: camera.id } })).toBe(0);
 });
+
+test("as fontes descobertas permitem associar uma praia sem ativar captura ou ML", async ({ page, context }) => {
+  await useFixtureSession(context, adminId);
+  await page.goto("/admin/cameras/discovery?query=Rabaçal");
+  await expect(page.getByRole("heading", { name: "Fontes encontradas", exact: true })).toBeVisible();
+  const row = page.getByRole("article").filter({ hasText: "NetMadeira" });
+  await row.getByRole("link", { name: "Associar praia e rever fonte" }).click();
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Rabaçal");
+  await expect(page.getByLabel("Página de origem da câmara")).toHaveValue("https://www.netmadeira.com/webcams/show/netmadeira/rabacal-madeira");
+  await expect(page.getByLabel("Praia", { exact: true })).toHaveValue("");
+  await page.getByLabel("Praia", { exact: true }).selectOption(beachId);
+  await page.getByRole("button", { name: "Guardar câmara", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/cameras\/(?!new)[^/]+$/);
+  const camera = await db.camera.findFirstOrThrow({ where: { provider: "NetMadeira", name: "Rabaçal" } });
+  expect(camera).toMatchObject({ beachId, catalogueStatus: "candidate", usagePermission: "unknown", isActive: false, snapshotUrl: null });
+  await page.goto("/admin/cameras/discovery?query=Rabaçal&status=all");
+  await expect(page.getByRole("link", { name: "Rever câmara registada", exact: true })).toHaveAttribute("href", `/admin/cameras/${camera.id}`);
+});
