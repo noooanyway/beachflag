@@ -165,6 +165,12 @@ curl -b cookies.txt http://localhost:3000/api/admin/summary
 
 ## APIs base
 
+A consulta de praias é pública. Criar uma praia por `POST /api/beaches` e
+submeter uma observação por `POST /api/ml/observations` exige uma sessão de
+administrador ativo. Pedidos sem sessão recebem HTTP 401; contas sem permissão
+recebem HTTP 403. A integração futura de um serviço de visão precisa de
+autenticação própria. Por agora, os ensaios ML usam a sessão administrativa.
+
 ```bash
 curl http://localhost:3000/api/beaches
 curl http://localhost:3000/api/beaches/carcavelos
@@ -198,6 +204,7 @@ Receber observação ML mock:
 
 ```bash
 curl -X POST http://localhost:3000/api/ml/observations \
+  -b cookies.txt \
   -H "Content-Type: application/json" \
   -d "{\"cameraId\":\"CAMERA_ID\",\"beachId\":\"BEACH_ID\",\"predictedColor\":\"yellow\",\"confidence\":0.72,\"frameUrl\":\"https://example.com/frame.jpg\",\"modelVersion\":\"mock-v1\"}"
 ```

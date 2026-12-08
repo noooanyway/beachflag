@@ -111,12 +111,22 @@ https://operations.osmfoundation.org/policies/tiles/
 
 ## Problemas prioritários que continuam em aberto
 
+Atualização após a revisão: a criação pública de praias e a ingestão ML foram
+protegidas com a sessão de administrador ativo. Foram acrescentados testes
+das duas rotas que usam o guard real e substituem as escritas na base por mocks.
+Os restantes pontos abaixo continuam em aberto.
+
+Esta correção passou nos 25 testes novos de permissões e na suite completa
+de 134 testes. O build de produção, com verificação TypeScript, passou.
+No servidor local, ambos os POST sem sessão devolveram HTTP 401 e a consulta
+pública manteve HTTP 200 com as 766 praias.
+
 ### Alta prioridade
 
-1. **APIs públicas com escrita privilegiada.** `POST /api/beaches` permite criar
-   praias sem autenticação. `POST /api/ml/observations` aceita previsões sem
-   autenticação de serviço e cria reports que afetam o estado. Proteger ou
-   desativar estas operações antes de exposição externa.
+1. **APIs com escrita privilegiada — corrigido nesta entrega.**
+   `POST /api/beaches` e `POST /api/ml/observations` exigem agora uma conta
+   de administrador ativa. O serviço ML futuro ainda precisa de credencial
+   própria antes de funcionar de forma autónoma.
 2. **Anti-abuso insuficiente.** O intervalo entre reports depende da identidade
    declarada. A chave anónima pode ser alterada. Faltam limites persistentes por
    IP/conta, proteção de login/registo e controlo de uploads.
