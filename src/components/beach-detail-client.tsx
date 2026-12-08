@@ -72,7 +72,7 @@ export function BeachDetailClient({
               Distância à praia
             </h2>
             <p className="mt-1 text-sm leading-6 text-slate-600">
-              A tua localização é usada apenas neste dispositivo para calcular
+              A tua localização permite calcular a
               distância. Só é enviada se submeteres um report.
             </p>
           </div>

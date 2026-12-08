@@ -18,7 +18,7 @@ interface AdminBeach {
 
 export function AdminBeachTable({ beaches }: { beaches: AdminBeach[] }) {
   return (
-    <section className="overflow-hidden rounded-lg border border-ocean-100 bg-white shadow-sm">
+    <section className="overflow-x-auto rounded-lg border border-ocean-100 bg-white shadow-sm">
       <table className="w-full text-left text-sm">
         <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
           <tr>

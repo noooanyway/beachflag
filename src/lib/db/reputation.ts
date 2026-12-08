@@ -19,6 +19,7 @@ export interface ReputationEventInput {
   beachId?: string | null;
   createdByUserId?: string | null;
   metadata?: Prisma.InputJsonValue;
+  dedupKey?: string;
 }
 
 export function createReputationEvent(input: ReputationEventInput) {
@@ -36,6 +37,10 @@ export async function createReputationEventInTransaction(tx: Prisma.TransactionC
   if (!user) {
     notFound("Utilizador não encontrado.");
   }
+  if (input.dedupKey) {
+    const existing = await tx.reputationEvent.findUnique({ where: { dedupKey: input.dedupKey } });
+    if (existing) return existing;
+  }
 
   const points = input.type === "moderator_adjustment"
     ? getReputationPoints(input.type, input.points)
@@ -45,6 +50,7 @@ export async function createReputationEventInTransaction(tx: Prisma.TransactionC
   const event = await tx.reputationEvent.create({
     data: {
       userId: input.userId,
+      dedupKey: input.dedupKey,
       flagReportId: input.flagReportId ?? null,
       beachId: input.beachId ?? null,
       type: input.type,

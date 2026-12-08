@@ -24,6 +24,31 @@ import {
 } from "./flag-state";
 import { resolveBeachId } from "./beaches";
 import { prisma } from "./prisma";
+import { beachPageSchema, beachPagination } from "@/domain/admin/beach-pagination";
+
+export async function getAdminBeachPage(input: unknown = {}) {
+  const filters = beachPageSchema.parse(input);
+  const where: Prisma.BeachWhereInput = {
+    ...(filters.status === "all" ? {} : { isActive: filters.status === "active" }),
+    ...(filters.query ? { OR: ["name", "municipality", "officialCode"].map((field) => ({
+      [field]: { contains: filters.query, mode: "insensitive" }
+    })) } : {})
+  };
+  const pagination = beachPagination(filters, await prisma.beach.count({ where }));
+  const beaches = await prisma.beach.findMany({ where, include: { flagState: true },
+    orderBy: [{ name: "asc" }, { id: "asc" }], skip: pagination.skip, take: pagination.pageSize });
+  const results = [];
+  for (const beach of beaches) results.push({
+    id: beach.id, slug: beach.slug, name: beach.name, municipality: beach.municipality,
+    country: beach.country, hasLifeguard: beach.hasLifeguard, status: beach.isActive ? "active" : "inactive",
+    currentState: await getOrCalculateBeachState(beach.id, beach.flagState)
+  });
+  return { beaches: results, pagination };
+}
+
+export function getAdminBeachOptions() {
+  return prisma.beach.findMany({ select: { id: true, name: true, municipality: true }, orderBy: [{ name: "asc" }, { id: "asc" }] });
+}
 
 export async function getAdminSummary() {
   await refreshExpiredBeachStates();

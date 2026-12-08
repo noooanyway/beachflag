@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
@@ -52,6 +52,45 @@ describe.skipIf(!databaseUrl)("moderation, private media and account lifecycle i
     })));
     expect((await db.user.findUniqueOrThrow({ where: { id: owner.id } })).reputationScore).toBe(24);
     expect(await db.reputationEvent.count({ where: { userId: owner.id } })).toBe(8);
+  });
+  it("rewards independent verified consensus once, including across recalculations and repeated observations", async () => {
+    const { owner, beach, report } = await fixture();
+    const { recalculateBeachState } = await import("@/lib/db/flag-state");
+    const official = await db.user.create({ data: { role: "lifeguard" } });
+    const source = await db.source.create({ data: { type: "lifeguard", userId: official.id } });
+    const anchorAt = new Date(report.reportedAt.getTime() + 1_000);
+    await db.flagReport.create({ data: { beachId: beach.id, sourceId: source.id, userId: official.id, flagColor: "green", reportedAt: anchorAt, distanceMeters: 100 } });
+    await Promise.all([0, 1, 2].map(() => recalculateBeachState(beach.id, { now: anchorAt })));
+    expect((await db.user.findUniqueOrThrow({ where: { id: owner.id } })).reputationScore).toBe(2);
+    expect(await db.reputationEvent.count({ where: { userId: owner.id, type: "report_confirmed" } })).toBe(1);
+    await db.flagReport.create({ data: { beachId: beach.id, sourceId: report.sourceId, userId: owner.id, flagColor: "green", reportedAt: new Date(anchorAt.getTime() - 1), distanceMeters: 100 } });
+    await recalculateBeachState(beach.id, { now: anchorAt });
+    expect((await db.user.findUniqueOrThrow({ where: { id: owner.id } })).reputationScore).toBe(2);
+  });
+  it("cleans a prepared photo after rejected submission without deleting attached media", async () => {
+    const { owner, beach } = await fixture();
+    const { createAuthSession, getSessionFromToken } = await import("@/lib/auth/session");
+    const actor = (await getSessionFromToken((await createAuthSession(owner.id)).token))!;
+    const { createFlagReportForBeach } = await import("@/lib/db/reports");
+    const bytes = await sharp({ create: { width: 10, height: 10, channels: 3, background: "blue" } }).png().toBuffer();
+    const upload = { file: new File([new Uint8Array(bytes)], "test.png", { type: "image/png" }) };
+    const result = await createFlagReportForBeach(beach.id, { color: "green", sourceType: "normal_user" }, { authenticatedUser: actor.user, photoEvidence: upload });
+    const before = (await readdir(path.join(sandbox, "evidence"))).length;
+    await expect(createFlagReportForBeach(beach.id, { color: "green", sourceType: "normal_user" }, { authenticatedUser: actor.user, photoEvidence: upload })).rejects.toThrow();
+    expect((await readdir(path.join(sandbox, "evidence"))).length).toBe(before);
+    expect(await db.photoEvidence.findUnique({ where: { flagReportId: result.report.id } })).not.toBeNull();
+  });
+  it("paginates and filters administrative beach rows without omitting matches on later pages", async () => {
+    const { getAdminBeachPage } = await import("@/lib/db/admin");
+    await db.beach.createMany({ data: Array.from({ length: 55 }, (_, i) => ({
+      name: `Paginação ${String(i).padStart(3, "0")}`, slug: `pagination-${i}`, latitude: 38, longitude: -9, municipality: "Teste", isActive: i !== 54
+    })) });
+    const first = await getAdminBeachPage({ query: "Paginação", pageSize: 50 });
+    const second = await getAdminBeachPage({ query: "Paginação", page: 2, pageSize: 50 });
+    expect(first.beaches).toHaveLength(50); expect(second.beaches).toHaveLength(5);
+    expect(first.pagination.total).toBe(55);
+    expect(first.beaches.map((b) => b.id).some((id) => second.beaches.some((b) => b.id === id))).toBe(false);
+    expect((await getAdminBeachPage({ query: "Paginação", status: "inactive" })).beaches).toHaveLength(1);
   });
   it("audits photo decisions and repeated toggles preserve the net reward", async () => {
     const { owner, moderator, photo, report } = await fixture();

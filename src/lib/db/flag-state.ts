@@ -8,6 +8,7 @@ import {
   serializePersistedState
 } from "./flag-mappers";
 import { prisma } from "./prisma";
+import { rewardVerifiedConsensus } from "./consensus-reputation";
 
 const REPORT_LOOKBACK_MINUTES = 24 * 60;
 const SCORE_BOUNDARIES = [10, 30, 60, FLAG_FRESHNESS_MINUTES, REPORT_LOOKBACK_MINUTES];
@@ -76,14 +77,15 @@ export function withBeachStateLock<T>(
 
 export function recalculateBeachState(beachId: string, options: { now?: Date } = {}) {
   return withBeachStateLock(beachId, (tx) =>
-    calculateAndPersistBeachState(tx, beachId, options.now ?? new Date())
+    calculateAndPersistBeachState(tx, beachId, options.now ?? new Date(), { rewardConsensus: true })
   );
 }
 
 export async function calculateAndPersistBeachState(
   tx: Prisma.TransactionClient,
   beachId: string,
-  now: Date
+  now: Date,
+  options: { rewardConsensus?: boolean } = {}
 ) {
   const existingState = await tx.flagState.findUnique({ where: { beachId } });
   const acceptedReport = {
@@ -160,6 +162,10 @@ export async function calculateAndPersistBeachState(
     update: stateData,
     create: { beachId, ...stateData }
   });
+
+  if (options.rewardConsensus) {
+    await rewardVerifiedConsensus(tx, beachId, domainReports, calculatedState, confirmedColor, now);
+  }
 
   return { calculatedState, persistedState, state: serializePersistedState(persistedState)! };
 }

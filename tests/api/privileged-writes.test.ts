@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthSession } from "@/lib/auth/session";
 import { getCurrentSessionFromRequest } from "@/lib/admin/auth";
 import { GET as listBeachRoute, POST as createBeachRoute } from "@/app/api/beaches/route";
@@ -57,6 +57,19 @@ const routes = [
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(getCurrentSessionFromRequest).mockResolvedValue(null);
+});
+afterEach(() => vi.unstubAllEnvs());
+
+it("accepts only the configured public origin behind an internal server hostname", async () => {
+  vi.stubEnv("APP_URL", "https://beachflag.example");
+  vi.mocked(getCurrentSessionFromRequest).mockResolvedValue(session("admin"));
+  createBeach.mockResolvedValue({ id: "beach" });
+  const makeRequest = (origin: string) => new Request("http://internal:3000/api/beaches", {
+    method: "POST", headers: { "content-type": "application/json", origin },
+    body: JSON.stringify({ name: "Praia", latitude: 38, longitude: -9 })
+  });
+  expect((await createBeachRoute(makeRequest("https://beachflag.example"))).status).toBe(201);
+  expect((await createBeachRoute(makeRequest("http://internal:3000"))).status).toBe(403);
 });
 
 describe.each(routes)("privileged POST $path", ({ path, handler, write, input, result, response }) => {

@@ -318,6 +318,7 @@ model AuthSession {
 
 model ReputationEvent {
   id              String              @id @default(cuid())
+  dedupKey        String?             @unique
   userId          String
   flagReportId    String?
   beachId         String?

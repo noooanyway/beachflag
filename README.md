@@ -215,6 +215,46 @@ curl -b cookies.txt http://localhost:3000/api/admin/summary
 
 ## Contas, fotografias e moderação
 
+### Pendentes funcionais concluídos em 8 de dezembro
+
+A lista **Administração → Praias** tem pesquisa por nome/município/código APA,
+filtro de visibilidade e paginação de servidor. `GET /api/admin/beaches` devolve
+`beaches` e `pagination`; aceita `query`, `status`, `page` e `pageSize` (máximo 100).
+O catálogo e a lista de conflitos recalculam estados em lotes de quatro.
+
+A preparação de fotografias ocorre antes do bloqueio da praia. Uma transação
+falhada desencadeia limpeza, após confirmar que o ficheiro não ficou associado.
+Se essa confirmação falhar, a manutenção posterior trata o órfão.
+
+Uma observação pode receber +2 por confirmação ou +4 por ajudar a mudar a cor,
+quando uma fonte verificada independente a corrobora e a cor fica confirmada.
+Exigem-se proximidade até 500 m, confiança efetiva ≥0,8 e observação até 10 minutos
+antes da referência, sem discordância entre fontes verificadas recentes. Cada
+report só recebe uma recompensa e há no máximo uma por conta/janela de 30 minutos,
+mesmo em praias diferentes. Não há penalização automática por discordar.
+
+```powershell
+pnpm exec playwright install chromium  # uma vez, para os testes de browser
+pnpm test:e2e
+pnpm test:integration
+pnpm backup:local                      # com a aplicação parada
+pnpm backup:verify                     # ensaio da cópia mais recente numa base descartável
+```
+
+Os testes E2E usam uma base local descartável, imagens temporárias e o porto 3101.
+Cobrem mapa/pesquisa/detalhe, dados antigos, envio de foto no telemóvel, rejeição
+de reports e paginação administrativa. São executados também na CI.
+
+O backup fica em `.local/backups`, com `database.dump`, imagens privadas e um
+manifesto de hashes. `backup:verify` verifica os hashes, restaura o arquivo numa
+base nova `beachflag_restore_test_*`, consulta os dados e elimina apenas essa
+base de ensaio. Exige permissão local CREATEDB e não substitui a base de trabalho.
+Usa PostgreSQL 18 local; podes definir
+`PG_DUMP_PATH` e `PG_RESTORE_PATH`. O comando não apaga backups anteriores e não
+inclui `.env`: conserva a configuração separadamente num local seguro. Para
+produção, escolher armazenamento persistente, backups externos e agendamento;
+repetir o ensaio de restauro após alterações relevantes, sempre numa base nova.
+
 Em **Entrar → Esqueci-me da password**, é possível pedir uma ligação válida
 durante 30 minutos. A nova password termina todas as sessões da conta. Em
 **A minha conta → Segurança da conta**, é possível confirmar o email (ligação

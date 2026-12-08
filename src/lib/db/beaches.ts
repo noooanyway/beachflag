@@ -3,6 +3,7 @@ import { notFound } from "@/lib/api/errors";
 import { slugify } from "@/lib/slug";
 import { prisma } from "./prisma";
 import { getOrCalculateBeachState } from "./flag-state";
+import { mapInBatches } from "./batches";
 
 export async function listBeaches() {
   const beaches = await prisma.beach.findMany({
@@ -10,7 +11,7 @@ export async function listBeaches() {
     orderBy: { name: "asc" }
   });
 
-  return Promise.all(beaches.map(async (beach) => ({
+  return mapInBatches(beaches, async (beach) => ({
     id: beach.id,
     name: beach.name,
     slug: beach.slug,
@@ -22,7 +23,7 @@ export async function listBeaches() {
     hasLifeguard: beach.hasLifeguard,
     isActive: beach.isActive,
     currentState: await getOrCalculateBeachState(beach.id, beach.flagState)
-  })));
+  }));
 }
 
 export async function createBeach(input: unknown) {

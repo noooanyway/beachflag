@@ -21,6 +21,7 @@ import {
 } from "./flag-state";
 import { prisma } from "./prisma";
 import { createReputationEventInTransaction } from "./reputation";
+import { mapInBatches } from "./batches";
 
 export async function rejectFlagReport(id: string, input: unknown, actorUserId: string) {
   const { reason } = rejectFlagReportSchema.parse(input);
@@ -259,7 +260,7 @@ export async function listAdminConflicts() {
     orderBy: { name: "asc" }
   });
 
-  const results = await Promise.all(beaches.map(async (beach) => {
+  const results = await mapInBatches(beaches, async (beach) => {
     const state = await getOrCalculateBeachState(beach.id, beach.flagState);
     const status = state?.status ?? "no_data";
     if (status === "confirmed" || status === "manually_overridden") {
@@ -286,7 +287,7 @@ export async function listAdminConflicts() {
         userName: report.user?.displayName ?? null
       }))
     };
-  }));
+  });
   return results.filter((result) => result !== null);
 }
 

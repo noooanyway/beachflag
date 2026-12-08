@@ -2,7 +2,7 @@ import { AdminRecentReportsTable } from "@/components/admin/admin-recent-reports
 import { AdminShell } from "@/components/admin/admin-shell";
 import { ErrorState } from "@/components/error-state";
 import { isAdminServerContextAuthorized } from "@/lib/admin/auth";
-import { getAdminBeaches, getAdminReports } from "@/lib/db/admin";
+import { getAdminBeachOptions, getAdminReports } from "@/lib/db/admin";
 import { formatFlagColor, formatSourceType } from "@/lib/ui/format";
 
 export const dynamic = "force-dynamic";
@@ -125,7 +125,7 @@ async function loadReports(params: Record<string, string | string[] | undefined>
         sourceType: readParam(params.sourceType) || undefined,
         last24h: readParam(params.last24h) || "true"
       }),
-      getAdminBeaches()
+      getAdminBeachOptions()
     ]);
 
     return { ok: true as const, reports, beaches };

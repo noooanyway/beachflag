@@ -1,0 +1,101 @@
+import { test, expect, type BrowserContext } from "@playwright/test";
+import { PrismaClient } from "@prisma/client";
+import { createHash, randomBytes } from "node:crypto";
+import sharp from "sharp";
+
+const db = new PrismaClient();
+let beachId: string;
+let rejectedReportId: string;
+let moderatorId: string;
+let adminId: string;
+test.beforeAll(async () => {
+  // The runner/config guarantee a disposable local schema, including worker restarts.
+  await db.beach.deleteMany();
+  await db.beach.createMany({ data: Array.from({ length: 55 }, (_, i) => ({
+    name: `Catálogo E2E ${String(i).padStart(3, "0")}`, slug: `catalogo-e2e-${i}`,
+    municipality: "Teste", latitude: 38.6 + i * 0.001, longitude: -9.3
+  })) });
+  const beach = await db.beach.create({ data: { name: "Praia Principal E2E", slug: "praia-principal-e2e", municipality: "Teste", latitude: 38.68, longitude: -9.33 } });
+  beachId = beach.id;
+  const oldBeach = await db.beach.create({ data: { name: "Praia Antiga E2E", slug: "praia-antiga-e2e", latitude: 38.7, longitude: -9.2 } });
+  const owner = await db.user.create({ data: { displayName: "Observador de teste" } });
+  const source = await db.source.create({ data: { type: "normal_user", userId: owner.id } });
+  await db.flagReport.create({ data: { beachId: oldBeach.id, sourceId: source.id, userId: owner.id,
+    flagColor: "green", reportedAt: new Date(Date.now() - 121 * 60_000), distanceMeters: 100 } });
+  const report = await db.flagReport.create({ data: { beachId, sourceId: source.id, userId: owner.id,
+    flagColor: "red", reportedAt: new Date(), distanceMeters: 100 } });
+  rejectedReportId = report.id;
+  moderatorId = (await db.user.create({ data: { role: "moderator" } })).id;
+  adminId = (await db.user.create({ data: { role: "admin" } })).id;
+});
+test.afterAll(async () => { await db.$disconnect(); });
+test.beforeEach(async ({ page }) => {
+  // Map mechanics are real; tiles are replaced so tests do not depend on an external server.
+  await page.route(/https:\/\/.*tile\.openstreetmap\.org\//, (route) => route.fulfill({ contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64") }));
+});
+async function useFixtureSession(context: BrowserContext, userId: string) {
+  const token = randomBytes(32).toString("hex");
+  await db.authSession.create({ data: { userId, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 3600_000) } });
+  await context.addCookies([{ name: "beachflag_session", value: token, url: "http://127.0.0.1:3101", httpOnly: true, sameSite: "Lax" }]);
+}
+
+test("catálogo, mapa, pesquisa e detalhe funcionam em conjunto", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Mapa interativo de praias, com zoom e marcadores" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Açores", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Açores", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Açores", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Pesquisar praia", { exact: true }).fill("Praia Principal E2E");
+  await expect(page.getByRole("link", { name: "Praia Principal E2E", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Abrir praia", exact: true }).click();
+  await expect(page).toHaveURL(/praia-principal-e2e/);
+  await expect(page.getByRole("heading", { name: "Praia Principal E2E" })).toBeVisible();
+});
+
+test("uma observação antiga aparece como histórica e não como bandeira atual", async ({ page }) => {
+  await page.goto("/beaches/praia-antiga-e2e");
+  await expect(page.getByRole("heading", { name: "Sem dados recentes", exact: true })).toBeVisible();
+  await expect(page.getByText(/Última observação: Verde/)).toBeVisible();
+  await expect(page.getByText(/não substitui/).first()).toBeVisible();
+});
+
+test("no telemóvel é possível reportar uma mudança e anexar fotografia privada", async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/beaches/praia-principal-e2e");
+  await page.getByRole("button", { name: "Amarela", exact: true }).click();
+  const bytes = await sharp({ create: { width: 32, height: 24, channels: 3, background: "yellow" } }).png().toBuffer();
+  await page.locator("#foto-bandeira").setInputFiles({ name: "bandeira.png", mimeType: "image/png", buffer: bytes });
+  await page.getByRole("button", { name: "Enviar observação", exact: true }).click();
+  await expect(page.getByText(/Observação.*registad/).first()).toBeVisible();
+  const latest = await db.flagReport.findFirstOrThrow({ where: { beachId, userId: null }, orderBy: { reportedAt: "desc" }, include: { photoEvidence: true } });
+  expect(latest.flagColor).toBe("yellow");
+  expect(latest.photoEvidence?.validationStatus).toBe("pending");
+  expect((await request.get(latest.photoEvidence!.fileUrl)).status()).toBe(401);
+  await expect(page.getByText("Fotografia privada, disponível à equipa de moderação.")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("a moderação rejeita com motivo e retira o report do cálculo", async ({ page, context }) => {
+  await useFixtureSession(context, moderatorId);
+  await page.goto(`/admin/reports?beachId=${beachId}`);
+  const row = page.getByRole("row").filter({ hasText: "Vermelha" });
+  await row.getByText("Rejeitar", { exact: true }).click();
+  await row.getByLabel("Motivo da rejeição").fill("Cor incorreta, verificada no local.");
+  await row.getByRole("button", { name: "Confirmar rejeição" }).click();
+  await expect.poll(async () => (await db.flagReport.findUniqueOrThrow({ where: { id: rejectedReportId } })).rejectedAt !== null).toBe(true);
+  expect(await db.moderationEvent.count({ where: { reportId: rejectedReportId, actorUserId: moderatorId, action: "report_rejected" } })).toBe(1);
+});
+
+test("a lista administrativa pagina e encontra uma praia na última página", async ({ page, context }) => {
+  await useFixtureSession(context, adminId);
+  await page.goto("/admin/beaches?query=Catálogo E2E");
+  await expect(page.getByText("55 praias · Página 1 de 2")).toBeVisible();
+  await expect(page.getByRole("row")).toHaveCount(51);
+  await page.getByRole("link", { name: "Página seguinte" }).click();
+  await expect(page.getByText("55 praias · Página 2 de 2")).toBeVisible();
+  await expect(page.getByRole("row")).toHaveCount(6);
+  await page.getByLabel("Pesquisar praias", { exact: true }).fill("Catálogo E2E 054");
+  await page.getByRole("button", { name: "Pesquisar", exact: true }).click();
+  await expect(page.getByText("1 praias · Página 1 de 1")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Catálogo E2E 054", exact: true })).toBeVisible();
+});

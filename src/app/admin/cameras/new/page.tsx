@@ -2,7 +2,7 @@ import { AdminCameraForm } from "@/components/admin/admin-camera-form";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { ErrorState } from "@/components/error-state";
 import { isAdminServerContextAuthorized } from "@/lib/admin/auth";
-import { getAdminBeaches } from "@/lib/db/admin";
+import { getAdminBeachOptions } from "@/lib/db/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +32,7 @@ export default async function NewAdminCameraPage() {
 
 async function loadBeaches() {
   try {
-    return { ok: true as const, beaches: await getAdminBeaches() };
+    return { ok: true as const, beaches: await getAdminBeachOptions() };
   } catch {
     return {
       ok: false as const,

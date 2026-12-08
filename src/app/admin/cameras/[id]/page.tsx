@@ -5,7 +5,7 @@ import { AdminCameraSnapshotTable } from "@/components/admin/admin-camera-snapsh
 import { AdminShell } from "@/components/admin/admin-shell";
 import { ErrorState } from "@/components/error-state";
 import { isAdminServerContextAuthorized } from "@/lib/admin/auth";
-import { getAdminBeaches } from "@/lib/db/admin";
+import { getAdminBeachOptions } from "@/lib/db/admin";
 import { getAdminCameraDetail } from "@/lib/db/cameras";
 import { formatRelativeTime } from "@/lib/ui/format";
 
@@ -88,7 +88,7 @@ async function loadCamera(id: string) {
   try {
     const [camera, beaches] = await Promise.all([
       getAdminCameraDetail(id),
-      getAdminBeaches()
+      getAdminBeachOptions()
     ]);
 
     return { ok: true as const, camera, beaches };

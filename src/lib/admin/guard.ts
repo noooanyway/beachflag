@@ -7,10 +7,13 @@ export async function requireAdminRequest(
   options: { requireAdmin?: boolean } = {}
 ) {
   const origin = request.headers.get("origin");
+  // Next.js can expose an internal hostname behind a proxy or dev server.
+  // Prefer the operator's canonical public origin; never trust forwarding headers.
+  const expectedOrigin = new URL(process.env.APP_URL || request.url).origin;
   if (
     !["GET", "HEAD", "OPTIONS"].includes(request.method) &&
     (request.headers.get("sec-fetch-site") === "cross-site" ||
-      (origin && origin !== new URL(request.url).origin))
+      (origin && origin !== expectedOrigin))
   ) {
     forbidden("Origem do pedido não autorizada.");
   }

@@ -2,6 +2,56 @@
 
 Data da revisão: 8 de dezembro de 2026.
 
+## Balanço do trabalho de hoje
+
+O catálogo passou a incluir 761 praias APA e os cinco registos locais (766).
+O importador usa códigos oficiais e pode ser repetido sem duplicar praias.
+O mapa passou a ter agrupamento de marcadores, pesquisa, filtros e navegação
+entre continente, Açores e Madeira. A lista pública carrega cartões por etapas.
+
+O motor de confiança passou a expirar estados sem novos reports, preservar a
+histerese e guardar a confiança real. Só conta a observação mais recente por
+fonte; mudar de papel não cria uma identidade adicional. Confirmar exige uma
+fonte verificada recente ou duas contas distintas com pontuação suficiente.
+A última cor observada fica separada de uma bandeira atual. O aviso público
+explicita que a plataforma não substitui a sinalização e os profissionais.
+
+Foram protegidas as APIs privilegiadas, acrescentados limites persistentes por
+rede/conta/email e limites de tamanho antes do processamento de pedidos.
+As dependências de produção foram atualizadas para versões sem vulnerabilidades
+conhecidas na auditoria executada. A moderação ganhou rejeição de reports,
+correções temporárias, auditoria com autor e transações consistentes com reputação.
+
+As imagens passaram para armazenamento privado, com descodificação real,
+remoção de metadados, retenção e manutenção. A preparação do ficheiro fica agora
+fora do bloqueio da praia; se a transação falhar, a limpeza consulta a base antes
+de remover o ficheiro, protegendo commits de resultado incerto.
+
+Nesta última passagem foram também acrescentados:
+
+- Recompensas +2/+4 por observações corroboradas por fonte verificada independente,
+  sem duplicação por recálculos, repetição do report ou nova janela de recompensa.
+  Existe um limite global por conta/janela de 30 minutos. Não se atribuem pontos
+  só por concordância entre contas comuns, nem se penaliza discordância automaticamente.
+- Paginação e pesquisa no servidor para a lista administrativa e a respetiva API.
+  Seletores carregam apenas id, nome e município, sem recalcular o catálogo inteiro.
+- Recálculo em lotes de quatro no catálogo/conflitos, evitando saturar as ligações
+  quando muitas praias ainda não têm estado persistido.
+- Cinco testes E2E Chromium: mapa/pesquisa/detalhe, observações antigas, report com
+  foto a 390 px, rejeição de report e paginação/pesquisa administrativa. Usam
+  base e ficheiros descartáveis; cartografia externa simulada para estabilidade.
+- CI com testes unitários, integração PostgreSQL, E2E, auditoria de dependências e build.
+- Backup local da base e imagens privadas, manifesto de hashes e comando de
+  ensaio de restauro. Foi criada uma cópia e restaurada numa base local descartável:
+  766 praias, 21 reports e três registos de fotografia. Os hashes foram verificados;
+  a base de ensaio foi eliminada, sem substituir a base de trabalho. Falta escolher
+  cópia externa e agendamento no alojamento.
+
+As contas já tinham recebido recuperação de password, confirmação de email e
+revogação de sessões na passagem anterior de hoje. Por indicação do utilizador,
+esta última passagem não avançou com emails, login ou MFA. Câmaras/ML e piloto
+permanecem adiados.
+
 ## Avaliação geral
 
 O projeto tem um MVP funcional para desenvolvimento local e ensaios controlados.
@@ -27,12 +77,12 @@ de segurança completa ou a um piloto com utilizadores.
 | Validade | Recálculo nas leituras quando o estado expira | Implementado nas consultas públicas |
 | Confiança | Persistência do resultado numérico real | Implementado |
 | Apresentação | Dados antigos separados da bandeira atual | Implementado |
-| Contas | Registo, login e sessões HTTP-only | Base funcional, recuperação e verificação por concluir |
+| Contas | Registo, login, recuperação e confirmação de email | Implementadas; configuração/operação adiada |
 | Papéis | Administração, moderação e fontes verificadas | Permissões técnicas implementadas, verificação operacional em falta |
 | Reports | Rejeição com motivo, exclusão do cálculo e autor da ação | Implementado |
 | Correções | Prazo de 5 a 120 minutos, motivo e responsável | Implementado |
-| Fotografias | Upload, deteção de duplicados e revisão | Parcial, ver problemas de confiança e armazenamento |
-| Reputação | Eventos e ajustes administrativos | Parcial, o ciclo de consenso e rejeição de reports não está completo |
+| Fotografias | Upload privado, validação real, retenção e revisão | Implementado; alojamento persistente por configurar |
+| Reputação | Moderação e recompensas por confirmação verificada | Implementado com deduplicação; calibração no terreno pendente |
 | Câmaras | Cadastro, endereços de imagem/vídeo e capturas manuais | Preparação existente |
 | ML | Ingestão e armazenamento de observações | Integração parcial, análise automática e painel ML em falta |
 | Arranque | Ficheiro Windows com duplo clique | Preparado para desenvolvimento com PostgreSQL disponível |
@@ -176,28 +226,38 @@ pública manteve HTTP 200 com as 766 praias.
    a verificação temporal pública.
 2. **Reputação da moderação — corrigida.** Rejeitar um report aplica
    `report_rejected` uma única vez. Decisões fotográficas têm efeito líquido
-   +2/-2 sem prémios acumulados por alternância. Pontos automáticos de consenso
-   (`report_confirmed`, `report_helped_change`, `report_disagreed_with_consensus`)
-   continuam por definir/calibrar e não são atribuídos automaticamente.
+   +2/-2 sem prémios acumulados por alternância. Recompensas `report_confirmed`
+   (+2) e `report_helped_change` (+4) exigem cor confirmada e corroborada por
+   fonte verificada independente, sem fontes verificadas em desacordo.
+   Só são elegíveis observações a até 500 m, com confiança efetiva de pelo menos
+   0,8, até 10 minutos anteriores à referência. Um report é recompensado uma vez
+   e uma conta tem no máximo uma recompensa por janela global de 30 minutos.
+   `report_disagreed_with_consensus` não é atribuído automaticamente: discordância
+   não demonstra falsidade. As penalizações continuam a depender de revisão humana.
 3. **Auditoria de fotos — corrigida.** Decisão, autor, motivo, estado anterior,
    pontos e recálculo ficam na mesma transação. Itens de revisão de fotos são
    resolvidos. Mudanças administrativas de conta também são transacionais.
 4. **Concorrência na reputação — corrigida.** A conta é bloqueada antes da
    leitura e ajuste da pontuação. Os testes cobrem ajustes concorrentes,
    decisões repetidas, alternância e rollback quando a auditoria falha.
-5. **Uploads e transações.** O ficheiro é escrito fora do controlo transacional
-   PostgreSQL. Uma falha posterior pode deixar ficheiros sem registo. O upload
-   dentro da transação de reporte prolonga o bloqueio da praia.
-6. **Cobertura E2E pendente.** Há agora 13 testes PostgreSQL repetíveis em
+5. **Uploads e transações — melhorado.** Descodificação, normalização e escrita
+   acontecem antes do bloqueio da praia. Em caso de erro, a base é consultada
+   antes de apagar uma imagem não associada. Se a base estiver indisponível,
+   a manutenção elimina órfãos com mais de 24 horas. Ficheiros e PostgreSQL
+   continuam a ser sistemas distintos; não se promete atomicidade entre ambos.
+6. **Cobertura E2E acrescentada.** Há agora 16 testes PostgreSQL repetíveis em
    `pnpm test:integration`, com esquemas descartáveis e migrations completas.
-   Cobrem limites, estado, moderação, media privados e contas. Faltam testes E2E dos
-   fluxos completos no browser e de outras operações administrativas.
+   Cobrem limites, estado, moderação, media privados, contas, consenso e paginação.
+   `pnpm test:e2e` acrescenta cinco fluxos completos no Chromium, incluindo o
+   ecrã a 390 px. Não equivale a uma matriz de dispositivos e browsers reais.
 7. **CI configurada.** O workflow GitHub Actions executa typecheck, lint, testes,
    integração com PostgreSQL e build. Falta publicar o commit e observar a
    primeira execução no GitHub; as verificações locais não provam essa execução.
-8. **Escala do catálogo.** Algumas operações administrativas carregam listas
-   completas. Acrescentar paginação de servidor e medir consultas com dados
-   reais antes de aumentar tráfego.
+8. **Escala do catálogo — melhorada.** Administração com pesquisa e páginas de
+   50 (máximo 100 na API), ordenação estável, totais e limites de parâmetros.
+   Seletores usam projeção de campos, e recálculos públicos/conflitos são
+   processados em lotes limitados. O mapa público ainda recebe as 766 praias;
+   volumes muito superiores e tráfego elevado precisam de medições de carga.
 
 ## Trabalho adiado por decisão do produto
 
@@ -205,6 +265,7 @@ pública manteve HTTP 200 com as 766 praias.
 - Procedimento de confirmação de entidades verificadas.
 - Deteção de bandeiras em vídeos e imagens, treino ou adaptação de modelos.
 - Interface `FlagVisionProvider`, fornecedor mock e painel de análise ML.
+- Configuração de emails e trabalho adicional de login/MFA, por indicação mais recente.
 
 Estes trabalhos permanecem planeados. A configuração atual de câmaras e a
 ingestão de observações não constituem análise automática de vídeo.
@@ -216,13 +277,19 @@ ingestão de observações não constituem análise automática de vídeo.
    de confiança antes da publicação.
 3. Confirmação mínima e contribuição única implementadas; calibrar no piloto.
 4. Separação de evidência automática e revisão humana implementada.
-5. Auditoria/reputação da moderação e integração implementadas; consenso
-   automático e testes E2E completos continuam pendentes.
+5. Auditoria, reputação por consenso verificado, integração e cinco fluxos E2E
+   implementados; calibrar no terreno e alargar a matriz de dispositivos no piloto.
 6. Configurar SMTP, alojamento privado persistente, backups, manutenção diária,
    privacidade e MFA administrativo antes de preparar o piloto.
 7. Retomar câmaras e ML quando houver imagens adequadas e validação humana.
 
 ## Validação
+
+Na última passagem passaram 198 testes unitários/API, 16 testes PostgreSQL e
+cinco testes E2E Chromium. Typecheck, lint e build de produção passaram; a auditoria
+de dependências de produção não encontrou vulnerabilidades conhecidas. A oitava
+migration (deduplicação da reputação) foi aplicada à base local. Foi executado
+`backup:local` e `backup:verify`, com restauro numa base descartável confirmado.
 
 Na entrega de contas, uploads e moderação, a auditoria de dependências identificou
 vulnerabilidades no Next.js antigo, incluindo a

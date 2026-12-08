@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { validatePhotoFileMetadata } from "@/domain/evidence/evidenceTrust";
@@ -57,4 +57,12 @@ export function mediaRetentionCutoff(now = new Date()) {
   const configured = Number(process.env.UPLOAD_RETENTION_DAYS ?? 30);
   const days = Number.isFinite(configured) && configured >= 1 && configured <= 365 ? configured : 30;
   return new Date(now.getTime() - days * 86_400_000);
+}
+
+export async function removePreparedPhoto(fileUrl: string) {
+  const prefix = "/api/media/evidence/";
+  const name = fileUrl.slice(prefix.length);
+  if (!fileUrl.startsWith(prefix) || !PRIVATE_FILE_PATTERN.test(name)) throw new Error("Ficheiro temporário inválido.");
+  try { await unlink(path.join(privateUploadDirectory("evidence"), name)); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
 }

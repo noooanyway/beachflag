@@ -5,7 +5,8 @@ import {
 import { calculateDistanceMeters } from "@/domain/evidence/distance";
 import { rejectPhotoEvidenceSchema } from "@/domain/admin/validation";
 import { badRequest, notFound } from "@/lib/api/errors";
-import { storeEvidencePhoto } from "@/lib/evidence/storage";import { mediaRetentionCutoff } from "@/lib/evidence/private-storage";
+import type { StoredPhotoUpload } from "@/lib/evidence/storage";
+import { mediaRetentionCutoff } from "@/lib/evidence/private-storage";
 import { calculateAndPersistBeachState, withBeachStateLock } from "./flag-state";
 import { prisma } from "./prisma";
 import { createReputationEventInTransaction } from "./reputation";
@@ -23,8 +24,9 @@ export async function createPhotoEvidenceForReport(tx: Prisma.TransactionClient,
   beachId: string;
   flagReportId: string;
   upload: PhotoEvidenceUploadInput;
+  storedPhoto: StoredPhotoUpload;
 }) {
-  const storedPhoto = await storeEvidencePhoto(input.upload.file);
+  const { storedPhoto } = input;
 
   if (!storedPhoto.validation.valid) {
     badRequest("Foto inválida", { reasons: storedPhoto.validation.reasons });
