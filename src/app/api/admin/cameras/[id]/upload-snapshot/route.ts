@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { requireAdminRequest } from "@/lib/admin/guard";
 import { badRequest, handleApiError } from "@/lib/api/errors";
 import { uploadCameraSnapshot } from "@/lib/db/cameras";
+import { readFormBody } from "@/lib/api/request-body";
+import { enforceRateLimit, requestNetwork } from "@/lib/api/rate-limit";
 
 interface UploadSnapshotRouteContext {
   params: Promise<{ id: string }>;
@@ -12,9 +14,11 @@ export async function POST(
   context: UploadSnapshotRouteContext
 ) {
   try {
-    await requireAdminRequest(request, { requireAdmin: true });
+    const session = await requireAdminRequest(request, { requireAdmin: true });
+    await enforceRateLimit("uploadNetwork", requestNetwork(request));
+    await enforceRateLimit("uploadUser", session.user.id);
     const { id } = await context.params;
-    const formData = await request.formData();
+    const formData = await readFormBody(request);
     const file = formData.get("snapshot");
 
     if (!(file instanceof File)) {

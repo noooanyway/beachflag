@@ -127,9 +127,18 @@ pública manteve HTTP 200 com as 766 praias.
    `POST /api/beaches` e `POST /api/ml/observations` exigem agora uma conta
    de administrador ativa. O serviço ML futuro ainda precisa de credencial
    própria antes de funcionar de forma autónoma.
-2. **Anti-abuso insuficiente.** O intervalo entre reports depende da identidade
-   declarada. A chave anónima pode ser alterada. Faltam limites persistentes por
-   IP/conta, proteção de login/registo e controlo de uploads.
+2. **Anti-abuso — limites persistentes implementados.** Login, registo,
+   reports e uploads têm agora contadores atómicos no PostgreSQL, por rede
+   e conta/email. Trocar a chave anónima não altera o orçamento de rede.
+   Há respostas HTTP 429 com espera e limites de tamanho antes de processar
+   os pedidos. Antes de publicar, configurar o cabeçalho de IP de um proxy
+   de confiança; sem configuração, os clientes partilham o orçamento de rede.
+   Permanecem possíveis ataques distribuídos por várias redes/contas.
+   Nesta entrega passaram 156 testes da suite normal e, separadamente, os
+   dois testes PostgreSQL de concorrência/persistência num esquema descartável.
+   O build de produção, typecheck e lint passaram. O servidor foi ensaiado
+   com login inválido (401), JSON inválido (400), upload excessivo (413)
+   e consulta pública das 766 praias (200).
 3. **Confirmação permissiva.** Um report normal, recente e a menos de 500 metros
    produz “confirmed” com 56% no ensaio do motor. Seis reports da mesma pessoa,
    separados por 20 minutos, produzem 70%. Definir critérios mínimos e limitar
@@ -179,7 +188,8 @@ ingestão de observações não constituem análise automática de vídeo.
 ## Ordem recomendada
 
 1. Consolidar catálogo, granularidade e experiência do mapa.
-2. Fechar as APIs públicas e acrescentar limites contra abuso.
+2. APIs públicas e limites contra abuso implementados; configurar o proxy
+   de confiança antes da publicação.
 3. Calibrar confirmação e contribuição de fontes repetidas.
 4. Separar evidência automática de validação humana.
 5. Completar auditoria/reputação e testes de integração.

@@ -6,7 +6,8 @@ export class ApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
-    public readonly details?: unknown
+    public readonly details?: unknown,
+    public readonly headers?: Record<string, string>
   ) {
     super(message);
   }
@@ -36,7 +37,7 @@ export function handleApiError(error: unknown): NextResponse {
   if (error instanceof ApiError) {
     return NextResponse.json(
       { error: error.message, details: error.details },
-      { status: error.status }
+      { status: error.status, headers: error.headers }
     );
   }
 

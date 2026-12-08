@@ -116,6 +116,56 @@ pnpm dev
 
 A app fica disponível em `http://localhost:3000`.
 
+## Limites contra abuso
+
+Os contadores ficam no PostgreSQL e são incrementados de forma atómica.
+As tentativas contam mesmo quando o pedido é inválido ou a operação falha.
+Quando o limite é atingido, a API responde HTTP 429 com `Retry-After` em segundos
+e uma mensagem em português. Uma tentativa bloqueada não prolonga a janela.
+
+| Operação | Por rede | Por conta ou email |
+|---|---|---|
+| Login | 30 tentativas / 15 minutos | 10 tentativas / 15 minutos por email |
+| Registo | 5 tentativas / hora | 3 tentativas / hora por email |
+| Observações | 40 tentativas / 10 minutos | 20 tentativas / hora por conta autenticada |
+| Uploads | 6 tentativas / 10 minutos | 6 tentativas / 10 minutos por conta autenticada |
+
+O limite de rede das observações é independente da chave anónima e da praia.
+Uploads partilham o orçamento entre fotografias de reports e snapshots manuais.
+O intervalo anti-spam de reports por fonte continua a aplicar-se.
+
+Configura `RATE_LIMIT_SECRET` no `.env` com um segredo estável de pelo menos
+32 caracteres. O arranque Windows gera-o automaticamente se estiver em falta.
+Para um arranque manual, podes gerar um valor com:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Guarda esse valor apenas no `.env` ou no gestor de segredos do alojamento.
+Todas as instâncias devem usar o mesmo segredo e a mesma base de dados.
+Os contadores guardam hashes HMAC, sem o IP ou email em texto simples.
+Se a proteção estiver indisponível, estas operações respondem HTTP 503.
+
+O Next.js não fornece o endereço de rede diretamente nestes route handlers.
+Por omissão, `RATE_LIMIT_IP_HEADER` fica vazio e todos os clientes usam um
+orçamento de rede partilhado. Antes de publicar atrás de um reverse proxy,
+configura o nome do cabeçalho que **esse proxy substitui por um único IP**,
+por exemplo `x-real-ip`, e impede acesso direto à origem. Não confies num
+cabeçalho que o visitante pode escolher. Cabeçalhos ausentes, inválidos ou com
+cadeias de endereços usam o orçamento partilhado.
+
+Pedidos JSON destas operações são limitados a 16 KiB. Formulários com fotos
+aceitam até 8 MiB mais 64 KiB de overhead; o ficheiro continua limitado a 8 MiB.
+O limite é verificado também nos bytes recebidos, mesmo sem `Content-Length`.
+Os contadores expirados há mais de 24 horas são limpos em lotes durante o uso.
+
+Os testes de integração PostgreSQL ficam em `tests/integration/rate-limit.test.ts`.
+Para os executar, migra primeiro um esquema local descartável cujo nome comece
+por `beachflag_rate_limit_test_`, define `RATE_LIMIT_TEST_DATABASE_URL` com
+esse URL e executa `pnpm exec vitest run tests/integration/rate-limit.test.ts`.
+A suite normal salta estes dois testes quando esse ambiente não foi indicado.
+
 ## Autenticação e roles
 
 O seed cria utilizadores de desenvolvimento com a password:

@@ -21,6 +21,20 @@ try {
         Copy-Item .env.example .env
         Write-Host 'Criado .env com a base de dados local de exemplo.'
     }
+    $environmentText = Get-Content .env -Raw
+    $existingRateSecret = [regex]::Match($environmentText, '(?m)^RATE_LIMIT_SECRET=(.*)$').Groups[1].Value.Trim().Trim('"').Trim("'")
+    if ($existingRateSecret.Length -lt 32) {
+        $rateSecretBytes = New-Object byte[] 32
+        $randomGenerator = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        try { $randomGenerator.GetBytes($rateSecretBytes) } finally { $randomGenerator.Dispose() }
+        $rateSecret = [System.BitConverter]::ToString($rateSecretBytes).Replace('-', '').ToLowerInvariant()
+        if ($environmentText -match '(?m)^RATE_LIMIT_SECRET=.*') {
+            $environmentText = [regex]::Replace($environmentText, '(?m)^RATE_LIMIT_SECRET=.*', ('RATE_LIMIT_SECRET="' + $rateSecret + '"'))
+        } else {
+            $environmentText += "`r`nRATE_LIMIT_SECRET=`"$rateSecret`"`r`n"
+        }
+        [System.IO.File]::WriteAllText((Join-Path (Get-Location) '.env'), $environmentText)
+    }
     if (-not (Test-Path node_modules)) {
         Invoke-Pnpm -CommandArgs @('install', '--frozen-lockfile')
     }

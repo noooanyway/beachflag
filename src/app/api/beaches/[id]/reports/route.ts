@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import type { AuthUser } from "@/lib/auth/session";
 import { handleApiError } from "@/lib/api/errors";
+import { readJsonBody, readFormBody } from "@/lib/api/request-body";
+import { enforceRateLimit, requestNetwork } from "@/lib/api/rate-limit";
 import { getCurrentSessionFromRequest } from "@/lib/admin/auth";
 import { resolveBeachId } from "@/lib/db/beaches";
 import {
@@ -30,9 +32,16 @@ export async function GET(request: Request, context: RouteContext) {
 
 export async function POST(request: Request, context: RouteContext) {
   try {
+    const network = requestNetwork(request);
+    await enforceRateLimit("reportNetwork", network);
     const { id } = await context.params;
     const beachId = await resolveBeachId(id);
     const session = await getCurrentSessionFromRequest(request);
+    if (session) await enforceRateLimit("reportUser", session.user.id);
+    if (request.headers.get("content-type")?.includes("multipart/form-data")) {
+      await enforceRateLimit("uploadNetwork", network);
+      if (session) await enforceRateLimit("uploadUser", session.user.id);
+    }
     const result = await createFlagReportForBeach(
       beachId,
       ...(await parseReportRequest(request, session?.user ?? null))
@@ -66,10 +75,10 @@ async function parseReportRequest(
   const contentType = request.headers.get("content-type") ?? "";
 
   if (!contentType.includes("multipart/form-data")) {
-    return [await request.json(), { authenticatedUser }];
+    return [await readJsonBody(request), { authenticatedUser }];
   }
 
-  const formData = await request.formData();
+  const formData = await readFormBody(request);
   const metadata = readJsonField(formData, "metadata");
   const location = readJsonField(formData, "location");
   const photo = formData.get("photo");
