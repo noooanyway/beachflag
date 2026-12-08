@@ -28,7 +28,7 @@ const optionalNotesSchema = z
   .transform((value) => (value === "" || value === null ? null : value));
 
 const optionalJsonObjectSchema = z
-  .record(z.unknown())
+  .record(z.string(), z.unknown())
   .nullable()
   .optional();
 

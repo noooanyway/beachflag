@@ -35,17 +35,17 @@ try {
         }
         [System.IO.File]::WriteAllText((Join-Path (Get-Location) '.env'), $environmentText)
     }
-    if (-not (Test-Path node_modules)) {
-        Invoke-Pnpm -CommandArgs @('install', '--frozen-lockfile')
-    }
-    Invoke-Pnpm -CommandArgs @('prisma:generate')
-    Write-Host 'A verificar a base de dados e as migrations...'
-    Invoke-Pnpm -CommandArgs @('exec', 'prisma', 'migrate', 'status')
-
     $listener = Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue
     if ($listener) {
         throw 'A porta 3000 ja esta ocupada. Fecha o servidor anterior ou abre http://localhost:3000.'
     }
+    Invoke-Pnpm -CommandArgs @('install', '--frozen-lockfile')
+    Invoke-Pnpm -CommandArgs @('prisma:generate')
+    Write-Host 'A verificar a base de dados e as migrations...'
+    Invoke-Pnpm -CommandArgs @('exec', 'prisma', 'migrate', 'status')
+    Write-Host 'A proteger uploads antigos e limpar imagens fora do prazo...'
+    Invoke-Pnpm -CommandArgs @('uploads:maintain', '--apply')
+
     if (-not $SemBrowser) {
         $browserJob = Start-Job -ScriptBlock {
             for ($attempt = 0; $attempt -lt 120; $attempt++) {

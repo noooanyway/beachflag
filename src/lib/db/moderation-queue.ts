@@ -20,12 +20,13 @@ import {
   withBeachStateLock
 } from "./flag-state";
 import { prisma } from "./prisma";
+import { createReputationEventInTransaction } from "./reputation";
 
 export async function rejectFlagReport(id: string, input: unknown, actorUserId: string) {
   const { reason } = rejectFlagReportSchema.parse(input);
   const report = await prisma.flagReport.findUnique({
     where: { id },
-    select: { beachId: true }
+    select: { beachId: true, userId: true }
   });
   if (!report) {
     notFound("Observação não encontrada.");
@@ -39,6 +40,12 @@ export async function rejectFlagReport(id: string, input: unknown, actorUserId: 
       data: { rejectedAt: now, moderatedAt: now }
     });
     if (rejected.count) {
+      if (report.userId) {
+        await createReputationEventInTransaction(tx, {
+          userId: report.userId, type: "report_rejected", reason,
+          flagReportId: id, beachId, createdByUserId: actorUserId
+        });
+      }
       await tx.moderationEvent.create({
         data: { beachId, reportId: id, actorUserId, action: "report_rejected", notes: reason }
       });

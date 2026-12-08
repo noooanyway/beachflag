@@ -116,7 +116,7 @@ function SnapshotRow({ snapshot }: { snapshot: AdminCameraSnapshot }) {
 
   return (
     <article className="grid gap-4 rounded-lg border border-ocean-100 bg-white p-4 shadow-sm lg:grid-cols-[220px_1fr]">
-      <a href={snapshot.imageUrl} rel="noreferrer" target="_blank">
+      {snapshot.imageUrl ? <a href={snapshot.imageUrl} rel="noreferrer" target="_blank">
         <Image
           alt="Snapshot da câmara"
           className="h-40 w-full rounded-md border border-slate-200 object-cover"
@@ -125,7 +125,7 @@ function SnapshotRow({ snapshot }: { snapshot: AdminCameraSnapshot }) {
           unoptimized
           width={220}
         />
-      </a>
+      </a> : <p className="text-sm text-slate-500">Imagem indisponível</p>}
       <div className="grid gap-3">
         <div className="grid gap-1 text-sm text-slate-700">
           <p>

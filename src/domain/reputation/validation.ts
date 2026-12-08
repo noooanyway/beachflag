@@ -38,7 +38,7 @@ export const createModerationQueueItemSchema = z.object({
   photoEvidenceId: z.string().trim().min(1).optional(),
   priority: moderationPrioritySchema.default("medium"),
   reason: z.string().trim().min(3).max(500),
-  metadata: z.record(z.unknown()).optional()
+  metadata: z.record(z.string(), z.unknown()).optional()
 });
 
 export const reputationAdjustmentSchema = z.object({

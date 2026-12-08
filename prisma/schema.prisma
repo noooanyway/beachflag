@@ -222,6 +222,7 @@ model User {
   updatedAt               DateTime              @updatedAt
   sources                 Source[]
   sessions                AuthSession[]
+  accountTokens           AccountToken[]
   reports                 FlagReport[]
   reputationEvents        ReputationEvent[]     @relation("ReputationEventUser")
   createdReputationEvents ReputationEvent[]     @relation("ReputationEventCreator")
@@ -233,6 +234,25 @@ model User {
 
   @@index([role])
   @@index([status])
+}
+
+enum AccountTokenPurpose {
+  reset_password
+  verify_email
+}
+
+model AccountToken {
+  id         String              @id @default(cuid())
+  tokenHash  String              @unique
+  userId     String
+  purpose    AccountTokenPurpose
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime            @default(now())
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
 }
 
 model Source {

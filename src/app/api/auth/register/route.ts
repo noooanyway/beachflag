@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { assertSameOrigin } from "@/lib/api/origin";
 import { AUTH_SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { handleApiError } from "@/lib/api/errors";
 import { registerUser } from "@/lib/db/auth-users";
@@ -8,6 +9,7 @@ import { registerSchema } from "@/domain/auth/validation";
 
 export async function POST(request: Request) {
   try {
+    assertSameOrigin(request);
     await enforceRateLimit("registerNetwork", requestNetwork(request));
     const input = registerSchema.parse(await readJsonBody(request));
     await enforceRateLimit("registerEmail", input.email);

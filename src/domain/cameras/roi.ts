@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const roiMetadataSchema = z
-  .record(z.unknown())
+  .record(z.string(), z.unknown())
   .refine((value) => !Array.isArray(value), "A metadata ROI tem de ser um objeto JSON.");
 
 export function parseOptionalRoiMetadata(input: unknown) {

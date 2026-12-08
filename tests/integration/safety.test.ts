@@ -1,0 +1,159 @@
+// @vitest-environment node
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import sharp from "sharp";
+import type { PrismaClient } from "@prisma/client";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
+
+const mail = vi.hoisted(() => ({ send: vi.fn() }));
+vi.mock("@/lib/auth/mail", () => ({ accountMailConfiguration: () => "http://localhost:3000", sendAccountMail: mail.send }));
+const databaseUrl = process.env.SAFETY_TEST_DATABASE_URL;
+let db: PrismaClient;
+let sandbox: string;
+
+describe.skipIf(!databaseUrl)("moderation, private media and account lifecycle in PostgreSQL", () => {
+  beforeAll(async () => {
+    const target = new URL(databaseUrl!);
+    if (!["localhost", "127.0.0.1"].includes(target.hostname) ||
+      !target.searchParams.get("schema")?.startsWith("beachflag_safety_test_")) throw new Error("É necessário um esquema de teste local isolado.");
+    vi.stubEnv("DATABASE_URL", databaseUrl!);
+    sandbox = await mkdtemp(path.join(tmpdir(), "beachflag-tests-"));
+    vi.stubEnv("PRIVATE_UPLOAD_DIR", sandbox);
+    db = (await import("@/lib/db/prisma")).prisma;
+  });
+  afterAll(async () => {
+    if (db) await db.$disconnect();
+    if (sandbox && path.dirname(sandbox) === path.resolve(tmpdir()) && path.basename(sandbox).startsWith("beachflag-tests-")) {
+      await rm(sandbox, { recursive: true });
+    }
+    vi.unstubAllEnvs();
+  });
+  async function fixture() {
+    const owner = await db.user.create({ data: { email: `${crypto.randomUUID()}@example.test`, displayName: "Conta de teste" } });
+    const moderator = await db.user.create({ data: { role: "moderator" } });
+    const beach = await db.beach.create({ data: { name: "Praia de teste", slug: crypto.randomUUID(), latitude: 38, longitude: -9 } });
+    const source = await db.source.create({ data: { type: "normal_user", userId: owner.id } });
+    const report = await db.flagReport.create({ data: {
+      beachId: beach.id, sourceId: source.id, userId: owner.id, flagColor: "green", reportedAt: new Date(), distanceMeters: 100
+    } });
+    const photo = await db.photoEvidence.create({ data: {
+      beachId: beach.id, flagReportId: report.id, fileUrl: "", originalFileName: "test.jpg",
+      mimeType: "image/jpeg", fileSizeBytes: 100, imageHash: crypto.randomUUID()
+    } });
+    return { owner, moderator, beach, report, photo };
+  }
+  it("serializes concurrent reputation changes without losing adjustments", async () => {
+    const { owner } = await fixture();
+    const { createReputationEvent } = await import("@/lib/db/reputation");
+    await Promise.all(Array.from({ length: 8 }, () => createReputationEvent({
+      userId: owner.id, type: "moderator_adjustment", points: 3, reason: "Teste concorrente"
+    })));
+    expect((await db.user.findUniqueOrThrow({ where: { id: owner.id } })).reputationScore).toBe(24);
+    expect(await db.reputationEvent.count({ where: { userId: owner.id } })).toBe(8);
+  });
+  it("audits photo decisions and repeated toggles preserve the net reward", async () => {
+    const { owner, moderator, photo, report } = await fixture();
+    const { validatePhotoEvidence, rejectPhotoEvidence } = await import("@/lib/db/photo-evidence");
+    await Promise.all([validatePhotoEvidence(photo.id, moderator.id), validatePhotoEvidence(photo.id, moderator.id)]);
+    expect((await db.user.findUniqueOrThrow({ where: { id: owner.id } })).reputationScore).toBe(2);
+    expect(await db.moderationEvent.count({ where: { reportId: report.id, actorUserId: moderator.id } })).toBe(1);
+    await rejectPhotoEvidence(photo.id, { reason: "A imagem não corresponde à observação." }, moderator.id);
+    expect((await db.user.findUniqueOrThrow({ where: { id: owner.id } })).reputationScore).toBe(-2);
+    await validatePhotoEvidence(photo.id, moderator.id);
+    expect((await db.user.findUniqueOrThrow({ where: { id: owner.id } })).reputationScore).toBe(2);
+    const { rejectFlagReport } = await import("@/lib/db/moderation-queue");
+    await Promise.all([0, 1].map(() => rejectFlagReport(report.id, { reason: "Bandeira reportada incorretamente." }, moderator.id)));
+    expect((await db.user.findUniqueOrThrow({ where: { id: owner.id } })).reputationScore).toBe(-3);
+    expect(await db.reputationEvent.count({ where: { flagReportId: report.id, type: "report_rejected" } })).toBe(1);
+  });
+  it("rolls back a photo decision if the audit cannot be saved", async () => {
+    const { owner, photo } = await fixture();
+    const { validatePhotoEvidence } = await import("@/lib/db/photo-evidence");
+    await expect(validatePhotoEvidence(photo.id, "missing-moderator")).rejects.toThrow();
+    expect((await db.photoEvidence.findUniqueOrThrow({ where: { id: photo.id } })).validationStatus).toBe("pending");
+    expect((await db.user.findUniqueOrThrow({ where: { id: owner.id } })).reputationScore).toBe(0);
+  });
+  it("updates roles and audit together and revokes sessions when a user is suspended", async () => {
+    const { owner, moderator } = await fixture();
+    const { createAuthSession, getSessionFromToken } = await import("@/lib/auth/session");
+    const { updateAdminUser } = await import("@/lib/db/admin-users");
+    const actor = (await getSessionFromToken((await createAuthSession(moderator.id)).token))!;
+    await createAuthSession(owner.id);
+    await updateAdminUser(owner.id, { role: "trusted_user" }, actor);
+    await updateAdminUser(owner.id, { role: "trusted_user" }, actor);
+    expect(await db.reputationEvent.count({ where: { userId: owner.id, type: "trusted_promotion" } })).toBe(1);
+    await expect(updateAdminUser(owner.id, { status: "suspended" }, {
+      ...actor, user: { ...actor.user, id: "missing-actor" }
+    })).rejects.toThrow();
+    expect((await db.user.findUniqueOrThrow({ where: { id: owner.id } })).status).toBe("active");
+    await updateAdminUser(owner.id, { status: "suspended" }, actor);
+    expect(await db.authSession.count({ where: { userId: owner.id } })).toBe(0);
+  });
+  it("refreshes expired states before counting the administration dashboard", async () => {
+    const { beach, report } = await fixture();
+    const { recalculateBeachState } = await import("@/lib/db/flag-state");
+    const { getAdminSummary } = await import("@/lib/db/admin");
+    await recalculateBeachState(beach.id);
+    await db.flagReport.update({ where: { id: report.id }, data: { reportedAt: new Date(Date.now() - 121 * 60_000) } });
+    await db.flagState.update({ where: { beachId: beach.id }, data: { status: "confirmed", validUntil: new Date(0) } });
+    await getAdminSummary();
+    expect((await db.flagState.findUniqueOrThrow({ where: { beachId: beach.id } })).status).toBe("stale");
+  });
+  it("serves private images only to the owner or moderation and expires their access", async () => {
+    const { owner, moderator, photo } = await fixture();
+    const { createAuthSession } = await import("@/lib/auth/session");
+    const { storePrivatePhoto } = await import("@/lib/evidence/private-storage");
+    const { GET } = await import("@/app/api/media/[kind]/[file]/route");
+    const bytes = await sharp({ create: { width: 20, height: 20, channels: 3, background: "yellow" } }).jpeg().toBuffer();
+    const stored = await storePrivatePhoto(bytes, "image/jpeg", "evidence");
+    await db.photoEvidence.update({ where: { id: photo.id }, data: { fileUrl: stored.fileUrl } });
+    const context = { params: Promise.resolve({ kind: "evidence", file: stored.fileUrl.split("/").at(-1)! }) };
+    const request = (token?: string) => new Request(`http://localhost${stored.fileUrl}`, { headers: token ? { cookie: `beachflag_session=${token}` } : {} });
+    expect((await GET(request(), context)).status).toBe(401);
+    const ownerSession = await createAuthSession(owner.id);
+    const ownResponse = await GET(request(ownerSession.token), context);
+    expect(ownResponse.status).toBe(200);
+    expect(ownResponse.headers.get("cache-control")).toBe("private, no-store");
+    expect((await GET(request((await createAuthSession(moderator.id)).token), context)).status).toBe(200);
+    const other = await db.user.create({ data: {} });
+    expect((await GET(request((await createAuthSession(other.id)).token), context)).status).toBe(404);
+    await db.photoEvidence.update({ where: { id: photo.id }, data: { createdAt: new Date(Date.now() - 31 * 86_400_000) } });
+    expect((await GET(request(ownerSession.token), context)).status).toBe(404);
+  });
+  it("resets passwords once, rejects the wrong purpose and revokes existing sessions", async () => {
+    const { owner } = await fixture();
+    const { requestAccountToken, consumeAccountToken } = await import("@/lib/db/account-tokens");
+    const { createAuthSession } = await import("@/lib/auth/session");
+    await db.user.update({ where: { id: owner.id }, data: { passwordHash: await hashPassword("OldPassword123!") } });
+    await createAuthSession(owner.id);
+    await requestAccountToken(owner.email!, "reset_password");
+    const email = mail.send.mock.calls.at(-1)![0] as { text: string };
+    const token = /#token=([a-f0-9]{64})/.exec(email.text)![1];
+    expect((await db.accountToken.findFirstOrThrow({ where: { userId: owner.id } })).tokenHash).not.toBe(token);
+    await expect(consumeAccountToken({ token }, "verify_email")).rejects.toThrow();
+    const attempts = await Promise.allSettled([0, 1].map(() => consumeAccountToken({ token, password: "NewPassword123!" }, "reset_password")));
+    expect(attempts.filter((a) => a.status === "fulfilled")).toHaveLength(1);
+    expect(await db.authSession.count({ where: { userId: owner.id } })).toBe(0);
+    expect(await verifyPassword("NewPassword123!", (await db.user.findUniqueOrThrow({ where: { id: owner.id } })).passwordHash!)).toBe(true);
+  });
+  it("invalidates previous and expired links and verifies email separately from identity", async () => {
+    const { owner } = await fixture();
+    const { requestAccountToken, consumeAccountToken } = await import("@/lib/db/account-tokens");
+    const tokenFromMail = () => /#token=([a-f0-9]{64})/.exec((mail.send.mock.calls.at(-1)![0] as { text: string }).text)![1];
+    await requestAccountToken(owner.email!, "verify_email"); const previous = tokenFromMail();
+    await requestAccountToken(owner.email!, "verify_email"); const current = tokenFromMail();
+    await expect(consumeAccountToken({ token: previous }, "verify_email")).rejects.toThrow();
+    await consumeAccountToken({ token: current }, "verify_email");
+    const verified = await db.user.findUniqueOrThrow({ where: { id: owner.id } });
+    expect(verified.emailVerified).not.toBeNull();
+    expect(verified.role).toBe("normal_user");
+    await requestAccountToken(owner.email!, "reset_password"); const expired = tokenFromMail();
+    await db.accountToken.updateMany({ where: { userId: owner.id, purpose: "reset_password" }, data: { expiresAt: new Date(0) } });
+    await expect(consumeAccountToken({ token: expired, password: "NewPassword123!" }, "reset_password")).rejects.toThrow();
+    const calls = mail.send.mock.calls.length;
+    await requestAccountToken("does-not-exist@example.test", "reset_password");
+    expect(mail.send.mock.calls.length).toBe(calls);
+  });
+});

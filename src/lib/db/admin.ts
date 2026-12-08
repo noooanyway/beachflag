@@ -19,12 +19,14 @@ import {
   getOrCalculateBeachState,
   LEGACY_OVERRIDE_MINUTES,
   recalculateBeachState,
+  refreshExpiredBeachStates,
   withBeachStateLock
 } from "./flag-state";
 import { resolveBeachId } from "./beaches";
 import { prisma } from "./prisma";
 
 export async function getAdminSummary() {
+  await refreshExpiredBeachStates();
   const [totalBeaches, confirmed, conflict, noDataOrStale, recentReports] =
     await Promise.all([
       prisma.beach.count(),
@@ -152,6 +154,7 @@ export async function getAdminReports(input: unknown) {
 }
 
 export async function getAdminBeaches() {
+  await refreshExpiredBeachStates();
   const beaches = await prisma.beach.findMany({
     include: { flagState: true },
     orderBy: { name: "asc" }

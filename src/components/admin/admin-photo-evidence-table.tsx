@@ -47,15 +47,16 @@ export function AdminPhotoEvidenceTable({
           {evidence.map((item) => (
             <tr key={item.id}>
               <td className="px-4 py-3">
-                <a href={item.fileUrl} rel="noreferrer" target="_blank">
+                {item.fileUrl ? <a href={item.fileUrl} rel="noreferrer" target="_blank">
                   <Image
+                    unoptimized
                     alt={`Evidência fotográfica ${item.originalFileName}`}
                     className="h-16 w-20 rounded-md object-cover"
                     height={64}
                     src={item.fileUrl}
                     width={80}
                   />
-                </a>
+                </a> : <span className="text-xs text-slate-500">Imagem indisponível</span>}
               </td>
               <td className="px-4 py-3">
                 <Link

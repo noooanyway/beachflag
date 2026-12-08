@@ -14,6 +14,7 @@ export default function LoginPage() {
         </p>
         <div className="mt-6">
           <AuthForm mode="login" />
+          <Link className="mt-4 inline-block text-sm font-semibold text-ocean-800" href="/forgot-password">Esqueci-me da password</Link>
         </div>
         <p className="mt-4 text-sm text-slate-600">
           Ainda não tens conta?{" "}

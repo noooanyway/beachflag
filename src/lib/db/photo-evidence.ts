@@ -1,15 +1,14 @@
 import type { PhotoEvidenceValidationStatus, Prisma } from "@prisma/client";
 import {
-  calculateEvidenceTrustScore,
-  mapEvidenceTrustToReportConfidenceMultiplier
+  calculateEvidenceTrustScore
 } from "@/domain/evidence/evidenceTrust";
 import { calculateDistanceMeters } from "@/domain/evidence/distance";
 import { rejectPhotoEvidenceSchema } from "@/domain/admin/validation";
 import { badRequest, notFound } from "@/lib/api/errors";
-import { storeEvidencePhoto } from "@/lib/evidence/storage";
-import { recalculateBeachState } from "./flag-state";
+import { storeEvidencePhoto } from "@/lib/evidence/storage";import { mediaRetentionCutoff } from "@/lib/evidence/private-storage";
+import { calculateAndPersistBeachState, withBeachStateLock } from "./flag-state";
 import { prisma } from "./prisma";
-import { createReputationEvent } from "./reputation";
+import { createReputationEventInTransaction } from "./reputation";
 
 export interface PhotoEvidenceUploadInput {
   file: File;
@@ -121,7 +120,7 @@ export async function listRecentPhotoEvidence(limit = 100) {
     beachName: item.beach.name,
     beachSlug: item.beach.slug,
     flagReportId: item.flagReportId,
-    fileUrl: item.fileUrl,
+    fileUrl: item.createdAt >= mediaRetentionCutoff() ? item.fileUrl : "",
     originalFileName: item.originalFileName,
     mimeType: item.mimeType,
     fileSizeBytes: item.fileSizeBytes,
@@ -138,120 +137,60 @@ export async function listRecentPhotoEvidence(limit = 100) {
   }));
 }
 
-export async function validatePhotoEvidence(id: string) {
-  const evidence = await updatePhotoEvidenceValidation(id, "admin_validated");
-
-  await prisma.moderationEvent.create({
-    data: {
-      beachId: evidence.beachId,
-      reportId: evidence.flagReportId,
-      action: "photo_evidence_validated",
-      notes: "Evidência fotográfica validada por admin.",
-      metadata: { photoEvidenceId: evidence.id }
-    }
-  });
-
-  if (
-    evidence.previousValidationStatus !== "admin_validated" &&
-    evidence.flagReport.userId
-  ) {
-    await createReputationEvent({
-      userId: evidence.flagReport.userId,
-      type: "photo_validated",
-      reason: "Foto validada pela equipa de moderação.",
-      flagReportId: evidence.flagReportId,
-      beachId: evidence.beachId,
-      metadata: { photoEvidenceId: evidence.id }
-    });
-  }
-
-  const recalculated = await recalculateBeachState(evidence.beachId);
-
-  return { evidence, state: recalculated.state };
+export function validatePhotoEvidence(id: string, actorUserId: string) {
+  return moderatePhotoEvidence(id, "admin_validated", "Foto validada pela equipa de moderação.", actorUserId);
 }
 
-export async function rejectPhotoEvidence(id: string, input: unknown) {
-  const data = rejectPhotoEvidenceSchema.parse(input);
-  const evidence = await updatePhotoEvidenceValidation(
-    id,
-    "rejected",
-    data.reason
-  );
-
-  await prisma.moderationEvent.create({
-    data: {
-      beachId: evidence.beachId,
-      reportId: evidence.flagReportId,
-      action: "photo_evidence_rejected",
-      notes: data.reason,
-      metadata: { photoEvidenceId: evidence.id }
-    }
-  });
-
-  if (
-    evidence.previousValidationStatus !== "rejected" &&
-    evidence.flagReport.userId
-  ) {
-    await createReputationEvent({
-      userId: evidence.flagReport.userId,
-      type: "photo_rejected",
-      reason: data.reason,
-      flagReportId: evidence.flagReportId,
-      beachId: evidence.beachId,
-      metadata: { photoEvidenceId: evidence.id }
-    });
-  }
-
-  const recalculated = await recalculateBeachState(evidence.beachId);
-
-  return { evidence, state: recalculated.state };
+export function rejectPhotoEvidence(id: string, input: unknown, actorUserId: string) {
+  const { reason } = rejectPhotoEvidenceSchema.parse(input);
+  return moderatePhotoEvidence(id, "rejected", reason, actorUserId);
 }
 
-export function getEvidenceReportConfidenceMultiplier(input: {
-  evidenceTrustScore: number;
-  validationStatus: string;
-  duplicateDetected: boolean;
-}) {
-  return mapEvidenceTrustToReportConfidenceMultiplier(
-    input.evidenceTrustScore,
-    input.validationStatus,
-    input.duplicateDetected
-  );
-}
-
-async function updatePhotoEvidenceValidation(
-  id: string,
-  status: PhotoEvidenceValidationStatus,
-  rejectionReason?: string
+async function moderatePhotoEvidence(
+  id: string, status: PhotoEvidenceValidationStatus, reason: string, actorUserId: string
 ) {
-  const evidence = await prisma.photoEvidence.findUnique({
-    where: { id },
-    include: {
-      flagReport: {
-        select: { userId: true }
-      }
+  const reference = await prisma.photoEvidence.findUnique({ where: { id }, select: { beachId: true } });
+  if (!reference) notFound("Evidência fotográfica não encontrada.");
+  return withBeachStateLock(reference.beachId, async (tx) => {
+    const evidence = await tx.photoEvidence.findUnique({
+      where: { id }, include: { flagReport: { select: { userId: true, rejectedAt: true } } }
+    });
+    if (!evidence) notFound("Evidência fotográfica não encontrada.");
+    if (status === "admin_validated" && evidence.duplicateDetected) {
+      badRequest("Uma fotografia duplicada não pode ser validada como evidência independente.");
     }
-  });
-
-  if (!evidence) {
-    notFound("Evidência fotográfica não encontrada");
-  }
-
-  const updated = await prisma.photoEvidence.update({
-    where: { id },
-    data: {
-      validationStatus: status,
-      rejectionReason: status === "rejected" ? rejectionReason : null
-    },
-    include: {
-      flagReport: {
-        select: { userId: true }
-      }
+    if (evidence.validationStatus === status) {
+      const { state } = await calculateAndPersistBeachState(tx, evidence.beachId, new Date());
+      return { evidence, state };
     }
+    const updated = await tx.photoEvidence.update({ where: { id }, data: {
+      validationStatus: status, rejectionReason: status === "rejected" ? reason : null
+    } });
+    await tx.moderationEvent.create({ data: {
+      beachId: evidence.beachId, reportId: evidence.flagReportId, actorUserId,
+      action: status === "admin_validated" ? "photo_evidence_validated" : "photo_evidence_rejected",
+      notes: reason, metadata: { photoEvidenceId: id, before: evidence.validationStatus, after: status }
+    } });
+    if (evidence.flagReport.userId) {
+      // Set the net effect for this photo, rather than awarding points on every toggle.
+      const previous = await tx.reputationEvent.aggregate({
+        where: { flagReportId: evidence.flagReportId, userId: evidence.flagReport.userId,
+          type: { in: ["photo_validated", "photo_rejected"] } }, _sum: { points: true }
+      });
+      const target = status === "admin_validated" ? 2 : -2;
+      const delta = target - (previous._sum.points ?? 0);
+      if (delta) await createReputationEventInTransaction(tx, {
+        userId: evidence.flagReport.userId,
+        type: status === "admin_validated" ? "photo_validated" : "photo_rejected",
+        points: delta, reason, flagReportId: evidence.flagReportId, beachId: evidence.beachId,
+        createdByUserId: actorUserId, metadata: { photoEvidenceId: id, netPoints: target }
+      });
+    }
+    await tx.moderationQueueItem.updateMany({
+      where: { photoEvidenceId: id, type: "photo_review", status: { in: ["open", "in_review"] } },
+      data: { status: "resolved", resolvedByUserId: actorUserId, resolvedAt: new Date(), resolutionNote: reason }
+    });
+    const { state } = await calculateAndPersistBeachState(tx, evidence.beachId, new Date());
+    return { evidence: updated, state };
   });
-
-  return {
-    ...updated,
-    previousValidationStatus: evidence.validationStatus
-  };
 }

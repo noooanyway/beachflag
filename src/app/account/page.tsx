@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccountActionForm } from "@/components/auth/account-action-form";
 import { PublicAuthNav } from "@/components/auth/public-auth-nav";
 import {
   formatUserRole,
@@ -63,6 +64,13 @@ export default async function AccountPage() {
             }
           />
         </dl>
+        <section className="mt-6 rounded-md border border-slate-200 p-4">
+          <h2 className="font-semibold text-ocean-900">Segurança da conta</h2>
+          <p className="mt-2 text-sm text-slate-600">{session.user.emailVerified ? "Email confirmado." : "O teu email ainda não está confirmado."}</p>
+          {!session.user.emailVerified && <AccountActionForm action="request-verification" />}
+          <Link className="mt-4 inline-block text-sm font-semibold text-ocean-800" href="/forgot-password">Alterar password por email</Link>
+          <AccountActionForm action="logout-all" />
+        </section>
         <p className="mt-6 rounded-md bg-ocean-50 px-3 py-2 text-sm leading-6 text-ocean-950">
           O teu papel define o peso das tuas observações. Utilizadores
           confiáveis e fontes verificadas têm maior peso no motor de confiança.

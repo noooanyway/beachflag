@@ -213,6 +213,64 @@ curl -c cookies.txt -X POST http://localhost:3000/api/auth/login \
 curl -b cookies.txt http://localhost:3000/api/admin/summary
 ```
 
+## Contas, fotografias e moderação
+
+Em **Entrar → Esqueci-me da password**, é possível pedir uma ligação válida
+durante 30 minutos. A nova password termina todas as sessões da conta. Em
+**A minha conta → Segurança da conta**, é possível confirmar o email (ligação
+de 24 horas) e terminar todas as sessões. As ligações têm utilização única,
+são guardadas apenas como hashes e uma nova emissão invalida a anterior.
+Confirmar email não atribui um papel de entidade verificada.
+
+Configura `APP_URL` e as variáveis SMTP de `.env.example` para envio real.
+Em produção é obrigatório usar HTTPS e SMTP com TLS. Em desenvolvimento,
+sem `SMTP_HOST`, as mensagens ficam em `.local/mail/*.json`, apenas no disco
+local; abre a mensagem correspondente e usa a ligação no browser. Esta pasta
+contém ligações privadas de teste e nunca deve ser publicada. Não é devolvida
+qualquer ligação pelas APIs públicas. Pedidos de recuperação não revelam se
+um email tem conta. SMTP ainda precisa de credenciais e de um remetente teus.
+
+As fotografias são descodificadas com Sharp e guardadas como JPEG sem EXIF/GPS.
+Há limites de 8 MB, 25 milhões de píxeis na entrada e 4096 píxeis por lado na
+saída. Ficheiros disfarçados, danificados e com MIME incompatível são rejeitados.
+O armazenamento fica fora de `public`, em `PRIVATE_UPLOAD_DIR` (por omissão
+`.local/uploads`). Apenas a conta autora e a moderação podem consultar uma
+fotografia; fotos anónimas ficam acessíveis apenas à moderação. Snapshots
+existentes também ficam restritos à moderação, sem acrescentar análise ML.
+
+Por omissão, o acesso às imagens expira após 30 dias. Ajusta
+`UPLOAD_RETENTION_DAYS` entre 1 e 365 conforme a política do projeto. Os
+registos e a auditoria permanecem após remoção dos ficheiros. A manutenção
+migra uploads públicos antigos, elimina imagens expiradas e ficheiros órfãos
+com mais de 24 horas, e limpa ligações de email locais antigas.
+
+```powershell
+pnpm uploads:maintain          # simulação
+pnpm uploads:maintain --apply  # migração e limpeza efetivas
+```
+
+O iniciador Windows executa a manutenção no arranque. Num servidor permanente,
+configura este comando diariamente no agendador do alojamento. Usa um volume
+persistente privado e backups; o disco de um alojamento efémero não é adequado.
+
+Validar/rejeitar fotografias guarda o moderador, atualiza a reputação e recalcula
+a praia na mesma transação. Repetir a decisão não duplica pontos; alternar entre
+decisões ajusta o efeito líquido para +2 ou -2. Rejeitar um report retira-o do
+cálculo e aplica -5 uma única vez. Ajustes concorrentes de reputação são
+serializados por conta. Mudanças administrativas de conta e a respetiva
+auditoria também são transacionais; suspender uma conta revoga as sessões.
+
+O resumo administrativo e a lista de praias atualizam estados expirados antes
+de apresentar resultados. O workflow `.github/workflows/checks.yml` executa
+typecheck, lint, testes, integração PostgreSQL e build em pushes e pull requests.
+Só será executado no GitHub depois de publicares o commit.
+
+A auditoria de dependências de produção também corre na CI. Nesta entrega,
+Next.js/ESLint passaram para 16.5.1, React para 19.3.1 e Zod para 4.6.7. Os
+overrides no pnpm fixam dependências transitivas vulneráveis; rever esses
+overrides ao atualizar Prisma. A configuração, migrations e testes foram
+validados com Prisma 6.19.3 e os overrides atuais.
+
 ## Regras de confiança
 
 O motor usa a observação mais recente de cada fonte por praia. Repetir reports
@@ -256,8 +314,8 @@ pnpm build
 
 `test:integration` usa o PostgreSQL local de `DATABASE_URL`, aplica as migrations
 em esquemas temporários separados e remove esses esquemas no fim. Não importa
-o seed nem altera os dados da aplicação. As cinco verificações de integração
-cobrem concorrência dos limites, expiração, versão das regras e histerese persistida.
+o seed nem altera os dados da aplicação. As 13 verificações de integração cobrem
+limites, estado, moderação, imagens privadas e segurança das contas.
 Na suite normal, esses testes são ignorados por não terem uma base isolada.
 
 ## APIs base

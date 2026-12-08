@@ -9,11 +9,11 @@ interface RouteContext {
 
 export async function PATCH(request: Request, context: RouteContext) {
   try {
-    await requireAdminRequest(request);
+    const session = await requireAdminRequest(request);
 
     const { id } = await context.params;
 
-    return NextResponse.json(await validatePhotoEvidence(id));
+    return NextResponse.json(await validatePhotoEvidence(id, session.user.id));
   } catch (error) {
     return handleApiError(error);
   }

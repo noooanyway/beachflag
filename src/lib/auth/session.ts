@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { UserRole, UserStatus, VerifiedType } from "@/domain/auth/roles";
 import { prisma } from "@/lib/db/prisma";
+import type { Prisma } from "@prisma/client";
 
 export const AUTH_SESSION_COOKIE_NAME = "beachflag_session";
 const SESSION_TTL_DAYS = 14;
@@ -14,6 +15,7 @@ export interface AuthUser {
   reputationScore: number;
   verifiedType: VerifiedType | null;
   isTrusted: boolean;
+  emailVerified?: string | null;
 }
 
 export interface AuthSession {
@@ -22,12 +24,12 @@ export interface AuthSession {
   expiresAt: Date;
 }
 
-export async function createAuthSession(userId: string) {
+export async function createAuthSession(userId: string, db: Prisma.TransactionClient = prisma) {
   const token = randomBytes(32).toString("hex");
   const tokenHash = hashSessionToken(token);
   const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 24 * 60 * 60_000);
 
-  await prisma.authSession.create({
+  await db.authSession.create({
     data: {
       userId,
       tokenHash,
@@ -42,7 +44,7 @@ export async function getSessionFromRequest(request: Request) {
   return getSessionFromToken(readCookie(request.headers.get("cookie")));
 }
 
-export async function getSessionFromToken(token: string | null | undefined) {
+export async function getSessionFromToken(token: string | null | undefined): Promise<AuthSession | null> {
   if (!token) {
     return null;
   }
@@ -71,7 +73,8 @@ export async function getSessionFromToken(token: string | null | undefined) {
       status: session.user.status as UserStatus,
       reputationScore: session.user.reputationScore,
       verifiedType: session.user.verifiedType as VerifiedType | null,
-      isTrusted: session.user.isTrusted
+      isTrusted: session.user.isTrusted,
+      emailVerified: session.user.emailVerified?.toISOString() ?? null
     }
   } satisfies AuthSession;
 }

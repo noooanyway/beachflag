@@ -4,6 +4,8 @@ import { createAuthSession } from "@/lib/auth/session";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { prisma } from "./prisma";
 
+const dummyPasswordHash = hashPassword("BeachFlagInvalidAccount0!");
+
 export async function registerUser(input: unknown) {
   const data = registerSchema.parse(input);
   const existing = await prisma.user.findUnique({
@@ -39,7 +41,8 @@ export async function loginUser(input: unknown) {
     where: { email: data.email }
   });
 
-  if (!user?.passwordHash) {
+  const validPassword = await verifyPassword(data.password, user?.passwordHash ?? await dummyPasswordHash);
+  if (!user?.passwordHash || !validPassword) {
     unauthorized("Email ou password inválidos.");
   }
 
@@ -47,16 +50,19 @@ export async function loginUser(input: unknown) {
     forbidden("Conta suspensa.");
   }
 
-  if (!(await verifyPassword(data.password, user.passwordHash))) {
-    unauthorized("Email ou password inválidos.");
-  }
+  const session = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+    const current = await tx.user.findUnique({ where: { id: user.id } });
+    if (!current || current.passwordHash !== user.passwordHash || current.status === "suspended") {
+      unauthorized("Email ou password inválidos.");
+    }
+    await tx.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() }
+    });
 
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { lastLoginAt: new Date() }
+    return createAuthSession(user.id, tx);
   });
-
-  const session = await createAuthSession(user.id);
 
   return {
     user: serializeUser(user),

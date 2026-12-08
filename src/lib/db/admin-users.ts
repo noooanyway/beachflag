@@ -6,7 +6,7 @@ import {
 import type { AuthSession } from "@/lib/auth/session";
 import { notFound } from "@/lib/api/errors";
 import { prisma } from "./prisma";
-import { createReputationEvent } from "./reputation";
+import { createReputationEventInTransaction } from "./reputation";
 
 export async function listAdminUsers(input: unknown = {}) {
   const filters = adminUsersFilterSchema.parse(input);
@@ -56,56 +56,66 @@ export async function updateAdminUser(
   actorSession: AuthSession
 ) {
   const data = updateAdminUserSchema.parse(input);
-  const current = await prisma.user.findUnique({ where: { id } });
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${id} FOR UPDATE`;
+    const current = await tx.user.findUnique({ where: { id } });
 
-  if (!current) {
-    notFound("Utilizador não encontrado.");
-  }
-
-  const nextRole = data.role ?? current.role;
-  const isTrusted =
-    data.isTrusted ??
-    (nextRole === "trusted_user" || nextRole === "admin"
-      ? true
-      : current.isTrusted);
-
-  const updated = await prisma.user.update({
-    where: { id },
-    data: {
-      role: data.role,
-      status: data.status,
-      verifiedType: data.verifiedType,
-      isTrusted
+    if (!current) {
+      notFound("Utilizador não encontrado.");
     }
-  });
 
-  await createUserModerationEvents({
-    actorUserId: actorSession.user.id,
-    targetUserId: id,
-    before: current,
-    after: updated,
-    note: data.note
-  });
+    const nextRole = data.role ?? current.role;
+    const isTrusted =
+      data.isTrusted ??
+      (nextRole === "trusted_user" || nextRole === "admin"
+        ? true
+        : current.isTrusted);
 
-  return {
-    id: updated.id,
-    name: updated.displayName,
-    email: updated.email,
-    role: updated.role,
-    status: updated.status,
-    reputationScore: updated.reputationScore,
-    verifiedType: updated.verifiedType,
-    isTrusted: updated.isTrusted
-  };
+    const updated = await tx.user.update({
+      where: { id },
+      data: {
+        role: data.role,
+        status: data.status,
+        verifiedType: data.verifiedType,
+        isTrusted
+      }
+    });
+
+    if (updated.status !== "active") {
+      await tx.authSession.deleteMany({ where: { userId: id } });
+      await tx.accountToken.updateMany({ where: { userId: id, consumedAt: null }, data: { consumedAt: new Date() } });
+    }
+    await createUserModerationEvents({
+      tx,
+      actorUserId: actorSession.user.id,
+      targetUserId: id,
+      before: current,
+      after: updated,
+      note: data.note
+    });
+
+    return {
+      id: updated.id,
+      name: updated.displayName,
+      email: updated.email,
+      role: updated.role,
+      status: updated.status,
+      reputationScore: (await tx.user.findUniqueOrThrow({ where: { id } })).reputationScore,
+      verifiedType: updated.verifiedType,
+      isTrusted: updated.isTrusted
+    };
+  });
 }
 
 async function createUserModerationEvents({
+  tx,
   actorUserId,
   targetUserId,
   before,
   after,
   note
 }: {
+  tx: Prisma.TransactionClient;
   actorUserId: string;
   targetUserId: string;
   before: {
@@ -168,11 +178,11 @@ async function createUserModerationEvents({
   }
 
   if (events.length) {
-    await prisma.moderationEvent.createMany({ data: events });
+    await tx.moderationEvent.createMany({ data: events });
   }
 
   if (promotedTrusted || markedTrusted) {
-    await createReputationEvent({
+    await createReputationEventInTransaction(tx, {
       userId: targetUserId,
       type: "trusted_promotion",
       reason: note ?? "Utilizador promovido a fonte confiável.",

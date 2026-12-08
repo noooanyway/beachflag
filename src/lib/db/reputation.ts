@@ -10,7 +10,7 @@ import { notFound } from "@/lib/api/errors";
 import { mapPrismaSourceType } from "./flag-mappers";
 import { prisma } from "./prisma";
 
-export async function createReputationEvent(input: {
+export interface ReputationEventInput {
   userId: string;
   type: ReputationEventType;
   reason: string;
@@ -19,8 +19,16 @@ export async function createReputationEvent(input: {
   beachId?: string | null;
   createdByUserId?: string | null;
   metadata?: Prisma.InputJsonValue;
-}) {
-  const user = await prisma.user.findUnique({
+}
+
+export function createReputationEvent(input: ReputationEventInput) {
+  return prisma.$transaction((tx) => createReputationEventInTransaction(tx, input));
+}
+
+export async function createReputationEventInTransaction(tx: Prisma.TransactionClient, input: ReputationEventInput) {
+  // Lock before reading, so concurrent adjustments cannot overwrite one another.
+  await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${input.userId} FOR UPDATE`;
+  const user = await tx.user.findUnique({
     where: { id: input.userId },
     select: { id: true, reputationScore: true }
   });
@@ -29,30 +37,30 @@ export async function createReputationEvent(input: {
     notFound("Utilizador não encontrado.");
   }
 
-  const points = getReputationPoints(input.type, input.points);
+  const points = input.type === "moderator_adjustment"
+    ? getReputationPoints(input.type, input.points)
+    : input.points ?? getReputationPoints(input.type);
   const nextScore = applyReputationDelta(user.reputationScore, points);
 
-  const [event] = await prisma.$transaction([
-    prisma.reputationEvent.create({
-      data: {
-        userId: input.userId,
-        flagReportId: input.flagReportId ?? null,
-        beachId: input.beachId ?? null,
-        type: input.type,
-        points,
-        reason: input.reason,
-        createdByUserId: input.createdByUserId ?? null,
-        metadata: input.metadata
-      }
-    }),
-    prisma.user.update({
-      where: { id: input.userId },
-      data: {
-        reputationScore: nextScore,
-        isTrusted: nextScore >= 50 ? true : undefined
-      }
-    })
-  ]);
+  const event = await tx.reputationEvent.create({
+    data: {
+      userId: input.userId,
+      flagReportId: input.flagReportId ?? null,
+      beachId: input.beachId ?? null,
+      type: input.type,
+      points,
+      reason: input.reason,
+      createdByUserId: input.createdByUserId ?? null,
+      metadata: input.metadata
+    }
+  });
+  await tx.user.update({
+    where: { id: input.userId },
+    data: {
+      reputationScore: nextScore,
+      isTrusted: nextScore >= 50 ? true : undefined
+    }
+  });
 
   return event;
 }
@@ -63,28 +71,30 @@ export async function createManualReputationAdjustment(
   actorSession: AuthSession
 ) {
   const data = reputationAdjustmentSchema.parse(input);
-  const event = await createReputationEvent({
-    userId,
-    type: "moderator_adjustment",
-    points: data.points,
-    reason: data.reason,
-    createdByUserId: actorSession.user.id
-  });
+  return prisma.$transaction(async (tx) => {
+    const event = await createReputationEventInTransaction(tx, {
+      userId,
+      type: "moderator_adjustment",
+      points: data.points,
+      reason: data.reason,
+      createdByUserId: actorSession.user.id
+    });
 
-  await prisma.moderationEvent.create({
-    data: {
-      actorUserId: actorSession.user.id,
-      action: "reputation_adjusted",
-      notes: `Ajuste manual de reputação: ${data.reason}`,
-      metadata: {
-        targetUserId: userId,
-        reputationEventId: event.id,
-        points: data.points
+    await tx.moderationEvent.create({
+      data: {
+        actorUserId: actorSession.user.id,
+        action: "reputation_adjusted",
+        notes: `Ajuste manual de reputação: ${data.reason}`,
+        metadata: {
+          targetUserId: userId,
+          reputationEventId: event.id,
+          points: data.points
+        }
       }
-    }
-  });
+    });
 
-  return event;
+    return event;
+  });
 }
 
 export async function listUserReputationEvents(userId: string, limit = 100) {

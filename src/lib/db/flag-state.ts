@@ -13,6 +13,18 @@ const REPORT_LOOKBACK_MINUTES = 24 * 60;
 const SCORE_BOUNDARIES = [10, 30, 60, FLAG_FRESHNESS_MINUTES, REPORT_LOOKBACK_MINUTES];
 export const LEGACY_OVERRIDE_MINUTES = 120;
 
+export async function refreshExpiredBeachStates() {
+  const beaches = await prisma.beach.findMany({
+    where: { OR: [
+      { flagState: null }, { flagState: { status: { not: "no_data" } } },
+      { flagState: { validUntil: { lte: new Date() } } }
+    ] }, include: { flagState: true }
+  });
+  for (let offset = 0; offset < beaches.length; offset += 4) {
+    await Promise.all(beaches.slice(offset, offset + 4).map((beach) => getOrCalculateBeachState(beach.id, beach.flagState)));
+  }
+}
+
 function isCurrent(state: FlagState | null, now: Date): state is FlagState {
   return state !== null && state.confidenceScore !== null &&
     (usesCurrentRules(state) || (state.status === "no_data" && state.currentReportCount === 0)) &&

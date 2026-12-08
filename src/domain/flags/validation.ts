@@ -51,7 +51,7 @@ export const createFlagReportSchema = z.object({
   confidence: z.number().min(0).max(1).default(1),
   evidence: evidenceSchema.default("none"),
   photoUrl: z.string().url().optional(),
-  metadata: z.record(z.unknown()).optional()
+  metadata: z.record(z.string(), z.unknown()).optional()
 });
 
 export const createMLObservationSchema = z.object({
@@ -62,7 +62,7 @@ export const createMLObservationSchema = z.object({
   frameUrl: z.string().url().optional(),
   modelVersion: z.string().trim().min(1).max(120).optional(),
   observedAt: z.coerce.date().optional(),
-  rawPayload: z.record(z.unknown()).optional()
+  rawPayload: z.record(z.string(), z.unknown()).optional()
 });
 
 export const recalculateBeachStateSchema = z.object({

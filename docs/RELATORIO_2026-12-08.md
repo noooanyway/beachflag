@@ -151,33 +151,50 @@ pública manteve HTTP 200 com as 766 praias.
    pendentes. `auto_validated` e fotos anexadas têm peso 1,4; só a revisão humana
    dá peso 2. Fotos rejeitadas/duplicadas não dão bónus. Metadados do browser
    deixam de dar um multiplicador adicional à confiança do report.
-5. **Armazenamento de ficheiros.** Uploads em `public/uploads` são públicos e
-   locais. A validação assenta em tamanho e MIME declarado. Falta validação do
-   conteúdo real, armazenamento privado, retenção e remoção.
-6. **Gestão de conta incompleta.** Faltam recuperação de password, verificação
-   de email e proteção reforçada de administradores. Contas de exemplo com
-   passwords conhecidas devem permanecer restritas a desenvolvimento.
+5. **Armazenamento de ficheiros — reforçado nesta entrega.** As imagens são
+   descodificadas, limitadas em tamanho/dimensões, reencodificadas sem EXIF/GPS e
+   guardadas fora de `public`. O acesso exige a conta autora ou moderação.
+   Há retenção configurável (30 dias por omissão), limpeza de órfãos e migração
+   de ficheiros antigos. Na base local foram migrados três ficheiros antigos;
+   por estarem fora do prazo, as três imagens e as respetivas cópias antigas
+   foram removidas pela retenção, preservando os registos e a auditoria.
+   Antes de alojar, configurar disco privado persistente, backups e manutenção
+   diária. A retenção é uma decisão operacional a rever para o piloto.
+6. **Gestão de conta — recuperação e email implementados.** Há ligações de
+   utilização única para recuperação de password (30 minutos) e confirmação de
+   email (24 horas), guardadas como hashes. A recuperação termina sessões; há
+   também uma ação para terminar todas. Envio SMTP preparado, mas precisa de
+   credenciais/remetente e `APP_URL` HTTPS antes da publicação. Localmente os
+   emails ficam apenas em `.local/mail`. A confirmação de email não verifica
+   identidade profissional. MFA de administradores continua pendente; contas
+   de exemplo com passwords conhecidas são apenas para desenvolvimento.
 
 ### Prioridade média
 
-1. **Painel administrativo desatualizado.** Resumo e algumas listas leem o estado
-   persistido diretamente, sem passar pela mesma verificação temporal pública.
-2. **Reputação incompleta.** Rejeitar um report não gera o evento de reputação
-   `report_rejected`. Nem todos os eventos previstos de consenso são gerados.
-3. **Auditoria de fotos incompleta.** Validações/rejeições não registam o autor
-   da moderação. As várias escritas não formam uma única transação.
-4. **Concorrência na reputação.** O valor anterior é lido antes da transação;
-   ajustes concorrentes podem sobrepor-se. A alternância repetida de estados
-   de fotos também precisa de critérios de idempotência.
+1. **Painel administrativo — corrigido.** Resumo e lista de praias atualizam os
+   estados expirados antes de os consultar/contar. Detalhe e conflitos já usam
+   a verificação temporal pública.
+2. **Reputação da moderação — corrigida.** Rejeitar um report aplica
+   `report_rejected` uma única vez. Decisões fotográficas têm efeito líquido
+   +2/-2 sem prémios acumulados por alternância. Pontos automáticos de consenso
+   (`report_confirmed`, `report_helped_change`, `report_disagreed_with_consensus`)
+   continuam por definir/calibrar e não são atribuídos automaticamente.
+3. **Auditoria de fotos — corrigida.** Decisão, autor, motivo, estado anterior,
+   pontos e recálculo ficam na mesma transação. Itens de revisão de fotos são
+   resolvidos. Mudanças administrativas de conta também são transacionais.
+4. **Concorrência na reputação — corrigida.** A conta é bloqueada antes da
+   leitura e ajuste da pontuação. Os testes cobrem ajustes concorrentes,
+   decisões repetidas, alternância e rollback quando a auditoria falha.
 5. **Uploads e transações.** O ficheiro é escrito fora do controlo transacional
    PostgreSQL. Uma falha posterior pode deixar ficheiros sem registo. O upload
    dentro da transação de reporte prolonga o bloqueio da praia.
-6. **Cobertura E2E pendente.** Há agora cinco testes PostgreSQL repetíveis em
+6. **Cobertura E2E pendente.** Há agora 13 testes PostgreSQL repetíveis em
    `pnpm test:integration`, com esquemas descartáveis e migrations completas.
-   Cobrem limites concorrentes e persistência do estado. Faltam testes E2E dos
+   Cobrem limites, estado, moderação, media privados e contas. Faltam testes E2E dos
    fluxos completos no browser e de outras operações administrativas.
-7. **Sem CI no repositório.** Falta executar verificações automaticamente nas
-   alterações e antes da publicação.
+7. **CI configurada.** O workflow GitHub Actions executa typecheck, lint, testes,
+   integração com PostgreSQL e build. Falta publicar o commit e observar a
+   primeira execução no GitHub; as verificações locais não provam essa execução.
 8. **Escala do catálogo.** Algumas operações administrativas carregam listas
    completas. Acrescentar paginação de servidor e medir consultas com dados
    reais antes de aumentar tráfego.
@@ -199,11 +216,29 @@ ingestão de observações não constituem análise automática de vídeo.
    de confiança antes da publicação.
 3. Confirmação mínima e contribuição única implementadas; calibrar no piloto.
 4. Separação de evidência automática e revisão humana implementada.
-5. Completar auditoria/reputação e testes de integração.
-6. Preparar contas, armazenamento, privacidade e operação para o piloto.
+5. Auditoria/reputação da moderação e integração implementadas; consenso
+   automático e testes E2E completos continuam pendentes.
+6. Configurar SMTP, alojamento privado persistente, backups, manutenção diária,
+   privacidade e MFA administrativo antes de preparar o piloto.
 7. Retomar câmaras e ML quando houver imagens adequadas e validação humana.
 
 ## Validação
+
+Na entrega de contas, uploads e moderação, a auditoria de dependências identificou
+vulnerabilidades no Next.js antigo, incluindo a
+[falha em servidores Windows](https://github.com/vercel/next.js/security/advisories/GHSA-p293-qw3h-jr36).
+O Next.js e o respetivo ESLint passaram para 16.5.1, React para 19.3.1 e Zod para
+4.6.7. Foram aplicadas versões corrigidas de dependências transitivas através de
+overrides explícitos no pnpm, mantendo Prisma 6.19.3. A configuração Prisma e as
+sete migrations foram ensaiadas com esses overrides. `pnpm audit --prod` passou
+sem vulnerabilidades conhecidas. Isto não substitui revisões futuras da aplicação.
+
+Há agora 13 testes PostgreSQL repetíveis, incluindo auditoria, rollback,
+concorrência/idempotência da reputação, imagens privadas, expiração de ligações,
+recuperação de password e revogação de sessões. Não foram enviados emails reais
+durante os testes; o transporte foi simulado.
+Na validação final passaram 190 testes da suite normal, os 13 de integração,
+typecheck, lint e build de produção com as dependências atualizadas.
 
 Na afinação do motor de confiança passaram **175 testes** da suite normal e,
 separadamente, **cinco testes PostgreSQL** em esquemas descartáveis. Os casos

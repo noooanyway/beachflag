@@ -218,6 +218,7 @@ export function ReportFlagForm({
 
             <label className="grid gap-2 text-sm font-medium text-slate-800">
               Foto da bandeira
+              <span className="text-xs font-normal text-slate-500">A fotografia fica privada para revisão pela moderação. Evita fotografar pessoas identificáveis.</span>
               <input
                 accept="image/jpeg,image/png,image/webp"
                 capture="environment"

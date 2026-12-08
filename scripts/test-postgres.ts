@@ -14,13 +14,14 @@ if (!["localhost", "127.0.0.1"].includes(target.hostname)) {
 
 const suites = [
   { name: "rate_limit", variable: "RATE_LIMIT_TEST_DATABASE_URL", file: "tests/integration/rate-limit.test.ts" },
-  { name: "flag_state", variable: "FLAG_STATE_TEST_DATABASE_URL", file: "tests/integration/flag-state.test.ts" }
+  { name: "flag_state", variable: "FLAG_STATE_TEST_DATABASE_URL", file: "tests/integration/flag-state.test.ts" },
+  { name: "safety", variable: "SAFETY_TEST_DATABASE_URL", file: "tests/integration/safety.test.ts" }
 ];
 const db = new PrismaClient({ datasourceUrl: databaseUrl });
 try {
   for (const suite of suites) {
     const schema = `beachflag_${suite.name}_test_${randomUUID().replaceAll("-", "")}`;
-    if (!/^beachflag_(rate_limit|flag_state)_test_[a-f0-9]{32}$/.test(schema)) {
+    if (!/^beachflag_(rate_limit|flag_state|safety)_test_[a-f0-9]{32}$/.test(schema)) {
       throw new Error("Nome de esquema de teste inválido.");
     }
     const isolated = new URL(target);
