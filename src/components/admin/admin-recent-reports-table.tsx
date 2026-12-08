@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminReportRejection } from "./admin-report-rejection";
 import {
   formatFlagColor,
   formatRelativeTime,
@@ -12,6 +13,7 @@ interface AdminReport {
   color: string;
   sourceType: string;
   reportedAt: Date | string;
+  rejectedAt?: Date | string | null;
   note?: string;
   score?: number | null;
   metadata?: unknown;
@@ -25,7 +27,7 @@ interface AdminReport {
 
 export function AdminRecentReportsTable({ reports }: { reports: AdminReport[] }) {
   return (
-    <section className="overflow-hidden rounded-lg border border-ocean-100 bg-white shadow-sm">
+    <section className="overflow-x-auto rounded-lg border border-ocean-100 bg-white shadow-sm">
       <table className="w-full text-left text-sm">
         <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
           <tr>
@@ -36,6 +38,7 @@ export function AdminRecentReportsTable({ reports }: { reports: AdminReport[] })
             <th className="px-4 py-3">Nota</th>
             <th className="px-4 py-3">Foto</th>
             <th className="px-4 py-3">Score</th>
+            <th className="px-4 py-3">Moderação</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -74,6 +77,9 @@ export function AdminRecentReportsTable({ reports }: { reports: AdminReport[] })
                 {typeof report.score === "number"
                   ? report.score.toFixed(2)
                   : "N/D"}
+              </td>
+              <td className="px-4 py-3">
+                {report.rejectedAt ? "Rejeitada" : <AdminReportRejection reportId={report.id} />}
               </td>
             </tr>
           ))}

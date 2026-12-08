@@ -15,6 +15,10 @@ export function serializePublicState(value: unknown): PublicFlagState | null {
     lastChangedAt: serializeDateLike(state.lastChangedAt),
     lastConfirmedAt: serializeDateLike(state.lastConfirmedAt),
     calculatedAt: serializeDateLike(state.calculatedAt),
+    validUntil: serializeDateLike(state.validUntil),
+    observedAt: serializeDateLike(state.observedAt),
+    lastObservedAt: serializeDateLike(state.lastObservedAt),
+    lastObservedColor: readOptionalString(state.lastObservedColor) ?? null,
     calculatedFromReportCount: readNumber(state.calculatedFromReportCount, 0),
     leadingSourceSummary: readArray(state.leadingSourceSummary).map((item) => {
       const source = item as Record<string, unknown>;

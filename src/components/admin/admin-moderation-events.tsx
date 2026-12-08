@@ -4,6 +4,7 @@ interface ModerationEvent {
   id: string;
   action: string;
   notes: string | null;
+  actorName?: string | null;
   createdAt: Date | string;
 }
 
@@ -22,7 +23,12 @@ export function AdminModerationEvents({
           <li className="py-3 first:pt-0 last:pb-0" key={event.id}>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="font-medium text-slate-900">{event.action}</p>
+                <p className="font-medium text-slate-900">
+                  {event.action === "report_rejected" ? "Observação rejeitada" :
+                    event.action === "override_created" ? "Correção aplicada" :
+                    event.action === "override_removed" ? "Correção removida" : event.action}
+                </p>
+                {event.actorName && <p className="text-sm text-slate-600">Por {event.actorName}</p>}
                 <p className="mt-1 text-sm text-slate-600">
                   {event.notes ?? "Sem nota"}
                 </p>

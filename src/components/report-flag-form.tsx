@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { DistanceBadge } from "./distance-badge";
+import { useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { MobileQuickReportActions } from "./mobile-quick-report-actions";
 import {
   buildReportLocationPayload,
@@ -41,19 +41,12 @@ export function ReportFlagForm({
   userLocation,
   onReportCreated
 }: ReportFlagFormProps) {
-  const [color, setColor] = useState(
-    currentColor && flagColorOptions.includes(currentColor)
-      ? currentColor
-      : "green"
-  );
+  const router = useRouter();
+  const [color, setColor] = useState("");
   const [note, setNote] = useState("");
-  const [anonymousUserKey, setAnonymousUserKey] = useState(() =>
-    typeof window === "undefined"
-      ? ""
-      : getOrCreateAnonymousUserKey(window.localStorage)
-  );
   const [photo, setPhoto] = useState<File | null>(null);
-  const [isNearBeach, setIsNearBeach] = useState(false);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const sending = useRef(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -64,6 +57,7 @@ export function ReportFlagForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!color) return;
     await submitReport({ selectedColor: color, includePhoto: true });
   }
 
@@ -74,19 +68,21 @@ export function ReportFlagForm({
     selectedColor: string;
     includePhoto: boolean;
   }) {
+    if (sending.current) return;
+    if (!navigator.onLine) {
+      setMessage(null);
+      setError("Sem ligação à Internet. A tua seleção foi mantida. Tenta novamente quando tiveres rede.");
+      return;
+    }
+    sending.current = true;
     setError(null);
     setMessage(null);
     setIsSubmitting(true);
 
     try {
-      const userKey =
-        anonymousUserKey.trim() ||
-        getOrCreateAnonymousUserKey(window.localStorage);
-      setAnonymousUserKey(userKey);
-
+      const userKey = getOrCreateAnonymousUserKey(window.localStorage);
       const selectedPhoto = includePhoto ? photo : null;
-      const locationForReport =
-        reportLocation ?? (isNearBeach ? { distanceMeters: 250 } : undefined);
+      const signal = AbortSignal.timeout(selectedPhoto ? 60_000 : 20_000);
       const response = selectedPhoto
         ? await submitMultipartReport({
             beachId,
@@ -94,14 +90,16 @@ export function ReportFlagForm({
             anonymousUserKey: userKey,
             note,
             photo: selectedPhoto,
-            location: locationForReport
+            location: reportLocation,
+            signal
           })
         : await submitJsonReport({
             beachId,
             color: selectedColor,
             anonymousUserKey: userKey,
-            note,
-            location: locationForReport
+            note: includePhoto ? note : "",
+            location: reportLocation,
+            signal
           });
       const payload = await response.json();
 
@@ -112,18 +110,28 @@ export function ReportFlagForm({
       onReportCreated(payload);
       setMessage(
         payload.report?.photoEvidence
-          ? "Observação e foto submetidas com sucesso. A evidência ficou associada ao report."
-          : "Observação submetida com sucesso. O estado foi atualizado."
+          ? "Observação e foto registadas."
+          : "Observação registada."
       );
-      setNote("");
-      setPhoto(null);
+      if (includePhoto) {
+        setColor("");
+        setNote("");
+        setPhoto(null);
+        if (photoInput.current) photoInput.current.value = "";
+      }
     } catch (submitError) {
-      setError(
-        submitError instanceof Error
+      const uncertain = submitError instanceof TypeError ||
+        (submitError instanceof DOMException && submitError.name === "TimeoutError");
+      if (uncertain) {
+        router.refresh();
+        setError("Não conseguimos confirmar o envio. A seleção foi mantida. Verifica o histórico antes de tentar novamente.");
+      } else {
+        setError(submitError instanceof Error
           ? submitError.message
-          : "Não foi possível submeter a observação."
-      );
+          : "Não foi possível submeter a observação.");
+      }
     } finally {
+      sending.current = false;
       setIsSubmitting(false);
     }
   }
@@ -131,19 +139,20 @@ export function ReportFlagForm({
   return (
     <section
       className="rounded-lg border border-ocean-100 bg-white p-5 shadow-sm"
-      id="reportar-mudanca"
     >
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold text-ocean-900">
-          Confirmar bandeira
+          Registar observação
         </h2>
-        <p className="text-sm text-slate-600">Reportar mudança</p>
       </div>
 
       <div className="mt-4">
         <MobileQuickReportActions
           canConfirmCurrentColor={canConfirmCurrentColor}
           isSubmitting={isSubmitting}
+          confirmationLabel={canConfirmCurrentColor
+            ? `Confirmar bandeira (${formatFlagColor(currentColor)})`
+            : "Confirmar bandeira"}
           onConfirmCurrentColor={() => {
             if (currentColor) {
               void submitReport({
@@ -155,10 +164,15 @@ export function ReportFlagForm({
         />
       </div>
 
-      <form className="mt-5 grid gap-4" onSubmit={handleSubmit}>
+      <div className="mt-2" aria-live="polite">
+        {isSubmitting && <p className="text-sm text-slate-600">A enviar observação…</p>}
+        {message && <p className="text-sm text-emerald-800">{message}</p>}
+        {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
+      </div>
+      <form className="mt-5 grid scroll-mt-4 gap-4" id="reportar-mudanca" onSubmit={handleSubmit}>
         <fieldset className="grid gap-3">
           <legend className="text-sm font-medium text-slate-800">
-            Cor da bandeira
+            Que bandeira estás a ver?
           </legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {flagColorOptions.map((option) => (
@@ -169,6 +183,8 @@ export function ReportFlagForm({
                     : "border-slate-300 bg-white text-slate-800 hover:border-ocean-300"
                 }`}
                 key={option}
+                aria-pressed={color === option}
+                disabled={isSubmitting}
                 onClick={() => setColor(option)}
                 type="button"
               >
@@ -178,82 +194,55 @@ export function ReportFlagForm({
           </div>
         </fieldset>
 
-        <label className="grid gap-2 text-sm font-medium text-slate-800">
-          Nota curta
-          <textarea
-            className="min-h-24 rounded-md border border-slate-300 px-3 py-2 text-slate-900 outline-none focus:border-ocean-500 focus:ring-2 focus:ring-ocean-100"
-            maxLength={240}
-            onChange={(event) => setNote(event.target.value)}
-            placeholder="Opcional"
-            value={note}
-          />
-        </label>
-
-        <label className="grid gap-2 text-sm font-medium text-slate-800">
-          Foto da bandeira
-          <input
-            accept="image/jpeg,image/png,image/webp,image/*"
-            capture="environment"
-            className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 file:mr-3 file:rounded-md file:border-0 file:bg-ocean-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-ocean-800"
-            id="foto-bandeira"
-            onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
-            type="file"
-          />
-          <span className="text-xs font-normal text-slate-500">
-            Uma foto recente pode aumentar a confiança da observação.
-          </span>
-        </label>
-
-        <label className="grid gap-2 text-sm font-medium text-slate-800">
-          Chave anónima
-          <input
-            className="h-11 rounded-md border border-slate-300 px-3 text-slate-900 outline-none focus:border-ocean-500 focus:ring-2 focus:ring-ocean-100"
-            onChange={(event) => setAnonymousUserKey(event.target.value)}
-            suppressHydrationWarning
-            value={anonymousUserKey}
-          />
-        </label>
-
-        <label className="flex items-start gap-3 text-sm text-slate-700">
-          <input
-            checked={isNearBeach}
-            className="mt-1 h-4 w-4 rounded border-slate-300 text-ocean-700 focus:ring-ocean-500"
-            onChange={(event) => setIsNearBeach(event.target.checked)}
-            type="checkbox"
-          />
-          <span>Estou na praia ou perto dela</span>
-        </label>
-
-        <div className="rounded-md border border-ocean-100 bg-ocean-50 px-3 py-2 text-sm text-ocean-950">
-          {reportLocation ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span>Localização autorizada para este report.</span>
-              <DistanceBadge meters={reportLocation.distanceMeters} />
-            </div>
-          ) : (
-            "Sem localização autorizada. Podes reportar normalmente."
-          )}
-        </div>
-
-        {message ? (
-          <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-            {message}
-          </p>
-        ) : null}
-
-        {error ? (
-          <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-            {error}
-          </p>
-        ) : null}
-
         <button
-          className="h-12 rounded-md bg-ocean-700 px-4 text-sm font-semibold text-white transition hover:bg-ocean-900 disabled:cursor-not-allowed disabled:bg-slate-300"
-          disabled={isSubmitting}
+          className="h-12 rounded-md bg-ocean-700 px-4 text-sm font-semibold text-white transition hover:bg-ocean-900 disabled:bg-slate-300"
+          disabled={isSubmitting || !color}
           type="submit"
         >
-          {isSubmitting ? "A submeter..." : "Submeter observação"}
+          {isSubmitting ? "A enviar…" : "Enviar observação"}
         </button>
+        <details className="grid text-sm text-slate-700">
+          <summary className="cursor-pointer font-medium">Adicionar foto ou nota</summary>
+          <div className="mt-3 grid gap-3">
+            <label className="grid gap-2 text-sm font-medium text-slate-800">
+              Nota curta
+              <textarea
+                className="min-h-24 rounded-md border border-slate-300 px-3 py-2 text-slate-900 outline-none focus:border-ocean-500 focus:ring-2 focus:ring-ocean-100"
+                maxLength={240}
+                disabled={isSubmitting}
+                onChange={(event) => setNote(event.target.value)}
+                placeholder="Opcional"
+                value={note}
+              />
+            </label>
+
+            <label className="grid gap-2 text-sm font-medium text-slate-800">
+              Foto da bandeira
+              <input
+                accept="image/jpeg,image/png,image/webp"
+                capture="environment"
+                className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 file:mr-3 file:rounded-md file:border-0 file:bg-ocean-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-ocean-800"
+                id="foto-bandeira"
+                ref={photoInput}
+                disabled={isSubmitting}
+                onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
+                type="file"
+              />
+              <span className="text-xs font-normal text-slate-500">
+                Uma foto recente pode aumentar a confiança da observação.
+              </span>
+            </label>
+
+          {photo && <button type="button" disabled={isSubmitting} className="justify-self-start underline"
+            onClick={() => {
+              setPhoto(null);
+              if (photoInput.current) photoInput.current.value = "";
+            }}>Retirar foto</button>}
+          </div>
+        </details>
+        <p className="text-xs text-slate-600">
+          {reportLocation ? "A tua localização será enviada com esta observação." : "Podes enviar a observação sem partilhar a localização."}
+        </p>
       </form>
     </section>
   );
@@ -272,10 +261,12 @@ async function submitJsonReport(input: {
   color: string;
   anonymousUserKey: string;
   note: string;
+  signal: AbortSignal;
   location?: unknown;
 }) {
   return fetch(`/api/beaches/${input.beachId}/reports`, {
     method: "POST",
+    signal: input.signal,
     headers: {
       "Content-Type": "application/json"
     },
@@ -297,6 +288,7 @@ async function submitMultipartReport(input: {
   anonymousUserKey: string;
   note: string;
   photo: File;
+  signal: AbortSignal;
   location?:
     | {
         latitude?: number;
@@ -346,6 +338,7 @@ async function submitMultipartReport(input: {
 
   return fetch(`/api/beaches/${input.beachId}/reports`, {
     method: "POST",
+    signal: input.signal,
     body: formData
   });
 }

@@ -14,7 +14,14 @@ import {
   mapPrismaSourceType,
   serializePersistedState
 } from "./flag-mappers";
-import { recalculateBeachState } from "./flag-state";
+import {
+  calculateAndPersistBeachState,
+  getOrCalculateBeachState,
+  LEGACY_OVERRIDE_MINUTES,
+  recalculateBeachState,
+  withBeachStateLock
+} from "./flag-state";
+import { resolveBeachId } from "./beaches";
 import { prisma } from "./prisma";
 
 export async function getAdminSummary() {
@@ -125,6 +132,7 @@ export async function getAdminReports(input: unknown) {
     sourceType: mapPrismaSourceType(report.source.type, report.metadata),
     sourceName: report.source.name,
     reportedAt: report.reportedAt,
+    rejectedAt: report.rejectedAt,
     note: readStringMetadata(report.metadata, "note"),
     score: null,
     metadata: report.metadata,
@@ -242,12 +250,22 @@ export async function getAdminBeachDetail(id: string) {
         }
       },
       adminOverrides: {
-        where: { isActive: true },
+        where: {
+          isActive: true,
+          OR: [
+            { endsAt: { gt: new Date() } },
+            {
+              endsAt: null,
+              startsAt: { gt: new Date(Date.now() - LEGACY_OVERRIDE_MINUTES * 60_000) }
+            }
+          ]
+        },
         orderBy: { createdAt: "desc" },
         take: 1
       },
       moderation: {
         orderBy: { createdAt: "desc" },
+        include: { actorUser: { select: { displayName: true, email: true } } },
         take: 20
       }
     }
@@ -262,7 +280,7 @@ export async function getAdminBeachDetail(id: string) {
     last24h: false,
     limit: 50
   });
-  const state = serializePublicState(serializePersistedState(beach.flagState));
+  const state = serializePublicState(await getOrCalculateBeachState(beach.id, beach.flagState));
 
   return {
     id: beach.id,
@@ -301,12 +319,13 @@ export async function getAdminBeachDetail(id: string) {
           id: beach.adminOverrides[0].id,
           color: beach.adminOverrides[0].flagColor,
           reason: beach.adminOverrides[0].reason,
-          createdAt: beach.adminOverrides[0].createdAt
+          endsAt: (beach.adminOverrides[0].endsAt ?? new Date(beach.adminOverrides[0].startsAt.getTime() + LEGACY_OVERRIDE_MINUTES * 60_000)).toISOString()
         }
       : null,
     moderationEvents: beach.moderation.map((event) => ({
       id: event.id,
       action: event.action,
+      actorName: event.actorUser?.displayName ?? event.actorUser?.email ?? event.actorUserId,
       notes: event.notes,
       createdAt: event.createdAt,
       metadata: event.metadata
@@ -314,78 +333,69 @@ export async function getAdminBeachDetail(id: string) {
   };
 }
 
-export async function applyAdminOverride(id: string, input: unknown) {
+export async function applyAdminOverride(id: string, input: unknown, actorUserId: string) {
   const data = createAdminOverrideSchema.parse(input);
-  const beach = await prisma.beach.findFirst({
-    where: { OR: [{ id }, { slug: id }] },
-    select: { id: true }
-  });
-
-  if (!beach) {
-    notFound("Praia não encontrada");
-  }
-
-  const adminUser = await getOrCreateSystemAdminUser();
-
-  await prisma.adminOverride.updateMany({
-    where: { beachId: beach.id, isActive: true },
-    data: { isActive: false, endsAt: new Date() }
-  });
-
-  const override = await prisma.adminOverride.create({
-    data: {
-      beachId: beach.id,
-      adminUserId: adminUser.id,
-      flagColor: data.color,
-      reason: data.reason
-    }
-  });
-
-  const recalculated = await recalculateBeachState(beach.id);
-
-  await prisma.moderationEvent.create({
-    data: {
-      beachId: beach.id,
-      action: "override_created",
-      notes: data.reason,
-      metadata: {
-        overrideId: override.id,
-        color: data.color
+  const beachId = await resolveBeachId(id);
+  return withBeachStateLock(beachId, async (tx) => {
+    const now = new Date();
+    const endsAt = new Date(now.getTime() + data.durationMinutes * 60_000);
+    await tx.adminOverride.updateMany({
+      where: { beachId, isActive: true },
+      data: { isActive: false }
+    });
+    const override = await tx.adminOverride.create({
+      data: {
+        beachId,
+        adminUserId: actorUserId,
+        flagColor: data.color,
+        reason: data.reason,
+        startsAt: now,
+        endsAt
       }
-    }
+    });
+    await tx.moderationEvent.create({
+      data: {
+        beachId,
+        actorUserId,
+        action: "override_created",
+        notes: data.reason,
+        metadata: { overrideId: override.id, color: data.color, endsAt: endsAt.toISOString() }
+      }
+    });
+    await tx.moderationQueueItem.updateMany({
+      where: { beachId, type: "conflicting_reports", status: { in: ["open", "in_review"] } },
+      data: {
+        status: "resolved",
+        resolvedByUserId: actorUserId,
+        resolvedAt: now,
+        resolutionNote: data.reason
+      }
+    });
+    const { state } = await calculateAndPersistBeachState(tx, beachId, now);
+    return { override, state };
   });
-
-  return { override, state: recalculated.state };
 }
 
-export async function removeAdminOverride(id: string) {
-  const beach = await prisma.beach.findFirst({
-    where: { OR: [{ id }, { slug: id }] },
-    select: { id: true }
-  });
-
-  if (!beach) {
-    notFound("Praia não encontrada");
-  }
-
-  const now = new Date();
-
-  await prisma.adminOverride.updateMany({
-    where: { beachId: beach.id, isActive: true },
-    data: { isActive: false, endsAt: now }
-  });
-
-  await prisma.moderationEvent.create({
-    data: {
-      beachId: beach.id,
-      action: "override_removed",
-      notes: "Override manual removido no painel admin."
+export async function removeAdminOverride(id: string, actorUserId: string) {
+  const beachId = await resolveBeachId(id);
+  return withBeachStateLock(beachId, async (tx) => {
+    const removed = await tx.adminOverride.updateMany({
+      where: { beachId, isActive: true },
+      data: { isActive: false }
+    });
+    if (removed.count) {
+      await tx.moderationEvent.create({
+        data: {
+          beachId,
+          actorUserId,
+          action: "override_removed",
+          notes: "Correção manual removida."
+        }
+      });
     }
+    const { state } = await calculateAndPersistBeachState(tx, beachId, new Date());
+    return { state };
   });
-
-  const recalculated = await recalculateBeachState(beach.id, { now });
-
-  return { state: recalculated.state };
 }
 
 export async function recalculateAdminBeachState(id: string) {
@@ -438,18 +448,7 @@ export async function updateSourceTrust(sourceId: string, trusted: boolean) {
   return updatedSource;
 }
 
-async function getOrCreateSystemAdminUser() {
-  return prisma.user.upsert({
-    where: { email: "admin-mvp@beachflag.local" },
-    update: {},
-    create: {
-      email: "admin-mvp@beachflag.local",
-      displayName: "Admin MVP",
-      role: "admin",
-      isTrusted: true
-    }
-  });
-}
+
 
 function mapDomainSourceTypeFilter(sourceType: string) {
   if (sourceType === "normal_user_new") {

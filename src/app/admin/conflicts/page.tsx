@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminReportRejection } from "@/components/admin/admin-report-rejection";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { ErrorState } from "@/components/error-state";
 import { FlagStatusBadge } from "@/components/flag-status-badge";
@@ -15,7 +16,7 @@ export default async function AdminConflictsPage() {
   return (
     <AdminShell
       authorized={authorized}
-      description="Praias em conflito, baixa confiança, candidate, stale ou sem dados."
+      description="Praias em conflito, a confirmar ou com observações insuficientes."
       title="Conflitos"
     >
       {result?.ok ? (
@@ -89,11 +90,14 @@ export default async function AdminConflictsPage() {
               </div>
               <div className="mt-4 grid gap-2 text-sm">
                 {beach.reports.slice(0, 3).map((report) => (
-                  <p className="rounded-md bg-slate-50 px-3 py-2" key={report.id}>
-                    {formatFlagColor(report.color)} · {report.sourceType} ·{" "}
-                    {formatRelativeTime(report.reportedAt)}
-                    {report.userName ? ` · ${report.userName}` : ""}
-                  </p>
+                  <div className="grid gap-2 rounded-md bg-slate-50 px-3 py-2" key={report.id}>
+                    <p>
+                      {formatFlagColor(report.color)} · {report.sourceType} ·{" "}
+                      {formatRelativeTime(report.reportedAt)}
+                      {report.userName ? ` · ${report.userName}` : ""}
+                    </p>
+                    <AdminReportRejection reportId={report.id} />
+                  </div>
                 ))}
               </div>
             </article>

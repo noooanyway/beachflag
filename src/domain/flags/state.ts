@@ -15,6 +15,7 @@ import type {
 
 const LOW_CONFIDENCE_SCORE_THRESHOLD = 0.55;
 const HYSTERESIS_REPLACEMENT_RATIO = 1.3;
+export const FLAG_FRESHNESS_MINUTES = 120;
 const VERIFIED_SOURCE_TYPES = new Set<SourceType>([
   "admin",
   "lifeguard",
@@ -45,7 +46,9 @@ export function calculateFlagState(
     });
   }
 
-  const validReports = reports.filter((report) => report.color !== "unknown");
+  const validReports = reports.filter(
+    (report) => report.color !== "unknown" && report.reportedAt <= now
+  );
 
   if (validReports.length === 0) {
     return createState({
@@ -60,7 +63,15 @@ export function calculateFlagState(
     });
   }
 
-  const aggregatedScores = aggregateScoresByColor(validReports, now);
+  const recentColors = new Set(
+    validReports
+      .filter((report) => isWithinStaleWindow(report.reportedAt, now))
+      .map((report) => report.color)
+  );
+  const aggregatedScores = aggregateScoresByColor(
+    recentColors.size ? validReports.filter((report) => recentColors.has(report.color)) : validReports,
+    now
+  );
   const [winner, runnerUp] = aggregatedScores;
 
   if (!winner) {
@@ -76,7 +87,7 @@ export function calculateFlagState(
     });
   }
 
-  if (validReports.every((report) => !isWithinStaleWindow(report.reportedAt, now))) {
+  if (!recentColors.size) {
     return createState({
       color: winner.color,
       status: "stale",
@@ -92,14 +103,17 @@ export function calculateFlagState(
   }
 
   const confidenceScore = calculateConfidenceScore(aggregatedScores);
+  const heldColor = shouldHoldPreviousConfirmedState(
+    winner, validReports, aggregatedScores, options, now
+  ) ? options.previousState?.color : undefined;
 
   if (detectConflict(aggregatedScores)) {
     return createState({
-      color: winner.color,
+      color: heldColor ?? winner.color,
       status: "conflict",
       confidenceStatus: "conflict",
       confidenceScore,
-      score: winner.score,
+      score: aggregatedScores.find((score) => score.color === heldColor)?.score ?? winner.score,
       calculatedAt: now,
       aggregatedScores,
       winningScore: winner,
@@ -110,8 +124,8 @@ export function calculateFlagState(
     });
   }
 
-  if (shouldHoldPreviousConfirmedState(winner, validReports, options, now)) {
-    const previousColor = options.previousState?.color ?? "unknown";
+  if (heldColor) {
+    const previousColor = heldColor;
     const previousScore =
       aggregatedScores.find((score) => score.color === previousColor)?.score ??
       options.previousState?.score ??
@@ -169,6 +183,7 @@ export function calculateFlagState(
 function shouldHoldPreviousConfirmedState(
   winner: AggregatedColorScore,
   reports: FlagReportInput[],
+  scores: AggregatedColorScore[],
   options: CalculateFlagStateOptions,
   now: Date
 ): boolean {
@@ -176,17 +191,20 @@ function shouldHoldPreviousConfirmedState(
 
   if (
     !previousState ||
-    previousState.status !== "confirmed" ||
+    (previousState.status !== "confirmed" && previousState.status !== "candidate") ||
     previousState.color === winner.color
   ) {
     return false;
   }
 
   const previousColorScore =
-    options.previousState?.score ??
+    scores.find((score) => score.color === previousState.color)?.score ??
+    previousState.score ??
     0;
   const verifiedSourceSupportsWinner = winner.reports.some((report) =>
-    VERIFIED_SOURCE_TYPES.has(report.sourceType)
+    VERIFIED_SOURCE_TYPES.has(report.sourceType) &&
+    isRecent(report.reportedAt, now) &&
+    report.score > 0
   );
   const hasIndependentRecentReports =
     countIndependentRecentReportsForColor(reports, winner.color, now) >= 2;
@@ -209,7 +227,7 @@ function countIndependentRecentReportsForColor(
   const sourceKeys = new Set<string>();
 
   for (const report of reports) {
-    if (report.color !== color || !isRecent(report.reportedAt, now)) {
+    if (report.color !== color || report.reportConfidence === 0 || !isRecent(report.reportedAt, now)) {
       continue;
     }
 
@@ -220,7 +238,7 @@ function countIndependentRecentReportsForColor(
 }
 
 function isWithinStaleWindow(reportTime: Date, now: Date): boolean {
-  return now.getTime() - reportTime.getTime() <= 120 * 60_000;
+  return now.getTime() - reportTime.getTime() <= FLAG_FRESHNESS_MINUTES * 60_000;
 }
 
 function createState(state: CalculatedFlagState): CalculatedFlagState {

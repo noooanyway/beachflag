@@ -6,6 +6,14 @@ export async function requireAdminRequest(
   request: Request,
   options: { requireAdmin?: boolean } = {}
 ) {
+  const origin = request.headers.get("origin");
+  if (
+    !["GET", "HEAD", "OPTIONS"].includes(request.method) &&
+    (request.headers.get("sec-fetch-site") === "cross-site" ||
+      (origin && origin !== new URL(request.url).origin))
+  ) {
+    forbidden("Origem do pedido não autorizada.");
+  }
   const session = await getCurrentSessionFromRequest(request);
 
   if (!session) {

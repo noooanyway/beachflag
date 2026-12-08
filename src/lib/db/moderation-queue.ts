@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { rejectFlagReportSchema } from "@/domain/admin/validation";
 import {
   buildModerationDedupKey,
   mapStateStatusToModerationSignal,
@@ -13,7 +14,48 @@ import {
 } from "@/domain/reputation/validation";
 import type { AuthSession } from "@/lib/auth/session";
 import { notFound } from "@/lib/api/errors";
+import {
+  calculateAndPersistBeachState,
+  getOrCalculateBeachState,
+  withBeachStateLock
+} from "./flag-state";
 import { prisma } from "./prisma";
+
+export async function rejectFlagReport(id: string, input: unknown, actorUserId: string) {
+  const { reason } = rejectFlagReportSchema.parse(input);
+  const report = await prisma.flagReport.findUnique({
+    where: { id },
+    select: { beachId: true }
+  });
+  if (!report) {
+    notFound("Observação não encontrada.");
+  }
+  const { beachId } = report;
+
+  return withBeachStateLock(beachId, async (tx) => {
+    const now = new Date();
+    const rejected = await tx.flagReport.updateMany({
+      where: { id, rejectedAt: null },
+      data: { rejectedAt: now, moderatedAt: now }
+    });
+    if (rejected.count) {
+      await tx.moderationEvent.create({
+        data: { beachId, reportId: id, actorUserId, action: "report_rejected", notes: reason }
+      });
+      await tx.moderationQueueItem.updateMany({
+        where: { flagReportId: id, type: "suspicious_report", status: { in: ["open", "in_review"] } },
+        data: {
+          status: "resolved",
+          resolvedByUserId: actorUserId,
+          resolvedAt: now,
+          resolutionNote: reason
+        }
+      });
+    }
+    const { state } = await calculateAndPersistBeachState(tx, beachId, now);
+    return { state };
+  });
+}
 
 export async function listModerationQueue(input: unknown = {}) {
   const filters = moderationFilterSchema.parse(input);
@@ -118,6 +160,7 @@ export async function generateModerationQueue() {
     }),
     prisma.flagReport.findMany({
       where: {
+        rejectedAt: null,
         OR: [
           { distanceMeters: { gt: 2_000 } },
           { user: { reputationScore: { lt: 0 } } }
@@ -131,7 +174,8 @@ export async function generateModerationQueue() {
   const createdOrUpdated = [];
 
   for (const beach of beaches) {
-    const signal = mapStateStatusToModerationSignal(beach.flagState?.status);
+    const state = await getOrCalculateBeachState(beach.id, beach.flagState);
+    const signal = mapStateStatusToModerationSignal(state?.status);
 
     if (!signal) {
       continue;
@@ -143,7 +187,7 @@ export async function generateModerationQueue() {
         beachId: beach.id,
         priority: signal.priority,
         reason: signal.reason,
-        metadata: { source: "state_status", status: beach.flagState?.status }
+        metadata: { source: "state_status", status: state?.status }
       })
     );
   }
@@ -196,21 +240,10 @@ export async function generateModerationQueue() {
 
 export async function listAdminConflicts() {
   const beaches = await prisma.beach.findMany({
-    where: {
-      OR: [
-        { flagState: null },
-        {
-          flagState: {
-            status: {
-              in: ["conflict", "low_confidence", "candidate", "stale", "no_data"]
-            }
-          }
-        }
-      ]
-    },
     include: {
       flagState: true,
       reports: {
+        where: { rejectedAt: null },
         include: { source: true, user: true },
         orderBy: { reportedAt: "desc" },
         take: 10
@@ -219,20 +252,25 @@ export async function listAdminConflicts() {
     orderBy: { name: "asc" }
   });
 
-  return beaches.map((beach) => {
-    const signal = mapStateStatusToModerationSignal(beach.flagState?.status);
+  const results = await Promise.all(beaches.map(async (beach) => {
+    const state = await getOrCalculateBeachState(beach.id, beach.flagState);
+    const status = state?.status ?? "no_data";
+    if (status === "confirmed" || status === "manually_overridden") {
+      return null;
+    }
+    const signal = mapStateStatusToModerationSignal(status);
 
     return {
       id: beach.id,
       slug: beach.slug,
       name: beach.name,
       municipality: beach.municipality,
-      status: beach.flagState?.status ?? "no_data",
-      color: beach.flagState?.flagColor ?? "unknown",
-      calculatedAt: beach.flagState?.calculatedAt ?? null,
+      status,
+      color: state?.currentColor ?? "unknown",
+      calculatedAt: state?.observedAt ?? null,
       reason: signal?.reason ?? "Praia sem estado calculado.",
       priority: signal?.priority ?? "medium",
-      scoresByColor: readScoresByColor(beach.flagState?.explanation),
+      scoresByColor: state?.scoresByColor ?? [],
       reports: beach.reports.map((report) => ({
         id: report.id,
         color: report.flagColor,
@@ -241,7 +279,8 @@ export async function listAdminConflicts() {
         userName: report.user?.displayName ?? null
       }))
     };
-  });
+  }));
+  return results.filter((result) => result !== null);
 }
 
 async function createOrUpdateOpenModerationItem(input: {
@@ -347,16 +386,6 @@ function serializeModerationQueueItem(item: {
     updatedAt: item.updatedAt,
     resolvedAt: item.resolvedAt
   };
-}
-
-function readScoresByColor(explanation: unknown) {
-  if (!explanation || typeof explanation !== "object" || Array.isArray(explanation)) {
-    return [];
-  }
-
-  const scores = (explanation as Record<string, unknown>).scoresByColor;
-
-  return Array.isArray(scores) ? scores : [];
 }
 
 function mergeModerationMetadata(

@@ -2,7 +2,7 @@ import { createBeachSchema } from "@/domain/flags/validation";
 import { notFound } from "@/lib/api/errors";
 import { slugify } from "@/lib/slug";
 import { prisma } from "./prisma";
-import { serializePersistedState } from "./flag-mappers";
+import { getOrCalculateBeachState } from "./flag-state";
 
 export async function listBeaches() {
   const beaches = await prisma.beach.findMany({
@@ -10,18 +10,19 @@ export async function listBeaches() {
     orderBy: { name: "asc" }
   });
 
-  return beaches.map((beach) => ({
+  return Promise.all(beaches.map(async (beach) => ({
     id: beach.id,
     name: beach.name,
     slug: beach.slug,
+    officialCode: beach.officialCode,
     municipality: beach.municipality,
     country: beach.country,
     latitude: beach.latitude,
     longitude: beach.longitude,
     hasLifeguard: beach.hasLifeguard,
     isActive: beach.isActive,
-    currentState: serializePersistedState(beach.flagState)
-  }));
+    currentState: await getOrCalculateBeachState(beach.id, beach.flagState)
+  })));
 }
 
 export async function createBeach(input: unknown) {
@@ -63,7 +64,7 @@ export async function getBeachDetail(idOrSlug: string) {
     longitude: beach.longitude,
     hasLifeguard: beach.hasLifeguard,
     isActive: beach.isActive,
-    currentState: serializePersistedState(beach.flagState),
+    currentState: await getOrCalculateBeachState(beach.id, beach.flagState),
     cameras: beach.cameras.map((camera) => ({
       id: camera.id,
       name: camera.name,

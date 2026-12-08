@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { BeachSearchAndFilters } from "./beach-search-and-filters";
 import { BeachSortControls } from "./beach-sort-controls";
@@ -14,7 +15,6 @@ import {
   readFavoriteBeachIds,
   toggleFavoriteBeachId
 } from "@/lib/favorites/beachFavorites";
-import { formatDistance } from "@/lib/geo/distance";
 import { useUserLocation } from "@/lib/geo/useUserLocation";
 import {
   filterAndSortBeaches,
@@ -28,11 +28,18 @@ import {
   formatRelativeTime
 } from "@/lib/ui/format";
 import type { PublicFlagState } from "@/lib/ui/types";
+import { hideExpiredFlag, useFlagStateRefresh } from "@/lib/ui/useFlagStateRefresh";
+
+const BeachMap = dynamic(() => import("./beach-map"), {
+  ssr: false,
+  loading: () => <div className="grid h-[420px] place-items-center rounded-xl bg-slate-100 text-slate-600 sm:h-[540px]">A carregar mapa…</div>
+});
 
 export interface BeachExplorerBeach {
   id: string;
   name: string;
   slug: string;
+  officialCode?: string | null;
   municipality: string | null;
   country: string;
   latitude: number;
@@ -53,7 +60,16 @@ const STATUS_OPTIONS = [
   label: formatFlagStateStatus(status)
 }));
 
-export function BeachExplorer({ beaches }: { beaches: BeachExplorerBeach[] }) {
+export function BeachExplorer({ beaches: serverBeaches }: { beaches: BeachExplorerBeach[] }) {
+  const nextExpiry = serverBeaches.reduce<string | null>((next, beach) => {
+    const expiry = beach.currentState?.validUntil;
+    return expiry && (!next || expiry < next) ? expiry : next;
+  }, null);
+  const now = useFlagStateRefresh(nextExpiry);
+  const beaches = useMemo(() => serverBeaches.map((beach) => ({
+    ...beach,
+    currentState: hideExpiredFlag(beach.currentState, now)
+  })), [serverBeaches, now]);
   const { location, status, error, requestLocation, hasLocation } =
     useUserLocation();
   const [query, setQuery] = useState("");
@@ -115,7 +131,7 @@ export function BeachExplorer({ beaches }: { beaches: BeachExplorerBeach[] }) {
   if (beaches.length === 0) {
     return (
       <EmptyState
-        description="Corre o seed de desenvolvimento para criar as praias portuguesas iniciais."
+        description="O catálogo de praias ainda não está disponível. Tenta novamente mais tarde."
         title="Ainda não há praias"
       />
     );
@@ -123,38 +139,6 @@ export function BeachExplorer({ beaches }: { beaches: BeachExplorerBeach[] }) {
 
   return (
     <div className="grid gap-5">
-      <LocationPermissionCard
-        error={error}
-        onRequestLocation={handleRequestLocation}
-        status={status}
-      />
-
-      {favoriteBeaches.length ? (
-        <BeachSection
-          beaches={favoriteBeaches}
-          favoriteIds={favoriteIds}
-          location={location}
-          onToggleFavorite={handleToggleFavorite}
-          title="Favoritos"
-        />
-      ) : null}
-
-      {hasLocation ? (
-        <BeachSection
-          beaches={nearbyBeaches}
-          favoriteIds={favoriteIds}
-          location={location}
-          onToggleFavorite={handleToggleFavorite}
-          title="Praias perto de mim"
-        />
-      ) : null}
-
-      <SimplifiedBeachMap
-        beaches={filteredBeaches}
-        favoriteIds={favoriteIds}
-        location={location}
-      />
-
       <BeachSearchAndFilters
         municipalities={municipalities}
         municipality={municipality}
@@ -165,6 +149,22 @@ export function BeachExplorer({ beaches }: { beaches: BeachExplorerBeach[] }) {
         status={stateStatus}
         statuses={STATUS_OPTIONS}
       />
+      {(query || municipality !== "all" || stateStatus !== "all") && (
+        <button type="button" className="justify-self-start text-sm font-semibold text-ocean-800 underline"
+          onClick={() => { setQuery(""); setMunicipality("all"); setStateStatus("all"); }}>
+          Limpar filtros
+        </button>
+      )}
+      <BeachMap beaches={filteredBeaches} favoriteIds={favoriteIds} location={location} />
+      <LocationPermissionCard error={error} onRequestLocation={handleRequestLocation} status={status} />
+      {favoriteBeaches.length > 0 && (
+        <BeachSection beaches={favoriteBeaches} favoriteIds={favoriteIds} location={location}
+          onToggleFavorite={handleToggleFavorite} title="Favoritos" />
+      )}
+      {hasLocation && (
+        <BeachSection beaches={nearbyBeaches} favoriteIds={favoriteIds} location={location}
+          onToggleFavorite={handleToggleFavorite} title="Praias perto de mim" />
+      )}
       <BeachSortControls
         hasLocation={hasLocation}
         onSortChange={setSortBy}
@@ -172,6 +172,7 @@ export function BeachExplorer({ beaches }: { beaches: BeachExplorerBeach[] }) {
       />
 
       <BeachSection
+        key={`${query}|${municipality}|${stateStatus}|${sortBy}`}
         beaches={filteredBeaches}
         favoriteIds={favoriteIds}
         location={location}
@@ -195,6 +196,7 @@ function BeachSection({
   onToggleFavorite: (beachId: string) => void;
   title: string;
 }) {
+  const [visibleCount, setVisibleCount] = useState(24);
   if (beaches.length === 0) {
     return (
       <EmptyState
@@ -211,7 +213,7 @@ function BeachSection({
         <span className="text-sm text-slate-500">{beaches.length} praias</span>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {beaches.map((beach) => (
+        {beaches.slice(0, visibleCount).map((beach) => (
           <BeachExplorerCard
             beach={beach}
             distanceMeters={getBeachDistanceMeters(beach, location)}
@@ -221,6 +223,12 @@ function BeachSection({
           />
         ))}
       </div>
+      {visibleCount < beaches.length && (
+        <button type="button" className="min-h-12 rounded-lg border border-ocean-200 bg-white px-4 font-semibold text-ocean-800"
+          onClick={() => setVisibleCount((count) => count + 24)}>
+          Mostrar mais praias ({Math.min(visibleCount, beaches.length)} de {beaches.length})
+        </button>
+      )}
     </section>
   );
 }
@@ -249,6 +257,7 @@ function BeachExplorerCard({
           <p className="mt-1 text-sm text-slate-600">
             {[beach.municipality, beach.country].filter(Boolean).join(", ")}
           </p>
+          {!beach.officialCode && <p className="mt-1 text-xs text-slate-500">Registo local</p>}
         </div>
         <FlagStatusBadge status={beach.currentState?.status} />
       </div>
@@ -257,7 +266,9 @@ function BeachExplorerCard({
         <div className="flex items-center justify-between gap-4">
           <span className="text-slate-500">Bandeira atual</span>
           <span className="font-medium text-slate-900">
-            {formatFlagColor(beach.currentState?.currentColor)}
+            {!beach.currentState || ["stale", "no_data"].includes(beach.currentState.status)
+              ? "Sem dados recentes"
+              : formatFlagColor(beach.currentState?.currentColor)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-4">
@@ -269,7 +280,9 @@ function BeachExplorerCard({
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="text-slate-500">
-            {formatRelativeTime(beach.currentState?.calculatedAt)}
+            {beach.currentState?.status === "stale" && beach.currentState.lastObservedColor
+              ? `Última observação: ${formatFlagColor(beach.currentState.lastObservedColor)} · ${formatRelativeTime(beach.currentState.lastObservedAt)}`
+              : beach.currentState?.observedAt && formatRelativeTime(beach.currentState.observedAt)}
           </span>
           <DistanceBadge meters={distanceMeters} />
         </div>
@@ -289,87 +302,4 @@ function BeachExplorerCard({
       </div>
     </article>
   );
-}
-
-function SimplifiedBeachMap({
-  beaches,
-  favoriteIds,
-  location
-}: {
-  beaches: BeachExplorerBeach[];
-  favoriteIds: string[];
-  location: { latitude: number; longitude: number } | null;
-}) {
-  const bounds = beaches.length ? getBounds(beaches) : null;
-
-  return (
-    <section className="rounded-lg border border-ocean-100 bg-white p-4 shadow-sm">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-lg font-semibold text-ocean-900">
-            Mapa simplificado
-          </h2>
-          <p className="text-sm text-slate-600">
-            Vista aproximada por coordenadas. O mapa visual completo fica para
-            uma fase futura.
-          </p>
-        </div>
-        {location ? (
-          <span className="text-sm text-slate-500">
-            Localização ativa neste dispositivo
-          </span>
-        ) : null}
-      </div>
-      <div className="relative mt-4 h-64 overflow-hidden rounded-md border border-ocean-100 bg-[linear-gradient(180deg,#e0f2fe_0%,#ecfeff_45%,#f8fafc_45%,#f8fafc_100%)]">
-        <div className="absolute left-0 top-[45%] h-1 w-full bg-yellow-200" />
-        {!bounds ? (
-          <div className="absolute inset-0 grid place-items-center px-4 text-center text-sm text-slate-600">
-            Sem praias para mostrar neste mapa simplificado.
-          </div>
-        ) : null}
-        {bounds ? beaches.map((beach) => {
-          const position = getMapPosition(beach, bounds);
-          const distance = getBeachDistanceMeters(beach, location);
-
-          return (
-            <Link
-              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-ocean-700 px-2 py-1 text-xs font-semibold text-white shadow-md focus:outline-none focus:ring-2 focus:ring-ocean-500"
-              href={`/beaches/${beach.slug}`}
-              key={beach.id}
-              style={{ left: `${position.x}%`, top: `${position.y}%` }}
-              title={`${beach.name}${distance ? ` · ${formatDistance(distance)}` : ""}`}
-            >
-              {favoriteIds.includes(beach.id) ? "★" : "●"}
-              <span className="sr-only">{beach.name}</span>
-            </Link>
-          );
-        }) : null}
-      </div>
-    </section>
-  );
-}
-
-function getBounds(beaches: BeachExplorerBeach[]) {
-  const latitudes = beaches.map((beach) => beach.latitude);
-  const longitudes = beaches.map((beach) => beach.longitude);
-
-  return {
-    minLatitude: Math.min(...latitudes),
-    maxLatitude: Math.max(...latitudes),
-    minLongitude: Math.min(...longitudes),
-    maxLongitude: Math.max(...longitudes)
-  };
-}
-
-function getMapPosition(
-  beach: BeachExplorerBeach,
-  bounds: ReturnType<typeof getBounds>
-) {
-  const latitudeRange = bounds.maxLatitude - bounds.minLatitude || 1;
-  const longitudeRange = bounds.maxLongitude - bounds.minLongitude || 1;
-
-  return {
-    x: 8 + ((beach.longitude - bounds.minLongitude) / longitudeRange) * 84,
-    y: 8 + ((bounds.maxLatitude - beach.latitude) / latitudeRange) * 84
-  };
 }

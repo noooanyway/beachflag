@@ -27,6 +27,7 @@ public/uploads/camera-snapshots/*
 !public/uploads/camera-snapshots/.gitkeep
 
 # misc
+.local/
 .DS_Store
 *.pem
 npm-debug.log*

@@ -73,4 +73,14 @@ describe("beach filters", () => {
       })
     ).toBe(0);
   });
+
+  it("combines local and imported municipalities regardless of case or accents", () => {
+    const mixed = [
+      { ...beaches[0], municipality: "Nazaré" },
+      { ...beaches[1], municipality: "NAZARÉ" },
+      { ...beaches[2], municipality: "Porto" }
+    ];
+    expect(getUniqueMunicipalities(mixed)).toEqual(["Nazaré", "Porto"]);
+    expect(filterAndSortBeaches(mixed, { municipality: "NAZARE" })).toHaveLength(2);
+  });
 });

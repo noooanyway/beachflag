@@ -7,7 +7,7 @@ import { AdminRecentReportsTable } from "@/components/admin/admin-recent-reports
 import { AdminShell } from "@/components/admin/admin-shell";
 import { AdminStateBreakdown } from "@/components/admin/admin-state-breakdown";
 import { ErrorState } from "@/components/error-state";
-import { isAdminServerContextAuthorized } from "@/lib/admin/auth";
+import { getCurrentSessionFromServerContext, isSessionAuthorized } from "@/lib/admin/auth";
 import { getAdminBeachDetail } from "@/lib/db/admin";
 import { formatFlagColor, formatRelativeTime } from "@/lib/ui/format";
 
@@ -20,7 +20,9 @@ interface AdminBeachDetailPageProps {
 export default async function AdminBeachDetailPage({
   params
 }: AdminBeachDetailPageProps) {
-  const authorized = await isAdminServerContextAuthorized({ requireAdmin: true });
+  const session = await getCurrentSessionFromServerContext();
+  const authorized = isSessionAuthorized(session);
+  const canManageBeach = isSessionAuthorized(session, { requireAdmin: true });
   const { id } = await params;
   const result = authorized ? await loadBeach(id) : null;
 
@@ -38,12 +40,12 @@ export default async function AdminBeachDetailPage({
           />
           <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
             <div className="grid gap-6">
-              <AdminBeachActions beachId={result.beach.id} />
+              {canManageBeach && <AdminBeachActions beachId={result.beach.id} />}
               <AdminOverrideForm
                 activeOverride={result.beach.activeOverride}
                 beachId={result.beach.id}
               />
-              <AdminBeachForm beach={result.beach} />
+              {canManageBeach && <AdminBeachForm beach={result.beach} />}
             </div>
             <div className="grid gap-6">
               <AdminRecentReportsTable reports={result.beach.reports} />
@@ -109,7 +111,7 @@ export default async function AdminBeachDetailPage({
         <ErrorState
           description={
             result?.error ??
-            "Inicia sessão com uma conta de administrador para aceder a esta área."
+            "Inicia sessão com uma conta de moderação ou administração."
           }
         />
       )}

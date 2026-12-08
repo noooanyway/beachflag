@@ -60,6 +60,12 @@ export interface PrismaFlagStateLike {
   flagColor: PrismaFlagColor | string;
   status: PrismaFlagStateStatus | string;
   confidenceStatus: PrismaConfidenceStatus | string;
+  confidenceScore?: number | null;
+  observedAt?: Date | null;
+  validUntil?: Date | null;
+  lastObservedColor?: PrismaFlagColor | null;
+  lastObservedAt?: Date | null;
+  lastConfirmedColor?: PrismaFlagColor | null;
   score: number;
   currentReportCount: number;
   calculatedAt: Date;
@@ -134,6 +140,7 @@ export function mapCalculatedStateToPrisma(
     status: calculatedState.status as PrismaFlagStateStatus,
     confidenceStatus:
       calculatedState.confidenceStatus as PrismaConfidenceStatus,
+    confidenceScore: calculatedState.confidenceScore,
     score: Number.isFinite(calculatedState.score) ? calculatedState.score : 0,
     currentReportCount: reportCount,
     calculatedAt: calculatedState.calculatedAt,
@@ -143,6 +150,9 @@ export function mapCalculatedStateToPrisma(
     lastConfirmedAt: isConfirmed
       ? calculatedState.calculatedAt
       : existingState?.lastConfirmedAt ?? null,
+    lastConfirmedColor: calculatedState.status === "confirmed"
+      ? calculatedState.color as PrismaFlagColor
+      : existingState?.lastConfirmedColor ?? null,
     explanation: {
       explanation: calculatedState.explanation,
       leadingSourceSummary: summarizeLeadingSources(calculatedState),
@@ -162,7 +172,11 @@ export function serializeCalculatedState(
   persistedState?: PrismaFlagStateLike | null
 ) {
   return {
-    currentColor: calculatedState.color,
+    currentColor: calculatedState.status === "stale" ? "unknown" : calculatedState.color,
+    observedAt: persistedState?.observedAt ?? null,
+    validUntil: persistedState?.validUntil ?? null,
+    lastObservedColor: persistedState?.lastObservedColor ?? null,
+    lastObservedAt: persistedState?.lastObservedAt ?? null,
     confidenceScore: calculatedState.confidenceScore,
     confidenceStatus: calculatedState.confidenceStatus,
     status: calculatedState.status,
@@ -188,8 +202,12 @@ export function serializePersistedState(state: PrismaFlagStateLike | null) {
   const explanation = parseExplanation(state.explanation);
 
   return {
-    currentColor: state.flagColor,
-    confidenceScore: inferPersistedConfidenceScore(state),
+    currentColor: state.status === "stale" ? "unknown" : state.flagColor,
+    confidenceScore: state.confidenceScore ?? 0,
+    observedAt: state.observedAt ?? null,
+    validUntil: state.validUntil ?? null,
+    lastObservedColor: state.lastObservedColor ?? null,
+    lastObservedAt: state.lastObservedAt ?? null,
     confidenceStatus: state.confidenceStatus,
     status: state.status,
     lastChangedAt: state.lastChangedAt,
@@ -208,7 +226,10 @@ export function isDomainSourceType(value: unknown): value is SourceType {
 function summarizeLeadingSources(calculatedState: CalculatedFlagState) {
   const sourceCounts = new Map<SourceType, number>();
 
-  for (const report of calculatedState.winningScore?.reports ?? []) {
+  const displayedColor = calculatedState.aggregatedScores.find(
+    (score) => score.color === calculatedState.color
+  );
+  for (const report of displayedColor?.reports ?? []) {
     sourceCounts.set(report.sourceType, (sourceCounts.get(report.sourceType) ?? 0) + 1);
   }
 
@@ -246,30 +267,6 @@ function parseExplanation(explanation: unknown): {
       ? value.scoresByColor
       : undefined
   };
-}
-
-function inferPersistedConfidenceScore(state: PrismaFlagStateLike): number {
-  if (state.status === "no_data" || state.status === "stale") {
-    return 0;
-  }
-
-  if (state.status === "manually_overridden") {
-    return 1;
-  }
-
-  if (state.confidenceStatus === "high") {
-    return 0.85;
-  }
-
-  if (state.confidenceStatus === "medium") {
-    return 0.6;
-  }
-
-  if (state.confidenceStatus === "low") {
-    return 0.3;
-  }
-
-  return 0.5;
 }
 
 function mapPhotoEvidenceToEvidenceType(report: PrismaReportLike): EvidenceType {

@@ -3,8 +3,7 @@ import { PublicAuthNav } from "@/components/auth/public-auth-nav";
 import { BeachDetailClient } from "@/components/beach-detail-client";
 import { ErrorState } from "@/components/error-state";
 import { SafetyDisclaimer } from "@/components/safety-disclaimer";
-import { getBeachDetail, resolveBeachId } from "@/lib/db/beaches";
-import { getOrCalculateBeachState } from "@/lib/db/flag-state";
+import { getBeachDetail } from "@/lib/db/beaches";
 import { listRecentReports } from "@/lib/db/reports";
 import {
   serializePublicReports,
@@ -77,17 +76,13 @@ export default async function BeachPage({ params }: BeachPageProps) {
 
 async function loadBeachPageData(id: string) {
   try {
-    const beachId = await resolveBeachId(id);
-    const [beach, state, reports] = await Promise.all([
-      getBeachDetail(id),
-      getOrCalculateBeachState(beachId),
-      listRecentReports(beachId, 50)
-    ]);
+    const beach = await getBeachDetail(id);
+    const reports = await listRecentReports(beach.id, 50);
 
     return {
       ok: true as const,
       beach,
-      state: serializePublicState(state),
+      state: serializePublicState(beach.currentState),
       reports: serializePublicReports(reports)
     };
   } catch {

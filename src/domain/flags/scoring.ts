@@ -105,6 +105,9 @@ export function calculateConfidenceScore(
     return 0;
   }
 
+  if (winner.score <= 0) {
+    return 0;
+  }
   const separation = runnerUp
     ? Math.max(0, Math.min(1, (winner.score - runnerUp.score) / winner.score))
     : 1;
@@ -136,7 +139,8 @@ function countIndependentRecentSources(
 }
 
 export function isRecent(reportTime: Date, now: Date): boolean {
-  return now.getTime() - reportTime.getTime() <= RECENT_REPORT_WINDOW_MINUTES * 60_000;
+  const age = now.getTime() - reportTime.getTime();
+  return age >= 0 && age <= RECENT_REPORT_WINDOW_MINUTES * 60_000;
 }
 
 export function roundTo(value: number, decimalPlaces: number): number {

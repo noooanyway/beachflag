@@ -1,0 +1,205 @@
+# BeachFlag — relatório de revisão
+
+Data da revisão: 8 de dezembro de 2026.
+
+## Avaliação geral
+
+O projeto tem um MVP funcional para desenvolvimento local e ensaios controlados.
+O domínio está separado da interface e da persistência. A plataforma permite
+consultar praias, submeter observações, calcular estados e executar ações de
+moderação. A publicação para utilizadores externos exige trabalho adicional de
+segurança, validação do motor e operação.
+
+Este relatório resulta da leitura do código, das verificações automáticas e dos
+ensaios indicados abaixo. Os resultados de testes não equivalem a uma auditoria
+de segurança completa ou a um piloto com utilizadores.
+
+## Funcionalidades implementadas
+
+| Área | Funcionalidade | Avaliação |
+|---|---|---|
+| Praias | Lista, detalhe, pesquisa e filtros | Implementação funcional |
+| Localização | Distância e praias próximas com consentimento no browser | Implementação funcional, presença física não comprovada |
+| Favoritos | Guardados no dispositivo | Funcional, sem sincronização entre dispositivos |
+| Observações | Cor, nota, fotografia e confirmação rápida | Implementação funcional |
+| Scoring | Fontes, decaimento temporal, distância, evidência e confiança | Implementado, precisa de calibração e limites por fonte |
+| Histerese | Preserva a última cor confirmada entre recálculos | Corrigido o caso de perda de proteção após candidato |
+| Validade | Recálculo nas leituras quando o estado expira | Implementado nas consultas públicas |
+| Confiança | Persistência do resultado numérico real | Implementado |
+| Apresentação | Dados antigos separados da bandeira atual | Implementado |
+| Contas | Registo, login e sessões HTTP-only | Base funcional, recuperação e verificação por concluir |
+| Papéis | Administração, moderação e fontes verificadas | Permissões técnicas implementadas, verificação operacional em falta |
+| Reports | Rejeição com motivo, exclusão do cálculo e autor da ação | Implementado |
+| Correções | Prazo de 5 a 120 minutos, motivo e responsável | Implementado |
+| Fotografias | Upload, deteção de duplicados e revisão | Parcial, ver problemas de confiança e armazenamento |
+| Reputação | Eventos e ajustes administrativos | Parcial, o ciclo de consenso e rejeição de reports não está completo |
+| Câmaras | Cadastro, endereços de imagem/vídeo e capturas manuais | Preparação existente |
+| ML | Ingestão e armazenamento de observações | Integração parcial, análise automática e painel ML em falta |
+| Arranque | Ficheiro Windows com duplo clique | Preparado para desenvolvimento com PostgreSQL disponível |
+
+## Alterações deste pedido — catálogo e mapa
+
+### Registo de praias
+
+A aplicação tinha apenas cinco registos de exemplo. Foi identificado o serviço
+oficial **APA/SNIAmb — Praias**, camada Praia, que devolveu **761 registos** na
+consulta desta revisão, com nomes, municípios, códigos e coordenadas.
+Na base local ficaram 613 registos oficiais do Continente, 88 dos Açores e
+60 da Madeira. Com os cinco registos anteriores, a aplicação apresenta 766.
+
+- Fonte: https://sniambgeoogc.apambiente.pt/getogc/rest/services/SNIAmb/Praias/MapServer/0
+- Serviço: https://sniambgeoogc.apambiente.pt/getogc/rest/services/SNIAmb/Praias/MapServer
+- Contexto da época balnear: https://apambiente.pt/apa/epoca-balnear-2026
+
+O importador usa o código oficial de praia, valida campos e coordenadas e
+descarrega lotes pequenos para respeitar os limites do serviço. As escritas são
+efetuadas numa transação. Cada registo recebe a origem e a data da importação.
+Uma nova execução atualiza os códigos existentes e mantém identificadores,
+endereços locais, histórico, câmaras e definições manuais.
+
+O catálogo APA pode representar várias zonas de uma água balnear. Por exemplo,
+há registos distintos para zonas de Matosinhos e Carcavelos. Os cinco exemplos
+anteriores foram preservados para manter ligações e observações existentes.
+Podem sobrepor-se geograficamente às zonas importadas. Uma futura consolidação
+deve decidir a granularidade e transferir históricos com revisão explícita.
+
+A cobertura é a do serviço consultado. Os 761 registos não demonstram que todas
+as praias geográficas, acessos ou enseadas de Portugal estejam incluídos.
+Praias e águas balneares também não são unidades equivalentes.
+
+Importar o catálogo não atribui uma bandeira, nem prova vigilância atual.
+Os novos registos começam sem observações. A bandeira colaborativa depende
+de reports recentes.
+
+Comandos:
+
+```powershell
+pnpm beaches:import
+pnpm beaches:import --apply
+```
+
+O primeiro comando simula e guarda uma cópia local em
+`.local/catalogue/apa-beaches.json`. O segundo guarda na base de dados.
+Nenhum destes comandos remove praias que desapareçam de uma edição posterior.
+Essa decisão exige revisão para preservar históricos.
+
+### Mapa
+
+O desenho anterior posicionava pontos sobre um fundo abstrato. Foi substituído
+por Leaflet com cartografia OpenStreetMap.
+
+- Zoom, deslocação, controlos por toque e escala.
+- Atalhos para Continente, Açores e Madeira.
+- Agrupamento de praias próximas, com contagem de registos.
+- Marcadores pela cor atual; cinzento para ausência de dados recentes e roxo
+  para conflito ou estado a confirmar.
+- Nome, município, estado, idade e ligação ao detalhe no marcador.
+- Favoritos assinalados e localização do utilizador após autorização.
+- Pesquisa e filtros acima do mapa, partilhados com a lista.
+- Lista apresentada por lotes de 24 para evitar centenas de cartões de uma vez.
+- Atualização periódica das páginas abertas e ao regressar à janela.
+
+O mapa requer Internet para carregar cartografia. A lista continua disponível
+se as imagens do mapa falharem. Os servidores públicos OpenStreetMap têm regras
+de utilização e disponibilidade sem garantia. Para maior tráfego, configurar
+um fornecedor adequado através de `NEXT_PUBLIC_MAP_TILE_URL` e
+`NEXT_PUBLIC_MAP_ATTRIBUTION`, mantendo a atribuição exigida pelo fornecedor.
+
+Referências:
+https://leafletjs.com/reference-1.9.4.html
+https://operations.osmfoundation.org/policies/tiles/
+
+## Problemas prioritários que continuam em aberto
+
+### Alta prioridade
+
+1. **APIs públicas com escrita privilegiada.** `POST /api/beaches` permite criar
+   praias sem autenticação. `POST /api/ml/observations` aceita previsões sem
+   autenticação de serviço e cria reports que afetam o estado. Proteger ou
+   desativar estas operações antes de exposição externa.
+2. **Anti-abuso insuficiente.** O intervalo entre reports depende da identidade
+   declarada. A chave anónima pode ser alterada. Faltam limites persistentes por
+   IP/conta, proteção de login/registo e controlo de uploads.
+3. **Confirmação permissiva.** Um report normal, recente e a menos de 500 metros
+   produz “confirmed” com 56% no ensaio do motor. Seis reports da mesma pessoa,
+   separados por 20 minutos, produzem 70%. Definir critérios mínimos e limitar
+   a contribuição acumulada de uma mesma fonte.
+4. **Peso de fotografia validada.** `auto_validated`, atribuído por metadados,
+   recebe o mesmo peso de revisão humana. Metadados do browser não comprovam
+   conteúdo, autoria, local ou data. Separar estes graus de confiança.
+5. **Armazenamento de ficheiros.** Uploads em `public/uploads` são públicos e
+   locais. A validação assenta em tamanho e MIME declarado. Falta validação do
+   conteúdo real, armazenamento privado, retenção e remoção.
+6. **Gestão de conta incompleta.** Faltam recuperação de password, verificação
+   de email e proteção reforçada de administradores. Contas de exemplo com
+   passwords conhecidas devem permanecer restritas a desenvolvimento.
+
+### Prioridade média
+
+1. **Painel administrativo desatualizado.** Resumo e algumas listas leem o estado
+   persistido diretamente, sem passar pela mesma verificação temporal pública.
+2. **Reputação incompleta.** Rejeitar um report não gera o evento de reputação
+   `report_rejected`. Nem todos os eventos previstos de consenso são gerados.
+3. **Auditoria de fotos incompleta.** Validações/rejeições não registam o autor
+   da moderação. As várias escritas não formam uma única transação.
+4. **Concorrência na reputação.** O valor anterior é lido antes da transação;
+   ajustes concorrentes podem sobrepor-se. A alternância repetida de estados
+   de fotos também precisa de critérios de idempotência.
+5. **Uploads e transações.** O ficheiro é escrito fora do controlo transacional
+   PostgreSQL. Uma falha posterior pode deixar ficheiros sem registo. O upload
+   dentro da transação de reporte prolonga o bloqueio da praia.
+6. **Sem testes E2E e integração persistidos.** Há testes unitários, mas os
+   ensaios HTTP anteriores não foram incorporados numa suite repetível.
+7. **Sem CI no repositório.** Falta executar verificações automaticamente nas
+   alterações e antes da publicação.
+8. **Escala do catálogo.** Algumas operações administrativas carregam listas
+   completas. Acrescentar paginação de servidor e medir consultas com dados
+   reais antes de aumentar tráfego.
+
+## Trabalho adiado por decisão do produto
+
+- Piloto numa ou duas praias com observadores locais.
+- Procedimento de confirmação de entidades verificadas.
+- Deteção de bandeiras em vídeos e imagens, treino ou adaptação de modelos.
+- Interface `FlagVisionProvider`, fornecedor mock e painel de análise ML.
+
+Estes trabalhos permanecem planeados. A configuração atual de câmaras e a
+ingestão de observações não constituem análise automática de vídeo.
+
+## Ordem recomendada
+
+1. Consolidar catálogo, granularidade e experiência do mapa.
+2. Fechar as APIs públicas e acrescentar limites contra abuso.
+3. Calibrar confirmação e contribuição de fontes repetidas.
+4. Separar evidência automática de validação humana.
+5. Completar auditoria/reputação e testes de integração.
+6. Preparar contas, armazenamento, privacidade e operação para o piloto.
+7. Retomar câmaras e ML quando houver imagens adequadas e validação humana.
+
+## Validação
+
+- A migration do catálogo foi aplicada à base local, que passou a ter cinco.
+- O importador validou 761 códigos únicos e guardou os registos.
+- A segunda importação criou zero praias e atualizou os mesmos 761 códigos.
+- A API pública respondeu HTTP 200 com 766 registos.
+- A suite completa passou com 108 testes em 31 ficheiros.
+- Após acrescentar a normalização de municípios, passaram os 10 testes
+  específicos de catálogo, mapa e filtros, incluindo a regressão nova.
+- Typecheck e lint passaram; o build final de produção também passou, incluindo
+  compilação TypeScript e geração das páginas.
+- No browser foram confirmados cartografia e marcadores, pesquisa Carcavelos,
+  abertura de marcador com ligação ao detalhe, navegação para Açores e Madeira,
+  pesquisa sem resultados, limpeza de filtros e carregamento de 24 para 48 cartões.
+- O primeiro ensaio visual encontrou uma incompatibilidade de importação entre
+  Leaflet e o plugin de agrupamento. A integração foi corrigida e o mapa
+  voltou a ser validado no browser.
+- Esta passagem não ensaiou um pedido real de geolocalização nem todos os
+  tamanhos de ecrã e dispositivos.
+
+## Git
+
+As alterações do trabalho anterior ainda estavam por commitar no início deste
+pedido. O ramo local tinha três commits à frente da referência local
+`origin/main`; essa comparação não incluiu um fetch remoto.
+O commit pedido anteriormente foi interrompido pelo utilizador durante
+o controlo do GitHub Desktop.

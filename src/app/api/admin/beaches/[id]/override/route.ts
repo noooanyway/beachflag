@@ -9,10 +9,10 @@ interface RouteContext {
 
 export async function POST(request: Request, context: RouteContext) {
   try {
-    await requireAdminRequest(request, { requireAdmin: true });
+    const session = await requireAdminRequest(request);
 
     const { id } = await context.params;
-    const result = await applyAdminOverride(id, await request.json());
+    const result = await applyAdminOverride(id, await request.json(), session.user.id);
 
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
@@ -22,10 +22,10 @@ export async function POST(request: Request, context: RouteContext) {
 
 export async function DELETE(request: Request, context: RouteContext) {
   try {
-    await requireAdminRequest(request, { requireAdmin: true });
+    const session = await requireAdminRequest(request);
 
     const { id } = await context.params;
-    const result = await removeAdminOverride(id);
+    const result = await removeAdminOverride(id, session.user.id);
 
     return NextResponse.json(result);
   } catch (error) {

@@ -6,6 +6,10 @@ export interface PublicFlagState {
   lastChangedAt: string | null;
   lastConfirmedAt: string | null;
   calculatedAt: string | null;
+  validUntil?: string | null;
+  observedAt?: string | null;
+  lastObservedAt?: string | null;
+  lastObservedColor?: string | null;
   calculatedFromReportCount: number;
   leadingSourceSummary: Array<{
     sourceType: string;

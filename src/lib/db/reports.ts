@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import type { FlagColor, SourceType } from "@/domain/flags";
 import {
   canSubmitAuthenticatedReport,
@@ -6,9 +7,10 @@ import {
 import { createFlagReportSchema } from "@/domain/flags/validation";
 import { evaluateReportAntiSpam } from "@/domain/reports/antiSpam";
 import { conflict, forbidden } from "@/lib/api/errors";
+import { calculateDistanceMeters } from "@/lib/geo/distance";
 import type { AuthUser } from "@/lib/auth/session";
 import { mapDomainSourceTypeToPrismaSourceType, mapPrismaSourceType } from "./flag-mappers";
-import { recalculateBeachState } from "./flag-state";
+import { calculateAndPersistBeachState, withBeachStateLock } from "./flag-state";
 import {
   createPhotoEvidenceForReport,
   type PhotoEvidenceUploadInput
@@ -18,7 +20,7 @@ import { prisma } from "./prisma";
 export async function listRecentReports(beachId: string, limit = 50) {
   const safeLimit = Math.min(Math.max(limit, 1), 100);
   const reports = await prisma.flagReport.findMany({
-    where: { beachId },
+    where: { beachId, rejectedAt: null },
     include: { source: true, photoEvidence: true },
     orderBy: { reportedAt: "desc" },
     take: safeLimit
@@ -62,117 +64,127 @@ export async function createFlagReportForBeach(
 
   const effectiveSourceType = authenticatedUser
     ? mapUserRoleToSourceType(authenticatedUser.role)
-    : reportInput.sourceType;
+    : "normal_user_new";
   const effectiveSourceId =
     authenticatedUser?.id ??
-    reportInput.sourceId ??
     reportInput.anonymousUserKey ??
     "anonymous";
-  const now = new Date();
-  const source = await findOrCreateSource(
-    effectiveSourceType,
-    effectiveSourceId,
-    authenticatedUser?.id
-  );
-  const recentReportsForSource = await prisma.flagReport.findMany({
-    where: {
-      beachId,
-      sourceId: source.id,
-      reportedAt: {
-        gte: new Date(now.getTime() - 60 * 60_000)
-      }
-    },
-    select: {
-      beachId: true,
-      sourceId: true,
-      flagColor: true,
-      reportedAt: true
-    }
-  });
-  const antiSpamDecision = evaluateReportAntiSpam(
-    {
-      beachId,
-      sourceId: source.id,
-      color: reportInput.color,
-      now
-    },
-    recentReportsForSource.map((report) => ({
-      beachId: report.beachId,
-      sourceId: report.sourceId,
-      color: report.flagColor as FlagColor,
-      reportedAt: report.reportedAt
-    }))
-  );
-
-  if (!antiSpamDecision.allowed) {
-    conflict(antiSpamDecision.message, { code: antiSpamDecision.code });
-  }
-
-  const createdReport = await prisma.flagReport.create({
-    data: {
-      beachId,
-      sourceId: source.id,
-      userId: authenticatedUser?.id,
-      flagColor: reportInput.color,
-      reportedAt: reportInput.reportedAt ?? now,
-      latitude: reportInput.location?.latitude,
-      longitude: reportInput.location?.longitude,
-      distanceMeters: reportInput.location?.distanceMeters,
-      evidencePhotoUrl: reportInput.photoUrl,
-      evidenceStatus: options.photoEvidence ? "photo" : reportInput.evidence,
-      reportConfidence: reportInput.confidence,
-      metadata: {
-        ...reportInput.metadata,
-        domainSourceType: effectiveSourceType,
-        anonymousUserKey: reportInput.anonymousUserKey,
-        externalSourceId: reportInput.sourceId,
-        authenticatedUserId: authenticatedUser?.id
-      }
-    },
-    include: { source: true, photoEvidence: true }
-  });
-
-  const photoEvidence = options.photoEvidence
-    ? await createPhotoEvidenceForReport({
+  return withBeachStateLock(beachId, async (tx) => {
+    const now = new Date();
+    const { latitude, longitude } = reportInput.location ?? {};
+    const beach = typeof latitude === "number" && typeof longitude === "number"
+      ? await tx.beach.findUnique({
+          where: { id: beachId },
+          select: { latitude: true, longitude: true }
+        })
+      : null;
+    const distanceMeters = beach && latitude !== undefined && longitude !== undefined
+      ? calculateDistanceMeters({ latitude, longitude }, beach)
+      : null;
+    const source = await findOrCreateSource(
+      effectiveSourceType,
+      effectiveSourceId,
+      authenticatedUser?.id,
+      tx
+    );
+    const recentReportsForSource = await tx.flagReport.findMany({
+      where: {
         beachId,
-        flagReportId: createdReport.id,
-        upload: options.photoEvidence
-      })
-    : null;
-
-  await prisma.moderationEvent.create({
-    data: {
-      beachId,
-      reportId: createdReport.id,
-      action: "report_created",
-      actorUserId: authenticatedUser?.id,
-      metadata: {
-        domainSourceType: effectiveSourceType
+        sourceId: source.id,
+        reportedAt: {
+          gte: new Date(now.getTime() - 60 * 60_000)
+        }
+      },
+      select: {
+        beachId: true,
+        sourceId: true,
+        flagColor: true,
+        reportedAt: true
       }
+    });
+    const antiSpamDecision = evaluateReportAntiSpam(
+      {
+        beachId,
+        sourceId: source.id,
+        color: reportInput.color,
+        now
+      },
+      recentReportsForSource.map((report) => ({
+        beachId: report.beachId,
+        sourceId: report.sourceId,
+        color: report.flagColor as FlagColor,
+        reportedAt: report.reportedAt
+      }))
+    );
+
+    if (!antiSpamDecision.allowed) {
+      conflict(antiSpamDecision.message, { code: antiSpamDecision.code });
     }
+
+    const createdReport = await tx.flagReport.create({
+      data: {
+        beachId,
+        sourceId: source.id,
+        userId: authenticatedUser?.id,
+        flagColor: reportInput.color,
+        reportedAt: now,
+        latitude,
+        longitude,
+        distanceMeters,
+        evidenceStatus: options.photoEvidence ? "photo" : "none",
+        reportConfidence: reportInput.confidence,
+        metadata: {
+          ...reportInput.metadata,
+          domainSourceType: effectiveSourceType,
+          anonymousUserKey: reportInput.anonymousUserKey,
+          authenticatedUserId: authenticatedUser?.id
+        }
+      },
+      include: { source: true, photoEvidence: true }
+    });
+
+    const photoEvidence = options.photoEvidence
+      ? await createPhotoEvidenceForReport(tx, {
+          beachId,
+          flagReportId: createdReport.id,
+          upload: options.photoEvidence
+        })
+      : null;
+
+    await tx.moderationEvent.create({
+      data: {
+        beachId,
+        reportId: createdReport.id,
+        action: "report_created",
+        actorUserId: authenticatedUser?.id,
+        metadata: {
+          domainSourceType: effectiveSourceType
+        }
+      }
+    });
+
+    const recalculated = await calculateAndPersistBeachState(tx, beachId, now);
+
+    return {
+      report: {
+        id: createdReport.id,
+        beachId: createdReport.beachId,
+        color: createdReport.flagColor,
+        sourceType: mapPrismaSourceType(
+          createdReport.source.type,
+          createdReport.metadata
+        ),
+        reportedAt: createdReport.reportedAt,
+        evidenceStatus: photoEvidence ? "photo" : createdReport.evidenceStatus,
+        reportConfidence: createdReport.reportConfidence,
+        note: readStringMetadata(createdReport.metadata, "note"),
+        photoEvidence: photoEvidence
+          ? serializeReportPhotoEvidence(photoEvidence)
+          : null
+      },
+      state: recalculated.state
+    };
   });
-
-  const recalculated = await recalculateBeachState(beachId);
-
-  return {
-    report: {
-      id: createdReport.id,
-      beachId: createdReport.beachId,
-      color: createdReport.flagColor,
-      sourceType: mapPrismaSourceType(
-        createdReport.source.type,
-        createdReport.metadata
-      ),
-      reportedAt: createdReport.reportedAt,
-      evidenceStatus: photoEvidence ? "photo" : createdReport.evidenceStatus,
-      reportConfidence: createdReport.reportConfidence,
-      note: readStringMetadata(createdReport.metadata, "note"),
-      photoEvidence: photoEvidence
-        ? serializeReportPhotoEvidence(photoEvidence)
-        : null
-    },
-    state: recalculated.state
-  };
 }
 
 function serializeReportPhotoEvidence(photoEvidence: {
@@ -200,10 +212,11 @@ function serializeReportPhotoEvidence(photoEvidence: {
 export async function findOrCreateSource(
   domainSourceType: SourceType,
   externalId: string,
-  userId?: string | null
+  userId?: string | null,
+  db: Prisma.TransactionClient = prisma
 ) {
   const prismaSourceType = mapDomainSourceTypeToPrismaSourceType(domainSourceType);
-  const existingSource = await prisma.source.findFirst({
+  const existingSource = await db.source.findFirst({
     where: {
       type: prismaSourceType,
       externalId,
@@ -215,7 +228,7 @@ export async function findOrCreateSource(
     return existingSource;
   }
 
-  return prisma.source.create({
+  return db.source.create({
     data: {
       type: prismaSourceType,
       externalId,

@@ -1,3 +1,6 @@
+@import "leaflet/dist/leaflet.css";
+@import "leaflet.markercluster/dist/MarkerCluster.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -18,4 +21,83 @@ body {
 
 * {
   box-sizing: border-box;
+}
+
+.beach-map-canvas {
+  font: inherit;
+}
+
+.beach-map-marker {
+  background: transparent;
+  border: 0;
+}
+
+.beach-map-pin,
+.beach-map-legend {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #64748b;
+}
+
+.beach-map-pin {
+  width: 28px;
+  height: 28px;
+  border: 3px solid white;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #0f172a55;
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.beach-map-marker:focus .beach-map-pin {
+  outline: 3px solid #0369a1;
+  outline-offset: 3px;
+}
+
+.beach-map-legend {
+  width: 12px;
+  height: 12px;
+  border: 1px solid #47556955;
+  border-radius: 50%;
+}
+
+.beach-map-pin--green { background: #15803d; }
+.beach-map-pin--yellow { background: #facc15; color: #422006; }
+.beach-map-pin--red { background: #dc2626; }
+.beach-map-pin--blue { background: #2563eb; }
+.beach-map-pin--uncertain { background: #7e22ce; }
+.beach-map-pin--no_flag_visible { background: white; color: #334155; }
+.beach-map-pin--checkered {
+  background: conic-gradient(#111 25%, white 0 50%, #111 0 75%, white 0);
+  background-size: 12px 12px;
+  color: #0369a1;
+}
+
+.beach-map-cluster {
+  display: grid;
+  place-items: center;
+  background: #075985;
+  color: white;
+  border: 4px solid #e0f2fe;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px #0f172a33;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.beach-map-popup { min-width: 180px; }
+.beach-map-popup strong { font-size: 16px; }
+.beach-map-popup p { margin: 6px 0; color: #475569; }
+.beach-map-popup a {
+  display: block;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #075985;
+  color: white;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
 }

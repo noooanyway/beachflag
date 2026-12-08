@@ -97,6 +97,11 @@ describe("flag state", () => {
     expect(state.status).toBe("candidate");
     expect(state.color).toBe("green");
     expect(state.winningScore?.color).toBe("yellow");
+    const repeated = calculateFlagState(
+      [report({ color: "yellow", sourceId: "user-1", sourceType: "normal_user" })],
+      { now, previousState: state }
+    );
+    expect(repeated).toMatchObject({ color: "green", status: "candidate" });
   });
 
   it("hysteresis allows a change from a verified source", () => {
@@ -121,6 +126,31 @@ describe("flag state", () => {
 
     expect(state.color).toBe("red");
     expect(state.status).toBe("confirmed");
+  });
+
+  it("keeps a weak change on hold when the same reports are recalculated", () => {
+    const observations = [
+      report({ color: "green", sourceType: "normal_user", sourceId: "a", reportedAt: minutesAgo(15) }),
+      report({ color: "green", sourceType: "normal_user", sourceId: "b", reportedAt: minutesAgo(15) }),
+      report({ color: "yellow", sourceType: "trusted_user", sourceId: "c", reportConfidence: 0.8 })
+    ];
+    const first = calculateFlagState(observations, {
+      now,
+      previousState: { color: "green", status: "confirmed" }
+    });
+    const second = calculateFlagState(observations, { now, previousState: first });
+
+    expect(first).toMatchObject({ color: "green", status: "conflict" });
+    expect(second).not.toMatchObject({ color: "yellow", status: "confirmed" });
+  });
+
+  it("ignores an old winning colour when a different colour has recent evidence", () => {
+    const state = calculateFlagState([
+      report({ color: "green", sourceType: "admin", reportedAt: minutesAgo(121) }),
+      report({ color: "yellow", sourceType: "normal_user_new", distanceMeters: null })
+    ], { now });
+
+    expect(state).toMatchObject({ color: "yellow", status: "low_confidence" });
   });
 
   it("hysteresis allows a change from two independent recent reports", () => {

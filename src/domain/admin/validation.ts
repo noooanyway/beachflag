@@ -54,6 +54,11 @@ export const updateAdminBeachSchema = z.object({
 
 export const createAdminOverrideSchema = z.object({
   color: flagColorSchema,
+  reason: z.string().trim().min(3).max(300),
+  durationMinutes: z.number().int().min(5).max(120).default(60)
+});
+
+export const rejectFlagReportSchema = z.object({
   reason: z.string().trim().min(3).max(300)
 });
 

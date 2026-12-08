@@ -1,4 +1,4 @@
-import type { PhotoEvidenceValidationStatus } from "@prisma/client";
+import type { PhotoEvidenceValidationStatus, Prisma } from "@prisma/client";
 import {
   calculateEvidenceTrustScore,
   mapEvidenceTrustToReportConfidenceMultiplier
@@ -20,7 +20,7 @@ export interface PhotoEvidenceUploadInput {
   locationAccuracyMeters?: number | null;
 }
 
-export async function createPhotoEvidenceForReport(input: {
+export async function createPhotoEvidenceForReport(tx: Prisma.TransactionClient, input: {
   beachId: string;
   flagReportId: string;
   upload: PhotoEvidenceUploadInput;
@@ -32,11 +32,11 @@ export async function createPhotoEvidenceForReport(input: {
   }
 
   const [beach, duplicate] = await Promise.all([
-    prisma.beach.findUnique({
+    tx.beach.findUnique({
       where: { id: input.beachId },
       select: { latitude: true, longitude: true }
     }),
-    prisma.photoEvidence.findFirst({
+    tx.photoEvidence.findFirst({
       where: { imageHash: storedPhoto.imageHash },
       select: { id: true }
     })
@@ -78,7 +78,7 @@ export async function createPhotoEvidenceForReport(input: {
   const validationStatus =
     !duplicateDetected && evidenceTrustScore >= 0.8 ? "auto_validated" : "pending";
 
-  return prisma.photoEvidence.create({
+  return tx.photoEvidence.create({
     data: {
       beachId: input.beachId,
       flagReportId: input.flagReportId,

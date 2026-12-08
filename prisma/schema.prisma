@@ -176,6 +176,9 @@ model Beach {
   id               String                @id @default(cuid())
   name             String
   slug             String                @unique
+  officialCode     String?               @unique
+  catalogueSource  String?
+  catalogueUpdatedAt DateTime?
   municipality     String?
   country          String                @default("Portugal")
   latitude         Float
@@ -256,6 +259,7 @@ model FlagReport {
   reportConfidence     Float                 @default(1.0)
   metadata             Json?
   moderatedAt          DateTime?
+  rejectedAt           DateTime?
   beach                Beach                 @relation(fields: [beachId], references: [id], onDelete: Cascade)
   source               Source                @relation(fields: [sourceId], references: [id], onDelete: Cascade)
   user                 User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -377,6 +381,12 @@ model FlagState {
   flagColor           FlagColor        @default(unknown)
   status              FlagStateStatus  @default(no_data)
   confidenceStatus    ConfidenceStatus @default(no_data)
+  confidenceScore     Float?
+  validUntil          DateTime?
+  observedAt          DateTime?
+  lastObservedColor   FlagColor?
+  lastObservedAt      DateTime?
+  lastConfirmedColor  FlagColor?
   score               Float            @default(0)
   currentReportCount  Int              @default(0)
   calculatedAt        DateTime         @default(now())

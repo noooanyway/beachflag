@@ -65,6 +65,51 @@ Guincho, Nazaré e Matosinhos.
 
 ## Desenvolvimento
 
+### Catálogo oficial de praias
+
+O catálogo APA/SNIAmb pode ser importado com códigos oficiais e coordenadas.
+Primeiro aplica as migrations com `pnpm exec prisma migrate deploy`.
+
+```powershell
+pnpm beaches:import
+pnpm beaches:import --apply
+```
+
+O primeiro comando simula a importação e o segundo guarda os registos.
+A importação repetida usa o código APA para atualizar sem duplicar.
+Históricos e os cinco exemplos de desenvolvimento são preservados.
+O serviço consultado devolveu 761 praias em 8 de dezembro de 2026.
+A cobertura corresponde ao catálogo publicado e pode variar com a edição.
+As novas praias começam sem bandeira reportada.
+
+O mapa usa Leaflet e OpenStreetMap, com marcadores agrupados, regiões e filtros.
+O fornecedor de cartografia pode ser configurado nas variáveis opcionais de
+`.env.example`. Mantém a atribuição visível e respeita os limites do fornecedor.
+Consulta `docs/RELATORIO_2026-12-08.md` para a revisão completa e limitações.
+
+### Arranque com duplo clique (Windows)
+
+Abre `Iniciar-BeachFlag.cmd`. Verifica as dependências, gera o cliente Prisma,
+confirma a ligação e o estado das migrations, inicia a aplicação e abre o browser
+quando a página responder. Mantém a janela aberta; usa `Ctrl+C` para parar.
+O servidor fica limitado ao computador local (`127.0.0.1:3000`).
+
+O PostgreSQL tem de estar ligado (serviço Windows ou `docker compose up -d postgres`).
+O script preserva o `.env` existente e não aplica migrations nem executa o seed.
+Numa base de desenvolvimento nova, configura `DATABASE_URL` e executa uma vez:
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm prisma:generate
+pnpm exec prisma migrate deploy
+pnpm prisma:seed
+```
+
+O seed cria contas de demonstração com passwords conhecidas: usa-o apenas em desenvolvimento.
+Para arrancar sem abrir o browser: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/iniciar.ps1 -SemBrowser`.
+
+### Arranque manual
+
 ```bash
 pnpm dev
 ```
@@ -99,8 +144,8 @@ Roles suportadas:
 - `normal_user`: pode reportar bandeiras e enviar fotos;
 - `trusted_user`: reports com maior peso;
 - `lifeguard`, `concessionaire`, `municipality`: fontes verificadas com peso alto;
-- `moderator`: pode consultar moderação, reports, evidência fotográfica e snapshots;
-- `admin`: acesso total, incluindo praias, câmaras, overrides, utilizadores e ajustes de reputação.
+- `moderator`: pode rever e rejeitar observações, aplicar correções temporárias e consultar evidência e snapshots;
+- `admin`: acesso total, incluindo gestão de praias, câmaras, utilizadores e ajustes de reputação.
 
 O painel admin usa sessão por cookie HTTP-only:
 
@@ -171,13 +216,19 @@ Rotas principais:
 - `/admin/users`
 - `/admin/users/[id]`
 
-Aplicar override manual:
+Em **Conflitos → Abrir detalhe**, um moderador ou administrador pode aplicar
+uma correção temporária com motivo. O prazo pode ir de 5 a 120 minutos
+(60 minutos por omissão). Em **Reports** e **Conflitos** pode rejeitar uma
+observação com motivo. A observação rejeitada continua no registo administrativo
+e deixa de contar no cálculo. As ações ficam associadas à conta que as executou.
+
+Aplicar uma correção temporária:
 
 ```bash
 curl -X POST http://localhost:3000/api/admin/beaches/carcavelos/override \
   -b cookies.txt \
   -H "Content-Type: application/json" \
-  -d "{\"color\":\"red\",\"reason\":\"Indicação oficial no local\"}"
+  -d "{\"color\":\"red\",\"reason\":\"Indicação oficial no local\",\"durationMinutes\":30}"
 ```
 
 Remover override manual:

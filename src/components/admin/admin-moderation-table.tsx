@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatRelativeTime } from "@/lib/ui/format";
 import { AdminModerationItemActions } from "./admin-moderation-actions";
+import { AdminReportRejection } from "./admin-report-rejection";
 
 interface ModerationItem {
   id: string;
@@ -65,7 +66,13 @@ export function AdminModerationTable({ items }: { items: ModerationItem[] }) {
                 {formatRelativeTime(item.createdAt)}
               </p>
             </div>
-            <AdminModerationItemActions itemId={item.id} />
+            <div className="grid gap-2">
+              <AdminModerationItemActions itemId={item.id} />
+              {item.type === "suspicious_report" && item.flagReportId &&
+                (item.status === "open" || item.status === "in_review") && (
+                  <AdminReportRejection reportId={item.flagReportId} />
+                )}
+            </div>
           </div>
         </article>
       ))}

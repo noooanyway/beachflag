@@ -39,7 +39,7 @@ export function filterAndSortBeaches<TBeach extends FilterableBeach>(
         normalizeText(beach.name).includes(query) ||
         normalizeText(beach.municipality ?? "").includes(query);
       const matchesMunicipality =
-        municipality === "all" || beach.municipality === municipality;
+        municipality === "all" || normalizeText(beach.municipality ?? "") === normalizeText(municipality);
       const beachStatus = beach.currentState?.status ?? "no_data";
       const matchesStatus = status === "all" || beachStatus === status;
 
@@ -67,13 +67,13 @@ export function getBeachDistanceMeters(
 export function getUniqueMunicipalities<TBeach extends FilterableBeach>(
   beaches: TBeach[]
 ) {
-  return Array.from(
-    new Set(
-      beaches
-        .map((beach) => beach.municipality)
-        .filter((municipality): municipality is string => Boolean(municipality))
-    )
-  ).sort((left, right) => left.localeCompare(right, "pt-PT"));
+  const municipalities = new Map<string, string>();
+  for (const beach of beaches) {
+    if (beach.municipality && !municipalities.has(normalizeText(beach.municipality))) {
+      municipalities.set(normalizeText(beach.municipality), beach.municipality);
+    }
+  }
+  return Array.from(municipalities.values()).sort((left, right) => left.localeCompare(right, "pt-PT"));
 }
 
 function compareBeaches<TBeach extends FilterableBeach>(
