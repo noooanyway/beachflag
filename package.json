@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:integration": "tsx scripts/test-postgres.ts",
     "test:e2e": "tsx scripts/test-postgres.ts --e2e",
+    "test:e2e:local-admin": "tsx scripts/test-postgres.ts --e2e --local-admin",
     "uploads:maintain": "tsx scripts/maintain-uploads.ts",
     "backup:local": "tsx scripts/backup.ts",
     "backup:verify": "tsx scripts/verify-backup.ts",

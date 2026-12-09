@@ -6,6 +6,8 @@ Começa por [instalar uma cópia local](docs/SETUP.md), ler [AGENTS.md](AGENTS.m
 
 O repositório é `noooanyway/beachflag`. Um colaborador GitHub pode trabalhar no código depois de aceitar o convite; isso não cria uma conta nem concede permissões na aplicação. Cada pessoa usa o seu `.env`, PostgreSQL e contas locais.
 
+Para trabalhar no painel sem criar uma conta, usa `LOCAL_ADMIN_BYPASS="true"` no `.env` e reinicia `pnpm dev`. Este modo só funciona com aplicação e base locais em desenvolvimento; as alterações ficam registadas como Administrador local. Define `false` para testar permissões e login reais. Ver [configuração](docs/SETUP.md#administração-local-sem-login).
+
 Fluxo recomendado:
 
 ```powershell

@@ -9,6 +9,7 @@ pnpm test
 pnpm test:integration
 pnpm exec playwright install chromium  # uma vez
 pnpm test:e2e
+pnpm test:e2e:local-admin
 pnpm build
 ```
 
@@ -17,6 +18,8 @@ pnpm build
 Executar E2E e build com o servidor normal parado. Evitar várias compilações Next e suites pesadas simultâneas na mesma máquina; os testes de navegação têm limites de tempo reais. O runner restaura `next-env.d.ts` e `tsconfig.json` após E2E.
 
 ## Imagens privadas
+
+O E2E normal força `LOCAL_ADMIN_BYPASS=false` para verificar autenticação real. A suite `test:e2e:local-admin` usa outra base isolada e verifica o acesso administrativo sem cookie, a auditoria e a proteção contra origens externas. Em desenvolvimento local, o atalho também permite ao administrador consultar imagens privadas; em produção aplica-se a sessão normal.
 
 Imagens são descodificadas por Sharp, normalizadas para JPEG sem EXIF/GPS e guardadas fora de `public`, em `PRIVATE_UPLOAD_DIR`. Limites: 8 MiB, 25 milhões de píxeis na entrada e 4096 píxeis por lado na saída. Acesso depende de sessão e autorização, incluindo fotografias anónimas só para moderação.
 

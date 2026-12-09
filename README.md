@@ -23,6 +23,8 @@ O seed cria contas de demonstração quando não existem. A conta `admin@example
 
 ## O que já funciona
 
+Em desenvolvimento local, `LOCAL_ADMIN_BYPASS="true"` permite abrir [o painel administrativo](http://localhost:3000/admin) sem login. A opção vem no `.env.example`; em instalações existentes acrescenta-a ao `.env` e reinicia. Consulta as condições no [guia de instalação](docs/SETUP.md#administração-local-sem-login). Produção mantém a autenticação.
+
 | Área | Comportamento implementado |
 | --- | --- |
 | Bandeiras | Scores ponderados, histerese, conflitos, expiração e distinção entre cor atual e última observação |

@@ -16,6 +16,7 @@ if (!["localhost", "127.0.0.1"].includes(target.hostname)) {
 }
 
 const e2e = process.argv.includes("--e2e");
+const localAdmin = process.argv.includes("--local-admin");
 const suites = e2e ? [{ name: "e2e", variable: "E2E_DATABASE_URL", file: "" }] : [
   { name: "rate_limit", variable: "RATE_LIMIT_TEST_DATABASE_URL", file: "tests/integration/rate-limit.test.ts" },
   { name: "flag_state", variable: "FLAG_STATE_TEST_DATABASE_URL", file: "tests/integration/flag-state.test.ts" },
@@ -33,11 +34,11 @@ try {
     const sandbox = e2e ? await mkdtemp(path.join(tmpdir(), "beachflag-e2e-")) : undefined;
     const nextEnv = e2e ? await readFile("next-env.d.ts") : undefined;
     const tsConfig = e2e ? await readFile("tsconfig.json") : undefined;
-    const env = { ...process.env, DATABASE_URL: isolated.toString(), [suite.variable]: isolated.toString(),
+    const env = { ...process.env, LOCAL_ADMIN_BYPASS: localAdmin ? "true" : "false", DATABASE_URL: isolated.toString(), [suite.variable]: isolated.toString(),
       ...(sandbox ? { PRIVATE_UPLOAD_DIR: sandbox, BEACHFLAG_E2E: "1", RATE_LIMIT_SECRET: randomUUID(),
         APP_URL: "http://127.0.0.1:3101", SMTP_HOST: "" } : {}) };
     try {
-      for (const args of [["exec", "prisma", "migrate", "deploy"], e2e ? ["exec", "playwright", "test"] : ["exec", "vitest", "run", suite.file]]) {
+      for (const args of [["exec", "prisma", "migrate", "deploy"], e2e ? ["exec", "playwright", "test", ...(localAdmin ? ["local-admin.spec.ts"] : ["product.spec.ts"])] : ["exec", "vitest", "run", suite.file]]) {
         const result = spawnSync(process.execPath, [pnpmPath, ...args], {
           env, stdio: "inherit"
         });

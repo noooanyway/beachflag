@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { getSessionFromRequest } from "@/lib/auth/session";
+import { getCurrentSessionFromRequest } from "@/lib/admin/auth";
 import { canAccessAdmin } from "@/domain/auth/roles";
 import { handleApiError, notFound, unauthorized } from "@/lib/api/errors";
 import { prisma } from "@/lib/db/prisma";
@@ -9,7 +9,7 @@ import { mediaRetentionCutoff, PRIVATE_FILE_PATTERN, privateUploadDirectory } fr
 export const runtime = "nodejs";
 export async function GET(request: Request, context: { params: Promise<{ kind: string; file: string }> }) {
   try {
-    const session = await getSessionFromRequest(request);
+    const session = await getCurrentSessionFromRequest(request, { allowLocalAdmin: true });
     if (!session || session.user.status !== "active") unauthorized("Inicia sessão para consultar esta imagem.");
     const { kind, file } = await context.params;
     if ((kind !== "evidence" && kind !== "camera-snapshots") || !PRIVATE_FILE_PATTERN.test(file)) notFound();

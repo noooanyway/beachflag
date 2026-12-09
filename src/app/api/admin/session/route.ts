@@ -6,7 +6,7 @@ import {
 import { getCurrentSessionFromRequest } from "@/lib/admin/auth";
 
 export async function GET(request: Request) {
-  const session = await getCurrentSessionFromRequest(request);
+  const session = await getCurrentSessionFromRequest(request, { allowLocalAdmin: true });
 
   return NextResponse.json({ session });
 }

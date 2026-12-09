@@ -20,7 +20,7 @@ interface AdminBeachDetailPageProps {
 export default async function AdminBeachDetailPage({
   params
 }: AdminBeachDetailPageProps) {
-  const session = await getCurrentSessionFromServerContext();
+  const session = await getCurrentSessionFromServerContext({ allowLocalAdmin: true });
   const authorized = isSessionAuthorized(session);
   const canManageBeach = isSessionAuthorized(session, { requireAdmin: true });
   const { id } = await params;

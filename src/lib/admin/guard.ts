@@ -17,7 +17,7 @@ export async function requireAdminRequest(
   ) {
     forbidden("Origem do pedido não autorizada.");
   }
-  const session = await getCurrentSessionFromRequest(request);
+  const session = await getCurrentSessionFromRequest(request, { allowLocalAdmin: true });
 
   if (!session) {
     unauthorized("É necessário iniciar sessão.");

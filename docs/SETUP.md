@@ -34,6 +34,7 @@ No macOS/Linux, usa `cp .env.example .env`. Copia o segredo gerado para `RATE_LI
 | `DATABASE_URL` | Ligação à tua base PostgreSQL, por exemplo o valor de desenvolvimento de `.env.example` |
 | `RATE_LIMIT_SECRET` | Segredo persistente de pelo menos 32 caracteres para os contadores HMAC |
 | `APP_URL` | `http://localhost:3000` localmente; origem HTTPS real em produção |
+| `LOCAL_ADMIN_BYPASS` | `true` permite administração sem login apenas em desenvolvimento local; `false` exige autenticação |
 | `PRIVATE_UPLOAD_DIR` | Diretório privado persistente; omissão `.local/uploads` |
 | `UPLOAD_RETENTION_DAYS` | Acesso às imagens entre 1 e 365 dias; omissão 30 |
 | `SMTP_*`, `MAIL_FROM` | Envio de emails; pode ficar vazio no desenvolvimento |
@@ -81,7 +82,13 @@ Arranque manual:
 pnpm dev --hostname 127.0.0.1 --port 3000
 ```
 
-Abre [localhost:3000](http://localhost:3000). A área administrativa fica em `/admin`. O catálogo de câmaras exige **administrador**, mesmo que outras páginas admitam moderação.
+Abre [localhost:3000](http://localhost:3000). A área administrativa fica em `/admin`. Com autenticação normal, o catálogo de câmaras exige **administrador**, mesmo que outras páginas admitam moderação.
+
+### Administração local sem login
+
+O `.env.example` ativa `LOCAL_ADMIN_BYPASS="true"`. Num `.env` existente, acrescenta essa linha e reinicia a aplicação. Abre diretamente [o painel](http://localhost:3000/admin) ou [as câmaras](http://localhost:3000/admin/cameras). O painel mostra um aviso e regista alterações como **Administrador local (desenvolvimento)**, sem criar password ou cookie de sessão. As contas e os reports públicos mantêm a autenticação normal.
+
+A opção exige `NODE_ENV=development`, endereços da aplicação e pedido em loopback (`localhost`, `127.0.0.1` ou `::1`), a porta de `APP_URL` e base de dados local. É ignorada em produção e testes. Cada colaborador usa a sua instalação e base; não exponhas este modo através de túneis ou proxies. Para testar o login real, define `LOCAL_ADMIN_BYPASS="false"` e reinicia.
 
 ## 6. Catálogos opcionais
 
@@ -98,7 +105,7 @@ O primeiro comando de cada par simula; o segundo guarda. O manifesto de câmaras
 
 | Sintoma | Verificação |
 | --- | --- |
-| `Sem permissão` nas câmaras | Entrar com a conta admin desta base; uma conta registada no site começa como utilizador normal |
+| `Sem permissão` nas câmaras | No modo local, confirmar `LOCAL_ADMIN_BYPASS=true`, `APP_URL`, base local e reiniciar `pnpm dev`; com autenticação normal, entrar com uma conta admin desta base |
 | Porta 3000 ocupada | Usar o servidor existente ou fechar a janela anterior; não arrancar várias instâncias sem necessidade |
 | Falha PostgreSQL | Confirmar serviço/contentor, porta e `DATABASE_URL` |
 | HTTP 503 nas escritas | Confirmar `RATE_LIMIT_SECRET` e ligação à base |
