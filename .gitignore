@@ -17,8 +17,9 @@ coverage
 *.tsbuildinfo
 
 # env
-.env
-.env*.local
+.env*
+!.env.example
+cookies*.txt
 
 # prisma
 prisma/dev.db

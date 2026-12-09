@@ -44,6 +44,39 @@ describe.skipIf(!databaseUrl)("moderation, private media and account lifecycle i
     } });
     return { owner, moderator, beach, report, photo };
   }
+  it("preserves existing accounts and beach edits when repeating the development seed", async () => {
+    const { seedDevelopment } = await import("../../prisma/seed");
+    await seedDevelopment(db);
+    const existing = await db.user.findUniqueOrThrow({ where: { email: "admin@example.com" } });
+    const changedPassword = await hashPassword("DifferentLocalPassword123!");
+    await db.user.update({ where: { id: existing.id }, data: { passwordHash: changedPassword, role: "trusted_user", status: "suspended" } });
+    await db.beach.update({ where: { slug: "carcavelos" }, data: { name: "Carcavelos editada", hasLifeguard: false } });
+    await seedDevelopment(db);
+    expect(await db.user.findUniqueOrThrow({ where: { id: existing.id } })).toMatchObject({ passwordHash: changedPassword, role: "trusted_user", status: "suspended" });
+    expect(await db.beach.findUniqueOrThrow({ where: { slug: "carcavelos" } })).toMatchObject({ name: "Carcavelos editada", hasLifeguard: false });
+  });
+  it("publishes ML and scoring atomically while rejecting mocks and unapproved sources", async () => {
+    const { beach } = await fixture();
+    const { createMLObservation } = await import("@/lib/db/ml-observations");
+    const camera = await db.camera.create({ data: { beachId: beach.id, name: "ML integration", isActive: false } });
+    const input = { cameraId: camera.id, beachId: beach.id, predictedColor: "red", confidence: 0.9, modelVersion: "flag-v1", observedAt: new Date() };
+    const before = await db.flagReport.count({ where: { beachId: beach.id } });
+    await expect(createMLObservation(input)).rejects.toThrow(/câmara ativa/);
+    await db.camera.update({ where: { id: camera.id }, data: { isActive: true, catalogueStatus: "validated", flagVisibility: "visible", usagePermission: "allowed", snapshotUrl: "https://example.test/frame.jpg" } });
+    await expect(createMLObservation({ ...input, rawPayload: { simulated: true } })).rejects.toThrow(/Simulações/);
+    await expect(createMLObservation({ ...input, observedAt: new Date(Date.now() - 3 * 60_000) })).rejects.toThrow(/dois minutos/);
+    expect(await db.flagReport.count({ where: { beachId: beach.id } })).toBe(before);
+    const result = await createMLObservation(input);
+    expect(result.observation.flagReportId).toBe(result.report.id);
+    expect(result.state.status).not.toBe("confirmed");
+    expect(await db.flagReport.count({ where: { beachId: beach.id } })).toBe(before + 1);
+    // Force a failure after the report is inserted to prove transaction rollback.
+    await db.$executeRawUnsafe('ALTER TABLE "MLObservation" ADD CONSTRAINT ml_test_failure CHECK (confidence <> 0.123456) NOT VALID');
+    try { await expect(createMLObservation({ ...input, confidence: 0.123456 })).rejects.toThrow(); }
+    finally { await db.$executeRawUnsafe('ALTER TABLE "MLObservation" DROP CONSTRAINT ml_test_failure'); }
+    expect(await db.flagReport.count({ where: { beachId: beach.id } })).toBe(before + 1);
+    expect(await db.mLObservation.count({ where: { cameraId: camera.id } })).toBe(1);
+  });
   it("serializes concurrent reputation changes without losing adjustments", async () => {
     const { owner } = await fixture();
     const { createReputationEvent } = await import("@/lib/db/reputation");

@@ -19,7 +19,8 @@
     "prisma:seed": "prisma db seed",
     "beaches:import": "tsx scripts/importar-praias.ts",
     "cameras:discover": "tsx scripts/discover-cameras.ts",
-    "cameras:import": "tsx scripts/importar-camaras.ts"
+    "cameras:import": "tsx scripts/importar-camaras.ts",
+    "ml:demo": "tsx scripts/demo-vision.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

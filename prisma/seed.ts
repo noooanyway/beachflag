@@ -1,7 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "../src/lib/auth/password";
-
-const prisma = new PrismaClient();
+import { pathToFileURL } from "node:url";
 
 const beaches = [
   {
@@ -51,11 +50,12 @@ const beaches = [
   }
 ];
 
-async function main() {
+export async function seedDevelopment(prisma: PrismaClient) {
+  if (process.env.NODE_ENV === "production") throw new Error("O seed de demonstração não pode ser executado em produção.");
   for (const beach of beaches) {
     await prisma.beach.upsert({
       where: { slug: beach.slug },
-      update: beach,
+      update: {},
       create: beach
     });
   }
@@ -98,14 +98,7 @@ async function main() {
   for (const user of users) {
     await prisma.user.upsert({
       where: { email: user.email },
-      update: {
-        displayName: user.displayName,
-        role: user.role,
-        verifiedType: "verifiedType" in user ? user.verifiedType : null,
-        status: "active",
-        isTrusted: user.isTrusted,
-        passwordHash
-      },
+      update: {},
       create: {
         email: user.email,
         displayName: user.displayName,
@@ -119,12 +112,9 @@ async function main() {
   }
 }
 
-main()
-  .then(async () => {
-    await prisma.$disconnect();
-  })
-  .catch(async (error) => {
-    console.error(error);
-    await prisma.$disconnect();
-    process.exit(1);
-  });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const prisma = new PrismaClient();
+  seedDevelopment(prisma)
+    .catch((error: unknown) => { console.error(error instanceof Error ? error.message : "Erro no seed."); process.exitCode = 1; })
+    .finally(() => prisma.$disconnect());
+}

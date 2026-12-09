@@ -1,3 +1,5 @@
+> Especificação base do produto, não inventário de implementação. Para o estado atual e limites, consultar [a revisão](docs/PROJECT_AUDIT.md) e [a arquitetura](docs/ARCHITECTURE.md).
+
 # BeachFlag Product Specification
 
 ## Product summary

@@ -4,6 +4,8 @@ import type { AuthSession } from "@/lib/auth/session";
 import { getCurrentSessionFromRequest } from "@/lib/admin/auth";
 import { GET as listBeachRoute, POST as createBeachRoute } from "@/app/api/beaches/route";
 import { POST as createObservationRoute } from "@/app/api/ml/observations/route";
+import { enforceRateLimit } from "@/lib/api/rate-limit";
+import { ApiError } from "@/lib/api/errors";
 
 vi.mock("@/lib/admin/auth", () => ({
   getCurrentSessionFromRequest: vi.fn()
@@ -15,6 +17,7 @@ const { createBeach, listBeaches, createMLObservation } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/db/beaches", () => ({ createBeach, listBeaches }));
 vi.mock("@/lib/db/ml-observations", () => ({ createMLObservation }));
+vi.mock("@/lib/api/rate-limit", () => ({ enforceRateLimit: vi.fn().mockResolvedValue(undefined) }));
 
 function session(
   role: AuthSession["user"]["role"],
@@ -130,4 +133,21 @@ it("keeps the beach catalogue publicly readable without a session", async () => 
   expect(reply.status).toBe(200);
   expect(await reply.json()).toEqual({ beaches: [] });
   expect(getCurrentSessionFromRequest).not.toHaveBeenCalled();
+});
+
+it("bounds ML request bodies before publishing observations", async () => {
+  vi.mocked(getCurrentSessionFromRequest).mockResolvedValue(session("admin"));
+  const response = await createObservationRoute(new Request(origin + "/api/ml/observations", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify({ rawPayload: "x".repeat(17_000) })
+  }));
+  expect(response.status).toBe(413);
+  expect(createMLObservation).not.toHaveBeenCalled();
+});
+
+it("limits ML publication frequency before parsing or writing", async () => {
+  vi.mocked(getCurrentSessionFromRequest).mockResolvedValue(session("admin"));
+  vi.mocked(enforceRateLimit).mockRejectedValueOnce(new ApiError(429, "Limite de ensaio"));
+  const response = await createObservationRoute(new Request(origin + "/api/ml/observations", { method: "POST", headers: { Origin: origin }, body: "invalid" }));
+  expect(response.status).toBe(429);
+  expect(createMLObservation).not.toHaveBeenCalled();
 });

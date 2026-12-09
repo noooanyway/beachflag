@@ -1,224 +1,72 @@
-# BeachFlag Project Audit
+# Revisão atual do BeachFlag
 
-Data da auditoria: 2026-07-14
+Data: **9 de dezembro de 2026**. Âmbito: código e guias do repositório, instalação local, confiança/moderação, câmaras, fronteira ML e preparação de colaboração. Esta revisão não substitui uma auditoria independente, um piloto no terreno ou testes em produção.
 
-## Resumo Executivo
+## Conclusão
 
-BeachFlag tem uma base funcional para teste local: Next.js, TypeScript, Tailwind,
-Prisma, PostgreSQL, motor de scoring isolado, UI pública, admin MVP,
-autenticação própria, fotos, câmaras/snapshots, geolocalização local e reputação.
+Há uma aplicação funcional para desenvolvimento e demonstração local. O motor de confiança, mapa/catálogo, moderação, imagens privadas e câmaras têm testes e percursos utilizáveis. A parte ML está preparada como integração opcional; não existe um modelo real a identificar bandeiras.
 
-O principal bloqueio técnico identificado era o desalinhamento entre
-`prisma/schema.prisma` e `prisma/migrations`. Esse bloqueio foi estabilizado com
-a migration incremental `20260714215403_stabilize_schema_baseline`, criada e
-aplicada localmente sem reset destrutivo. Depois da aplicação local, `prisma
-migrate status` indicou que a base está atualizada e `prisma migrate diff` entre
-DB local e schema devolveu uma migration vazia.
+O projeto pode ser partilhado para desenvolvimento em equipa, com bases locais independentes. Ainda não deve ser apresentado como serviço oficial, detector de bandeiras em funcionamento ou sistema pronto para operação pública sem preparação adicional.
 
-O projeto está razoavelmente pronto para teste manual local. Ainda não está
-pronto para beta fechado sem endurecimento de segurança, storage real para
-uploads, política de dados, revisão de migrations em ambiente limpo e teste manual
-end-to-end.
+## O que está a funcionar
 
-## Estado das Fases 1-10
-
-| Fase | Estado | Observações |
-| --- | --- | --- |
-| 1 - Bootstrap técnico | Feito | Next.js App Router, TypeScript, Tailwind, ESLint, Vitest, Prisma, scripts e seed. |
-| 2 - Scoring e confiança | Feito | Motor isolado em TypeScript, sem maioria simples, com pesos e hysteresis inicial. |
-| 3 - Prisma + APIs base | Feito | APIs públicas para praias, reports, estado e ML mock. |
-| 4 - UI pública MVP | Feito | Homepage, detalhe de praia, report form, histórico e disclaimer. |
-| 5 - Admin/moderação MVP | Feito | Dashboard, reports, praias, detalhe admin, overrides e eventos de moderação. |
-| 6 - Photo Evidence | Feito parcial | Upload local, metadados, hash, score, validação/rejeição; sem EXIF real, antivírus ou storage cloud. |
-| 7 - Câmaras e snapshots | Feito parcial | Admin de câmaras, snapshots locais, ROI JSON; sem jobs automáticos robustos. |
-| 8 - Mapa/geolocalização/UX mobile | Feito parcial | Geolocalização browser, favoritos locais e mapa simplificado; sem mapa visual completo. |
-| 9 - Auth, roles e fontes verificadas | Feito parcial | Email/password, sessões HTTP-only, roles; sem reset password, email verification, 2FA ou OAuth. |
-| 10 - Reputação e moderação avançada | Feito parcial | Reputação, histórico, fila de moderação e ajustes admin; consenso automático de reputação ainda limitado. |
-
-## Prisma e Migrations
-
-### Estado anterior
-
-Antes desta fase existiam apenas duas migrations:
-
-- `20260630210911_test`
-- `20260630215147_test2`
-
-Essas migrations cobriam o bootstrap inicial e `PhotoEvidence`, mas não cobriam
-várias alterações já presentes no schema.
-
-### Lacunas encontradas
-
-| Área | Migration correspondente antes da estabilização |
+| Área | Estado e limites práticos |
 | --- | --- |
-| `AuthSession`, `UserRole`, `UserStatus`, `VerifiedType` | Em falta |
-| `User.passwordHash`, `User.role`, `User.status`, `User.verifiedType`, `User.reputationScore` | Em falta |
-| `FlagReport.userId` e índice | Em falta |
-| `PhotoEvidence` | Presente |
-| `CameraSnapshot` | Em falta |
-| `Camera.mode`, `snapshotUrl`, `roiMetadata`, `lastSnapshotAt`, `notes` | Em falta |
-| `ReputationEvent` | Em falta |
-| `ModerationQueueItem` | Em falta |
-| Novos valores de `ModerationAction` para câmaras/auth/reputação | Em falta |
+| Motor de confiança | Pesos por fonte/tempo/distância/evidência, identidade por fonte, histerese, conflitos, confiança persistida e expiração |
+| UI pública | Mapa Leaflet, pesquisa/filtros, detalhe, histórico e fluxo de report com disclaimer |
+| Catálogo | Importação APA com código oficial e preservação do histórico; instalação nova começa apenas com o que for semeado/importado |
+| Moderação | Rejeição com motivo, retirada do cálculo, correções temporárias, auditoria e reputação com deduplicação de recompensas |
+| Contas | Sessões HTTP-only, papéis, revogação, recuperação e verificação por ligações únicas; SMTP/2FA de operação por preparar |
+| Imagens | Descoding real, limites, JPEG sem EXIF/GPS, armazenamento privado, controlo de acesso e retenção técnica |
+| Câmaras | Manifesto de fontes, correspondência geográfica conservadora, revisão administrativa e pré-visualização |
+| Beachcam | Assinatura temporária obtida pelo fluxo público do leitor; Buarcos foi confirmado a 1920×1080 em 9/12 |
+| ML | Interface/mock, visualização de observações antigas/simuladas e publicação administrativa protegida; sem inferência real |
+| Engenharia | Migrations incrementais, CI, testes unitários/API/PostgreSQL/Playwright e backup/restauro locais |
 
-### Correção aplicada
+Referência da recolha em 8/12: 766 praias locais, 276 páginas de fontes, 89 candidatas associadas a 73 praias e 187 fontes por associar. Não são contagens de emissões em direto nem dados transportados automaticamente para um clone novo.
 
-Foi criada e aplicada localmente a migration:
+## Correções e limpeza desta revisão
 
-```text
-prisma/migrations/20260714215403_stabilize_schema_baseline/migration.sql
-```
+1. O README de mais de 600 linhas misturava estado atual, histórico e afirmações contraditórias. Foi reduzido a ponto de entrada com guias por tarefa.
+2. A auditoria de julho foi conservada no arquivo; os relatórios datados têm indicação histórica. Roadmap, problemas abertos e demonstração foram reescritos para o código atual.
+3. O seed redefinia passwords, papéis e estado de contas existentes. Agora só cria exemplos em falta, preserva edições e recusa produção. Validado numa base descartável.
+4. A publicação ML aceitava simulações/câmaras não aprovadas e fazia várias escritas fora de uma transação única. Agora exige fonte revista, versão, data recente, recusa mocks e guarda observação/report/recálculo atomicamente. Uma falha real de constraint foi usada para verificar rollback.
+5. A API ML passou a usar leitura JSON limitada e rate limiting por administrador. Não foi aberta uma credencial de serviço nem implementado treino.
+6. Foram reforçadas exclusões de ficheiros de ambiente/cookies e acrescentados convenções de edição, template de PR e guia de contribuição.
+7. `pnpm ml:demo` demonstra uma imagem sintética e o contrato do mock sem rede, base ou publicação.
+8. Nove ficheiros temporários de investigação/recuperação foram arquivados em `.local/research-archive-2026-12-09`, fora do Git. A remoção foi recusada pela revisão automática; o arquivo preserva-os. `.env`, contas, praias, imagens privadas, backups e migrations foram preservados.
 
-Esta migration adiciona:
+## O que continua em falta
 
-- enums de auth, reputação, moderação e snapshots;
-- colunas novas em `User`, `FlagReport` e `Camera`;
-- tabelas `AuthSession`, `ReputationEvent`, `ModerationQueueItem` e `CameraSnapshot`;
-- índices e foreign keys correspondentes;
-- novos valores de `ModerationAction`.
+As prioridades detalhadas estão em [OPEN_ISSUES.md](OPEN_ISSUES.md). Em particular:
 
-A migration não contém `DROP TABLE`, `DROP COLUMN` nem reset de dados.
+- Endurecer a captura remota de snapshots: destinos/redirecionamentos, timeout e limite durante a transferência. A pré-visualização tem proteções específicas, mas não cobre esse caminho.
+- Dataset autorizado, ROI formalizada, avaliação offline, modelo real e abstenção por qualidade.
+- Autenticação própria, idempotência e validação de origem de frames antes de um worker ML autónomo.
+- Monitorização contínua de câmaras, deteção de congelamento e extração controlada de frames HLS.
+- Piloto fechado, verificação de entidades e processo operacional no terreno.
+- Alojamento/volume persistente, políticas de dados, SMTP/HTTPS e operação externa.
+- Integração FLAG AI, PWA, notificações e favoritos sincronizados.
 
-### Validação local
+## Demonstração e validação
 
-Comandos executados:
+O roteiro humano está em [MANUAL_TEST_PLAN.md](MANUAL_TEST_PLAN.md). O mock pode ser demonstrado com `pnpm ml:demo`; a imagem e JSON ficam em `.local/ml-demo` e não são publicados.
 
-```bash
-pnpm prisma validate
-pnpm prisma:generate
-pnpm prisma migrate status
-pnpm prisma migrate diff --from-url <DATABASE_URL> --to-schema-datamodel prisma/schema.prisma --script
-pnpm prisma migrate dev --create-only --name stabilize_schema_baseline
-pnpm prisma:migrate
-pnpm prisma migrate status
-pnpm prisma migrate diff --from-url <DATABASE_URL> --to-schema-datamodel prisma/schema.prisma --script
-```
+Nesta revisão foram executados os comandos abaixo. Nenhum ensaio autoriza afirmar que todas as câmaras ou todos os browsers foram verificados.
 
-Resultado final local:
+| Verificação | Resultado local |
+| --- | --- |
+| `pnpm test` | 251 testes unitários/API passaram; 20 de integração são saltados nesta suite e executados separadamente |
+| `pnpm test:integration` | 20 testes PostgreSQL passaram, incluindo preservação do seed e rollback ML |
+| `pnpm test:e2e` | Oito testes de navegação passaram |
+| `pnpm typecheck`, `pnpm lint`, `pnpm build` | Passaram |
+| `pnpm audit --prod --audit-level high` | Sem vulnerabilidades conhecidas devolvidas pela consulta |
+| `pnpm ml:demo` | Imagem sintética e JSON mock gerados sem publicação |
+| Ligações locais na documentação | 13 documentos verificados, sem destinos em falta |
+| Pesquisa de padrões de segredos | Sem correspondências nos ficheiros versionados e no histórico local ainda não publicado; não equivale a uma auditoria exaustiva |
 
-- `prisma validate`: passou.
-- `prisma:generate`: passou.
-- `migrate status`: 3 migrations encontradas, DB atualizada.
-- `migrate diff`: devolveu `-- This is an empty migration.`
+## Colaboração
 
-## O Que Está Feito
+O repositório é público. A participação de JotaFan é para desenvolvimento; não concede acesso à base local, fotografias, emails privados ou conta administrativa do proprietário. O estado do convite e da publicação no GitHub deve ser confirmado pela resposta do GitHub, sem confundir convite pendente com aceitação.
 
-- Base técnica moderna e testável.
-- Motor de scoring separado da UI.
-- APIs públicas e admin.
-- UI pública mínima em PT-PT.
-- Auth própria com roles.
-- Admin com praias, reports, overrides, fotos, câmaras e utilizadores.
-- Upload local de fotos e snapshots.
-- Reputação, histórico e fila de moderação.
-- Testes unitários para scoring, validações, auth helpers, geo, favoritos,
-  câmaras, photo evidence e reputação.
-- Migration incremental para alinhar schema atual com a DB local.
-
-## O Que Está Parcial
-
-- Reputação ainda não avalia automaticamente todos os reports contra consenso
-  futuro; há eventos para fotos e ajustes manuais.
-- Moderação cria fila por sinais, mas não tem workflow completo de aprovação ou
-  rejeição de reports.
-- Câmaras têm snapshots e ROI manual, mas não têm agendamento robusto.
-- Geolocalização é útil para UX, mas ainda não há mapa real com tiles.
-- Auth é funcional, mas falta gestão de ciclo de vida de conta.
-- Uploads locais são bons para dev, não para produção.
-
-## O Que Está Incompleto
-
-- Reset de password.
-- Verificação real de email.
-- 2FA/OAuth.
-- CSRF explícito em ações sensíveis.
-- Rate limiting persistente por IP/conta.
-- Storage cloud e content scanning para uploads.
-- Política de privacidade, consentimento e retenção de dados.
-- Observabilidade, logs estruturados e alertas.
-- Testes E2E.
-- Pipeline real de CV/ML.
-
-## Riscos Técnicos
-
-- **Migrations**: estabilizadas localmente, mas precisam de revisão antes de
-  produção/staging com dados reais.
-- **Scoring**: lógica isolada, mas reputação e consensus adjudication ainda são
-  incompletos para abuso sofisticado.
-- **Uploads**: storage local não escala e não deve receber dados reais sem
-  validação adicional.
-- **Admin APIs**: dependem de auth própria; falta hardening de sessão e proteção
-  contra CSRF.
-- **Câmaras**: URLs externas podem causar problemas de timeout, SSRF ou abuso se
-  não forem filtradas em produção.
-
-## Riscos de Produto
-
-- Utilizadores podem interpretar a app como fonte oficial se o disclaimer não
-  for reforçado em todos os fluxos.
-- Reports recentes e conflitantes podem confundir sem linguagem clara.
-- Confiança/reputação pode ser difícil de explicar ao público.
-- Sem entidades verificadas reais, a qualidade inicial depende de seed e teste
-  manual.
-
-## Riscos de Segurança
-
-- Sem reset de password e verificação de email.
-- Sem 2FA para admin.
-- Sem rate limiting robusto em login/reports/uploads.
-- Sem malware scanning em uploads.
-- Sem storage privado para fotos.
-- Sem headers/política CSP revista.
-- Sem auditoria completa de CSRF.
-
-## Riscos de Dados
-
-- Fotos podem conter pessoas, localização ou metadados sensíveis.
-- Localização do utilizador é enviada em reports quando o utilizador submete.
-- Falta política de retenção e remoção de uploads.
-- Reputação pode ter efeitos injustos se não houver processo de recurso/manual
-  review.
-- Migrations devem ser testadas em clone antes de qualquer ambiente com dados.
-
-## Local vs Produção
-
-Seguro em ambiente local/dev:
-
-- `pnpm prisma:migrate` para aplicar a migration incremental.
-- `pnpm prisma:seed` se não houver dados importantes.
-- `pnpm dev`, `pnpm test`, `pnpm build`.
-- Uploads locais em `public/uploads`.
-
-Perigoso em produção sem plano:
-
-- `prisma migrate reset`.
-- `prisma db push --force-reset`.
-- Apagar migrations antigas.
-- Squash de migrations sem baseline registada.
-- Aplicar migration sem backup e ensaio em clone.
-- Usar storage local para uploads reais.
-
-## Prontidão Para Teste Manual
-
-Recomendação: **sim, pronto para teste manual local controlado**.
-
-Condições:
-
-- PostgreSQL local a correr.
-- `.env` configurado.
-- `pnpm prisma:migrate` aplicado.
-- `pnpm prisma:seed` executado.
-- Testes automatizados verdes.
-
-## Prontidão Para Beta Fechado
-
-Recomendação: **não ainda**.
-
-Bloqueios principais:
-
-- storage local de fotos/snapshots;
-- falta de rate limiting robusto;
-- falta de reset/verificação de email;
-- falta de privacidade/termos/retenção;
-- falta de teste manual end-to-end documentado e executado;
-- falta de revisão das migrations em base clone/staging.
+Começar por [CONTRIBUTING.md](../CONTRIBUTING.md) e [ML_HANDOFF.md](ML_HANDOFF.md). Recomenda-se branches próprias, PRs pequenas e validação antes de merge. As regras de proteção de branches não foram configuradas automaticamente nesta revisão.

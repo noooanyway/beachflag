@@ -1,3 +1,5 @@
+> Relatório histórico. Para o estado atual, consultar [a revisão de 9/12/2026](PROJECT_AUDIT.md) e [os problemas abertos](OPEN_ISSUES.md). As contagens e pendentes abaixo referem-se à data do relatório.
+
 # BeachFlag — relatório de revisão
 
 Data da revisão: 8 de dezembro de 2026.
