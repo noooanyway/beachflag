@@ -81,7 +81,13 @@ Nesta revisão foram executados os comandos abaixo. Nenhum ensaio autoriza afirm
 - Inspeção visual em 1440 px e 390 px, sem overflow horizontal; cartografia OSM respondeu HTTP 200 e carregou, e o modo de ecrã inteiro foi verificado no Chromium. Capturas ficam apenas em `.local/cameras/admin-camera-map-*.png`. Não foram modificadas posições reais para a demonstração.
 - Pendente relevante: confirmar instalação física e direção/campo de visão das câmaras (`CAM-04`), sem inventar setores de cobertura ou posições para fontes sem dados. Não foi acrescentada camada de satélite ou monitorização contínua.
 
-## Colaboração e primeiro arranque
+## Atualização: vídeo sob o mapa (9/12)
+
+O leitor da câmara selecionada passou a estar diretamente sob a cartografia, com arranque automático sem som nas fontes registadas. Mudar de seleção/filtrar a fonte para fora desmonta o leitor e para a reprodução anterior. Fontes por associar mantêm ações de associação/fornecedor; utilização recusada impede o arranque. A identificação de live/atualidade continua dependente dos sinais reais do fornecedor.
+
+O teste E2E de vídeo sintético verifica arranque sem botão intermédio, posição do leitor sob o mapa, apresentação de ML simulado e paragem ao remover a seleção. Os oito E2E gerais passaram na repetição; a primeira execução teve uma falha intermitente no formulário de revisão de câmaras (sem emissão do PATCH), fora do percurso novo de reprodução. Tipos, lint e build passaram. Nenhuma observação pública ou amostra foi criada pelo leitor.
+
+## Primeiro arranque e colaboração
 
 Primeiro arranque Windows simplificado: `Preparar-BeachFlag.cmd` verifica Node 22/24 e Docker quando necessário, usa pnpm fixado pelo npm sem alterar a instalação global, preserva `.env`, recusa bases remotas, prepara PostgreSQL numa instalação Docker nova, aplica migrations existentes e importa catálogos. Depois chama o iniciador; nos arranques seguintes, o iniciador religa apenas o Compose marcado no `.env` pelo preparador. O Compose publica PostgreSQL só em loopback e tem healthcheck.
 

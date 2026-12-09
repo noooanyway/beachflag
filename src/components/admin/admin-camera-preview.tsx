@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { classifyFeed, type FeedSignals } from "@/domain/cameras/feed";
 import { visionDisplay } from "@/domain/ml/vision";
@@ -12,12 +12,13 @@ export interface CameraVisionObservation {
 }
 const emptySignals = (): FeedSignals => ({ paused: true, hasFrame: false, lastProgressAt: null, now: Date.now(), programDateTime: null, isLive: null });
 
-export function AdminCameraPreview({ cameraId, sourcePageUrl, usagePermission, observation }: {
-  cameraId: string; sourcePageUrl: string | null; usagePermission: string; observation: CameraVisionObservation | null;
+export function AdminCameraPreview({ cameraId, sourcePageUrl, usagePermission, observation, autoStart = false }: {
+  cameraId: string; sourcePageUrl: string | null; usagePermission: string; observation: CameraVisionObservation | null; autoStart?: boolean;
 }) {
   const router = useRouter();
-  const [feed, setFeed] = useState<Feed | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [resolvedFeed, setFeed] = useState<Feed | null>(null);
+  const feed = usagePermission === "denied" ? null : resolvedFeed;
+  const [loading, setLoading] = useState(autoStart && usagePermission !== "denied");
   const [error, setError] = useState<string | null>(null);
   const [signals, setSignals] = useState<FeedSignals>(emptySignals);
   const [dimensions, setDimensions] = useState("");
@@ -89,11 +90,7 @@ export function AdminCameraPreview({ cameraId, sourcePageUrl, usagePermission, o
   const vision = visionDisplay(observation, now);
   const health = classifyFeed(signals);
 
-  async function start() {
-    requestRef.current?.abort();
-    const controller = new AbortController(); requestRef.current = controller;
-    const sequence = ++requestSequence.current;
-    setFeed(null); setLoading(true); setError(null); setImageLoaded(false); setDimensions(""); setSignals(emptySignals());
+  const requestFeed = useCallback(async (controller: AbortController, sequence: number) => {
     try {
       const response = await fetch(`/api/admin/cameras/${cameraId}/preview`, { method: "POST", signal: controller.signal, cache: "no-store" });
       const payload = await response.json();
@@ -102,6 +99,20 @@ export function AdminCameraPreview({ cameraId, sourcePageUrl, usagePermission, o
     } catch (failure) {
       if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Falha ao consultar a fonte.");
     } finally { if (sequence === requestSequence.current) setLoading(false); }
+  }, [cameraId]);
+  useEffect(() => {
+    if (!autoStart || usagePermission === "denied") return;
+    const controller = new AbortController(); requestRef.current = controller;
+    const sequence = ++requestSequence.current;
+    void requestFeed(controller, sequence);
+    return () => controller.abort();
+  }, [autoStart, usagePermission, requestFeed]);
+  function start() {
+    requestRef.current?.abort();
+    const controller = new AbortController(); requestRef.current = controller;
+    const sequence = ++requestSequence.current;
+    setFeed(null); setLoading(true); setError(null); setImageLoaded(false); setDimensions(""); setSignals(emptySignals());
+    void requestFeed(controller, sequence);
   }
   function stop() {
     requestSequence.current++; requestRef.current?.abort(); setFeed(null); setLoading(false); setError(null);

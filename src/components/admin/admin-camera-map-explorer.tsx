@@ -9,7 +9,6 @@ const CameraMap = dynamic(() => import("./admin-camera-map"), { ssr: false, load
 export function AdminCameraMapExplorer({ items }: { items: CameraMapItem[] }) {
   const [filters, setFilters] = useState({ query: "", provider: "", status: "", precision: "", region: "", scope: "" });
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [previewId, setPreviewId] = useState<string | null>(null);
   const filtered = useMemo(() => filterCameraMapItems(items, filters), [items, filters]);
   const providers = useMemo(() => [...new Set(items.map((item) => item.provider))].sort(), [items]);
   const selected = filtered.find((item) => item.id === selectedId);
@@ -30,6 +29,15 @@ export function AdminCameraMapExplorer({ items }: { items: CameraMapItem[] }) {
     </div>
     <p role="status" className="text-sm text-slate-700">{filtered.length} {filtered.length === 1 ? "fonte" : "fontes"} nos resultados · {located} no mapa · {filtered.length - located} sem coordenadas · {filtered.filter((item) => item.precision === "confirmed").length} posições confirmadas</p>
     <CameraMap items={filtered} selectedId={selected?.id ?? null} onSelect={setSelectedId} />
+    <section id="camera-map-detail" className="grid min-w-0 scroll-mt-4 gap-3" aria-label="Transmissão da câmara selecionada">
+      <h2 className="text-xl font-semibold text-ocean-900">{selected ? `Câmara selecionada: ${selected.name}` : "Câmara selecionada"}</h2>
+      {selected?.cameraId ? <AdminCameraPreview key={selected.id} cameraId={selected.cameraId} sourcePageUrl={selected.sourcePageUrl} usagePermission={selected.usagePermission} observation={selected.vision ?? null} autoStart /> :
+        <div className="rounded-xl border bg-white p-5 text-sm text-slate-600">{selected ? <>
+          <p>Esta fonte ainda não está associada a uma praia na aplicação. Associa-a para abrir o leitor aqui.</p>
+          <a className="mr-4 mt-3 inline-block text-ocean-800 underline" href={`/admin/cameras/discovery?query=${encodeURIComponent(selected.name)}`}>Associar fonte a uma praia</a>
+          {selected.sourcePageUrl && <a className="text-ocean-800 underline" href={selected.sourcePageUrl} target="_blank" rel="noreferrer">Abrir no fornecedor</a>}
+        </> : "Seleciona uma câmara no mapa ou na lista. O vídeo aparece aqui e tenta iniciar sem som; podes parar ou renovar a ligação."}</div>}
+    </section>
     <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(240px,0.7fr)_minmax(0,1.3fr)]">
       <section className="rounded-xl border bg-white p-4" aria-label="Resultados do mapa de câmaras">
         <h2 className="mb-3 text-lg font-semibold">Fontes e localizações</h2>
@@ -37,7 +45,7 @@ export function AdminCameraMapExplorer({ items }: { items: CameraMapItem[] }) {
           <strong className="block">{item.name}</strong><span className="block">{item.provider} · {CAMERA_MAP_STATUS_LABELS[item.status] ?? item.status}</span><span className="block text-xs text-slate-600">{CAMERA_PRECISION_LABELS[item.precision]}</span>
         </button>)}{!filtered.length && <p>Sem fontes para estes filtros.</p>}</div>
       </section>
-      <section id="camera-map-detail" className="min-w-0 scroll-mt-4 rounded-xl border bg-white p-5" aria-label="Detalhe da localização selecionada">
+      <section id="camera-map-metadata" className="min-w-0 scroll-mt-4 rounded-xl border bg-white p-5" aria-label="Detalhe da localização selecionada">
         {!selected ? <p>Seleciona um marcador ou uma fonte da lista para consultar os detalhes. As fontes sem coordenadas continuam acessíveis pela lista.</p> : <div className="grid gap-4">
           <div><h2 className="text-xl font-semibold">{selected.name}</h2><p className="text-sm">{selected.provider} · {CAMERA_MAP_STATUS_LABELS[selected.status] ?? selected.status}</p></div>
           <dl className="grid gap-3 text-sm sm:grid-cols-2">{[
@@ -57,8 +65,6 @@ export function AdminCameraMapExplorer({ items }: { items: CameraMapItem[] }) {
             {selected.sourcePageUrl && <a href={selected.sourcePageUrl} target="_blank" rel="noreferrer">Abrir no fornecedor</a>}
             {selected.latitude !== null && selected.longitude !== null && <a href={`https://www.openstreetmap.org/?mlat=${selected.latitude}&mlon=${selected.longitude}#map=18/${selected.latitude}/${selected.longitude}`} target="_blank" rel="noreferrer">Abrir ponto no OpenStreetMap</a>}
           </div>
-          {selected.cameraId && <button type="button" className="w-fit rounded border px-3 py-2 text-sm" onClick={() => setPreviewId(previewId === selected.id ? null : selected.id)}>{previewId === selected.id ? "Fechar leitor da câmara" : "Mostrar leitor da câmara"}</button>}
-          {selected.cameraId && previewId === selected.id && <AdminCameraPreview key={selected.id} cameraId={selected.cameraId} sourcePageUrl={selected.sourcePageUrl} usagePermission={selected.usagePermission} observation={selected.vision ?? null} />}
         </div>}
       </section>
     </div>

@@ -184,4 +184,17 @@ test("o painel reproduz vídeo, distingue pausa e mantém a análise ML em falta
   await expect(page.getByText("Simulação — sem deteção real", { exact: true })).toBeVisible();
   await expect(page.getByText(/Cor indicada pela análise:/)).toHaveCount(0);
   await page.screenshot({ path: ".local/cameras/preview-e2e.png", fullPage: false });
+  await page.goto("/admin/cameras/map");
+  await page.getByLabel("Pesquisar no mapa", { exact: true }).fill("Pré-visualização E2E");
+  await page.getByRole("region", { name: "Resultados do mapa de câmaras" }).getByRole("button").click();
+  const reader = page.getByRole("region", { name: "Transmissão da câmara selecionada" });
+  await expect(reader.getByText("Vídeo em reprodução · 160 × 90", { exact: true })).toBeVisible();
+  await expect(reader.getByText("Simulação — sem deteção real", { exact: true })).toBeVisible();
+  const mapBox = await page.getByRole("region", { name: "Cartografia de câmaras", exact: true }).boundingBox();
+  const readerBox = await reader.boundingBox();
+  expect(readerBox!.y).toBeGreaterThanOrEqual(mapBox!.y + mapBox!.height);
+  const video = await reader.getByLabel("Vídeo da câmara", { exact: true }).elementHandle();
+  await page.getByLabel("Pesquisar no mapa", { exact: true }).fill("Fonte inexistente");
+  await expect(reader.getByLabel("Vídeo da câmara", { exact: true })).toHaveCount(0);
+  await expect.poll(async () => video!.evaluate((element: HTMLVideoElement) => element.paused && !element.getAttribute("src"))).toBe(true);
 });
