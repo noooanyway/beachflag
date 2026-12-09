@@ -31,12 +31,10 @@ export function AdminCameraMapExplorer({ items }: { items: CameraMapItem[] }) {
     <CameraMap items={filtered} selectedId={selected?.id ?? null} onSelect={setSelectedId} />
     <section id="camera-map-detail" className="grid min-w-0 scroll-mt-4 gap-3" aria-label="Transmissão da câmara selecionada">
       <h2 className="text-xl font-semibold text-ocean-900">{selected ? `Câmara selecionada: ${selected.name}` : "Câmara selecionada"}</h2>
-      {selected?.cameraId ? <AdminCameraPreview key={selected.id} cameraId={selected.cameraId} sourcePageUrl={selected.sourcePageUrl} usagePermission={selected.usagePermission} observation={selected.vision ?? null} autoStart /> :
-        <div className="rounded-xl border bg-white p-5 text-sm text-slate-600">{selected ? <>
-          <p>Esta fonte ainda não está associada a uma praia na aplicação. Associa-a para abrir o leitor aqui.</p>
-          <a className="mr-4 mt-3 inline-block text-ocean-800 underline" href={`/admin/cameras/discovery?query=${encodeURIComponent(selected.name)}`}>Associar fonte a uma praia</a>
-          {selected.sourcePageUrl && <a className="text-ocean-800 underline" href={selected.sourcePageUrl} target="_blank" rel="noreferrer">Abrir no fornecedor</a>}
-        </> : "Seleciona uma câmara no mapa ou na lista. O vídeo aparece aqui e tenta iniciar sem som; podes parar ou renovar a ligação."}</div>}
+      {selected ? <>
+        {!selected.cameraId && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Fonte por associar: podes testar o vídeo aqui. Para guardar amostras e observações, <a className="underline" href={`/admin/cameras/discovery?query=${encodeURIComponent(selected.name)}`}>associa a fonte à praia correta</a>. A pré-visualização não cria uma associação nem altera a bandeira.</p>}
+        <AdminCameraPreview key={selected.id} cameraId={selected.cameraId ?? undefined} sourcePageUrl={selected.sourcePageUrl} usagePermission={selected.usagePermission} observation={selected.vision ?? null} autoStart />
+      </> : <div className="rounded-xl border bg-white p-5 text-sm text-slate-600">Seleciona uma câmara no mapa ou na lista. O vídeo aparece aqui e tenta iniciar sem som; podes parar ou renovar a ligação.</div>}
     </section>
     <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(240px,0.7fr)_minmax(0,1.3fr)]">
       <section className="rounded-xl border bg-white p-4" aria-label="Resultados do mapa de câmaras">

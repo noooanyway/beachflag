@@ -13,7 +13,7 @@ export interface CameraVisionObservation {
 const emptySignals = (): FeedSignals => ({ paused: true, hasFrame: false, lastProgressAt: null, now: Date.now(), programDateTime: null, isLive: null });
 
 export function AdminCameraPreview({ cameraId, sourcePageUrl, usagePermission, observation, autoStart = false }: {
-  cameraId: string; sourcePageUrl: string | null; usagePermission: string; observation: CameraVisionObservation | null; autoStart?: boolean;
+  cameraId?: string; sourcePageUrl: string | null; usagePermission: string; observation: CameraVisionObservation | null; autoStart?: boolean;
 }) {
   const router = useRouter();
   const [resolvedFeed, setFeed] = useState<Feed | null>(null);
@@ -92,14 +92,17 @@ export function AdminCameraPreview({ cameraId, sourcePageUrl, usagePermission, o
 
   const requestFeed = useCallback(async (controller: AbortController, sequence: number) => {
     try {
-      const response = await fetch(`/api/admin/cameras/${cameraId}/preview`, { method: "POST", signal: controller.signal, cache: "no-store" });
+      const response = await fetch(cameraId ? `/api/admin/cameras/${cameraId}/preview` : "/api/admin/cameras/discovery/preview", {
+        method: "POST", signal: controller.signal, cache: "no-store",
+        ...(!cameraId ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourcePageUrl }) } : {}),
+      });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Não foi possível obter a ligação de pré-visualização.");
       if (sequence === requestSequence.current) setFeed(payload.feed);
     } catch (failure) {
       if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Falha ao consultar a fonte.");
     } finally { if (sequence === requestSequence.current) setLoading(false); }
-  }, [cameraId]);
+  }, [cameraId, sourcePageUrl]);
   useEffect(() => {
     if (!autoStart || usagePermission === "denied") return;
     const controller = new AbortController(); requestRef.current = controller;

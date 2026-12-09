@@ -143,6 +143,7 @@ test("as fontes descobertas permitem associar uma praia sem ativar captura ou ML
 });
 
 test("o painel reproduz vídeo, distingue pausa e mantém a análise ML em falta", async ({ page, context }) => {
+  test.setTimeout(120_000); // Includes generating video and two map playback sessions.
   await useFixtureSession(context, adminId);
   const camera = await db.camera.create({ data: { beachId, name: "Pré-visualização E2E", isActive: false, streamUrl: "https://media.example.test/preview.webm" } });
   await page.goto("/");
@@ -197,4 +198,19 @@ test("o painel reproduz vídeo, distingue pausa e mantém a análise ML em falta
   await page.getByLabel("Pesquisar no mapa", { exact: true }).fill("Fonte inexistente");
   await expect(reader.getByLabel("Vídeo da câmara", { exact: true })).toHaveCount(0);
   await expect.poll(async () => video!.evaluate((element: HTMLVideoElement) => element.paused && !element.getAttribute("src"))).toBe(true);
+  // An unregistered catalogue source must open the same reader. Keep provider
+  // traffic deterministic while exercising selection, autoplay and cleanup.
+  const camerasBeforePreview = await db.camera.count();
+  await page.route("**/api/admin/cameras/discovery/preview", async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ sourcePageUrl: "https://beachcam.meo.pt/livecams/praia-da-gale/" });
+    await route.fulfill({ json: { feed: { kind: "video", url: "https://media.example.test/preview.webm", origin: "provider_page", resolvedAt: new Date().toISOString() } } });
+  });
+  await page.getByLabel("Pesquisar no mapa", { exact: true }).fill("Praia da Galé");
+  await page.getByRole("region", { name: "Resultados do mapa de câmaras" }).getByRole("button").click();
+  await expect(reader.getByText(/Fonte por associar:/)).toBeVisible();
+  await expect(reader.getByText("Vídeo em reprodução · 160 × 90", { exact: true })).toBeVisible();
+  await expect(reader.getByText("Sem análise ML", { exact: true })).toBeVisible();
+  expect(await db.camera.count()).toBe(camerasBeforePreview);
+  await reader.getByRole("button", { name: "Parar pré-visualização" }).click();
+  await expect(reader.getByLabel("Vídeo da câmara", { exact: true })).toHaveCount(0);
 });

@@ -87,6 +87,12 @@ O leitor da câmara selecionada passou a estar diretamente sob a cartografia, co
 
 O teste E2E de vídeo sintético verifica arranque sem botão intermédio, posição do leitor sob o mapa, apresentação de ML simulado e paragem ao remover a seleção. Os oito E2E gerais passaram na repetição; a primeira execução teve uma falha intermitente no formulário de revisão de câmaras (sem emissão do PATCH), fora do percurso novo de reprodução. Tipos, lint e build passaram. Nenhuma observação pública ou amostra foi criada pelo leitor.
 
+## Correção: fontes por associar também abrem vídeo (9/12)
+
+O bloqueio observado na Praia da Galé era da aplicação: o mapa mostrava a fonte descoberta, mas exigia um registo de câmara associado a uma praia antes de montar o leitor. O leitor aceita agora fontes do catálogo versionado através de um endpoint administrativo, sem criar associações, amostras ou observações. As configurações e recusas de utilização existentes continuam a ser respeitadas. A resolução continua limitada aos fornecedores compatíveis; erros técnicos não significam câmara offline.
+
+Verificação real local: Praia da Galé reproduziu a 1920×1080, com avanço do vídeo, ainda sem associação. Captura de diagnóstico privada em `.local/cameras/gale-preview-fixed.png`. Isto comprova reprodução nesse teste, não a atualidade real da captação nem a visibilidade de uma bandeira. Cinco novos testes API cobrem catálogo, acesso/origem, pedidos inválidos, configurações/permissões e limite de pedidos; o E2E inclui seleção e reprodução de uma fonte por associar sem criar um registo. Passaram 343 testes unitários/API e o E2E do leitor. A execução geral ficou com 7/8 E2E: persiste a falha já observada no formulário de revisão (estado continua `candidate` em vez de `reviewing`). Na primeira execução, o teste de vídeo excedeu 60 segundos ao acrescentar a segunda sessão; com o prazo adequado a este percurso, passou em 28,8 segundos na repetição. Tipos, lint e build passaram.
+
 ## Primeiro arranque e colaboração
 
 Primeiro arranque Windows simplificado: `Preparar-BeachFlag.cmd` verifica Node 22/24 e Docker quando necessário, usa pnpm fixado pelo npm sem alterar a instalação global, preserva `.env`, recusa bases remotas, prepara PostgreSQL numa instalação Docker nova, aplica migrations existentes e importa catálogos. Depois chama o iniciador; nos arranques seguintes, o iniciador religa apenas o Compose marcado no `.env` pelo preparador. O Compose publica PostgreSQL só em loopback e tem healthcheck.
