@@ -1,5 +1,7 @@
 # Instalação e contas locais
 
+No Windows, o percurso guiado está em [COMECAR_WINDOWS.md](COMECAR_WINDOWS.md): instalar Node 24/22, Docker Desktop e GitHub Desktop; clonar e executar `Preparar-BeachFlag.cmd`. O pnpm é fornecido automaticamente pelo npm. Os passos abaixo são a alternativa manual ou para instalações existentes com PostgreSQL próprio.
+
 ## 1. Obter o projeto
 
 ```powershell
@@ -75,7 +77,7 @@ No Windows, abre `Iniciar-BeachFlag.cmd`; para não abrir o browser:
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/iniciar.ps1 -SemBrowser
 ```
 
-O iniciador gera o segredo de rate limiting se faltar, gera Prisma, verifica migrations e executa manutenção de uploads. Não aplica migrations nem corre o seed. Mantém a janela aberta; `Ctrl+C` termina o servidor.
+O iniciador gera o segredo de rate limiting se faltar, gera Prisma, verifica migrations e executa manutenção de uploads. Fornece pnpm via npm se não estiver instalado e inicia o Compose quando `.env` tem `BEACHFLAG_MANAGED_POSTGRES="docker-compose"`, marca criada pelo preparador. Não aplica migrations nem corre o seed. Mantém a janela aberta; `Ctrl+C` termina o servidor. `Preparar-BeachFlag.cmd` é que aplica migrations/importa catálogos antes de o chamar.
 
 Arranque manual:
 

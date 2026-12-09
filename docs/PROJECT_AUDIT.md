@@ -74,6 +74,10 @@ Nesta revisão foram executados os comandos abaixo. Nenhum ensaio autoriza afirm
 
 ## Colaboração em desenvolvimento
 
+Primeiro arranque Windows simplificado: `Preparar-BeachFlag.cmd` verifica Node 22/24 e Docker quando necessário, usa pnpm fixado pelo npm sem alterar a instalação global, preserva `.env`, recusa bases remotas, prepara PostgreSQL numa instalação Docker nova, aplica migrations existentes e importa catálogos. Depois chama o iniciador; nos arranques seguintes, o iniciador religa apenas o Compose marcado no `.env` pelo preparador. O Compose publica PostgreSQL só em loopback e tem healthcheck.
+
+Verificação do preparador: sintaxe PowerShell validada, modo `-Verificar` executado sem alterações na instalação existente, pnpm 10.13.1 fornecido via npm confirmado, YAML do Compose validado e seis casos do bloqueio de base remota passaram. **A instalação completa do zero com Docker não foi ensaiada nesta máquina, que usa PostgreSQL instalado e não tem Docker.** Este limite é independente dos testes da aplicação listados acima. Percurso e requisitos: [COMECAR_WINDOWS.md](COMECAR_WINDOWS.md).
+
 O repositório é público. A participação de JotaFan é para desenvolvimento; não concede acesso à base local, fotografias, emails privados ou conta administrativa do proprietário. O estado do convite e da publicação no GitHub deve ser confirmado pela resposta do GitHub, sem confundir convite pendente com aceitação.
 
 Começar por [CONTRIBUTING.md](../CONTRIBUTING.md) e [ML_HANDOFF.md](ML_HANDOFF.md). Recomenda-se branches próprias, PRs pequenas e validação antes de merge. As regras de proteção de branches não foram configuradas automaticamente nesta revisão.

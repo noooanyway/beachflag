@@ -6,6 +6,8 @@ Aplicação web em português de Portugal para reportar, validar e consultar ban
 
 ## Começar
 
+**Primeira instalação no Windows:** segue [este guia curto](docs/COMECAR_WINDOWS.md). Depois de instalar Node.js 24, Docker Desktop e GitHub Desktop, clona o projeto e abre **[Preparar-BeachFlag.cmd](Preparar-BeachFlag.cmd)**. O ficheiro prepara dependências, base e catálogos e chama o iniciador. Nos arranques seguintes, usa `Iniciar-BeachFlag.cmd`.
+
 Requisitos: Node.js 22 ou 24, pnpm 10.13.1 e PostgreSQL (16 ou 18). Docker é uma alternativa ao serviço PostgreSQL instalado.
 
 Numa cópia nova, segue o [guia de instalação](docs/SETUP.md). Num ambiente Windows já configurado, abre **[Iniciar-BeachFlag.cmd](Iniciar-BeachFlag.cmd)**. O iniciador preserva o `.env`, verifica migrations, prepara armazenamento privado e abre o site em [localhost:3000](http://localhost:3000).

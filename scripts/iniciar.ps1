@@ -3,10 +3,15 @@ param([switch]$SemBrowser)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 $browserJob = $null
+$script:beachflagUseInstalledPnpm = $false
 
 function Invoke-Pnpm {
     param([string[]]$CommandArgs)
-    & pnpm.cmd @CommandArgs
+    if ($script:beachflagUseInstalledPnpm) {
+        & pnpm.cmd @CommandArgs
+    } else {
+        & npm.cmd exec --yes --package=pnpm@10.13.1 -- pnpm @CommandArgs
+    }
     if ($LASTEXITCODE -ne 0) { throw "Falhou: pnpm $($CommandArgs -join ' ')" }
 }
 
@@ -14,8 +19,16 @@ try {
     if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
         throw 'Instala Node.js e volta a abrir este ficheiro.'
     }
-    if (-not (Get-Command pnpm.cmd -ErrorAction SilentlyContinue)) {
-        throw 'Instala pnpm (npm install -g pnpm@10.13.1) e tenta novamente.'
+    if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) {
+        throw 'Instala Node.js com npm e tenta novamente.'
+    }
+    $nodeMajor = & node -p "process.versions.node.split('.')[0]"
+    if ($LASTEXITCODE -ne 0 -or $nodeMajor -notin @('22', '24')) {
+        throw 'Usa Node.js 24 ou 22, as versoes suportadas por este projeto.'
+    }
+    if (Get-Command pnpm.cmd -ErrorAction SilentlyContinue) {
+        $pnpmVersion = & pnpm.cmd --version
+        $script:beachflagUseInstalledPnpm = $LASTEXITCODE -eq 0 -and $pnpmVersion -eq '10.13.1'
     }
     if (-not (Test-Path .env)) {
         Copy-Item .env.example .env
@@ -41,6 +54,11 @@ try {
     }
     Invoke-Pnpm -CommandArgs @('install', '--frozen-lockfile')
     Invoke-Pnpm -CommandArgs @('prisma:generate')
+    if ($environmentText -match '(?m)^BEACHFLAG_MANAGED_POSTGRES="?docker-compose"?\s*$') {
+        if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'Abre/instala Docker Desktop para iniciar a base deste projeto.' }
+        & docker compose up -d --wait --wait-timeout 60 postgres
+        if ($LASTEXITCODE -ne 0) { throw 'Abre Docker Desktop e aguarda que PostgreSQL fique pronto.' }
+    }
     Write-Host 'A verificar a base de dados e as migrations...'
     Invoke-Pnpm -CommandArgs @('exec', 'prisma', 'migrate', 'status')
     Write-Host 'A proteger uploads antigos e limpar imagens fora do prazo...'
