@@ -35,6 +35,7 @@ No macOS/Linux, usa `cp .env.example .env`. Copia o segredo gerado para `RATE_LI
 | `RATE_LIMIT_SECRET` | Segredo persistente de pelo menos 32 caracteres para os contadores HMAC |
 | `APP_URL` | `http://localhost:3000` localmente; origem HTTPS real em produção |
 | `LOCAL_ADMIN_BYPASS` | `true` permite administração sem login apenas em desenvolvimento local; `false` exige autenticação |
+| `CAMERA_SNAPSHOT_ALLOWED_HOSTS` | Hostnames HTTPS exatos autorizados para download de imagens; vazio recusa captura remota. Ver [câmaras](CAMERAS.md) |
 | `PRIVATE_UPLOAD_DIR` | Diretório privado persistente; omissão `.local/uploads` |
 | `UPLOAD_RETENTION_DAYS` | Acesso às imagens entre 1 e 365 dias; omissão 30 |
 | `SMTP_*`, `MAIL_FROM` | Envio de emails; pode ficar vazio no desenvolvimento |
@@ -86,7 +87,7 @@ Abre [localhost:3000](http://localhost:3000). A área administrativa fica em `/a
 
 ### Administração local sem login
 
-O `.env.example` ativa `LOCAL_ADMIN_BYPASS="true"`. Num `.env` existente, acrescenta essa linha e reinicia a aplicação. Abre diretamente [o painel](http://localhost:3000/admin) ou [as câmaras](http://localhost:3000/admin/cameras). O painel mostra um aviso e regista alterações como **Administrador local (desenvolvimento)**, sem criar password ou cookie de sessão. As contas e os reports públicos mantêm a autenticação normal.
+O `.env.example` ativa `LOCAL_ADMIN_BYPASS="true"`. Num `.env` existente, acrescenta essa linha e reinicia a aplicação. `pnpm dev` escuta por omissão apenas em `127.0.0.1`. Abre diretamente [o painel](http://localhost:3000/admin) ou [as câmaras](http://localhost:3000/admin/cameras). O painel mostra um aviso e regista alterações como **Administrador local (desenvolvimento)**, sem criar password ou cookie de sessão. As contas e os reports públicos mantêm a autenticação normal.
 
 A opção exige `NODE_ENV=development`, endereços da aplicação e pedido em loopback (`localhost`, `127.0.0.1` ou `::1`), a porta de `APP_URL` e base de dados local. É ignorada em produção e testes. Cada colaborador usa a sua instalação e base; não exponhas este modo através de túneis ou proxies. Para testar o login real, define `LOCAL_ADMIN_BYPASS="false"` e reinicia.
 

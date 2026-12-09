@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -20,6 +20,7 @@
     "prisma:seed": "prisma db seed",
     "beaches:import": "tsx scripts/importar-praias.ts",
     "cameras:discover": "tsx scripts/discover-cameras.ts",
+    "cameras:check-ml": "tsx scripts/check-ml-cameras.ts",
     "cameras:import": "tsx scripts/importar-camaras.ts",
     "ml:demo": "tsx scripts/demo-vision.ts"
   },

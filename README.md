@@ -32,7 +32,7 @@ Em desenvolvimento local, `LOCAL_ADMIN_BYPASS="true"` permite abrir [o painel ad
 | Reports e moderação | Confirmar/reportar no telemóvel, fotografias privadas, rejeição com motivo e correções temporárias auditadas |
 | Contas | Sessões HTTP-only, papéis, recuperação de password, confirmação de email e revogação de sessões; SMTP por configurar no alojamento |
 | Câmaras | Descoberta de fontes, associação a praias, revisão, pré-visualização HLS/vídeo/imagem e amostras manuais |
-| Preparação ML | Interface e mock isolados, apresentação de observações e entrada administrativa protegida; sem modelo real |
+| Preparação ML | [Cinco candidatas para revisão](docs/ML_CAMERAS.md), diagnóstico de playlists, ROI normalizada validada, interface/mock e publicação protegida; sem modelo real |
 | Qualidade | Testes unitários/API, PostgreSQL isolado, Playwright, CI e backup/restauro locais |
 
 Referência da recolha local de 8/12/2026: 766 praias (761 APA + cinco exemplos), 276 páginas de câmaras, 89 candidatas associadas a 73 praias e 187 fontes por associar. **Estes números descrevem a recolha local, não uma instalação nova nem emissões verificadas em permanência.**

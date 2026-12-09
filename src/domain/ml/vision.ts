@@ -4,6 +4,7 @@ export interface FlagVisionInput {
   cameraId: string;
   imageUrl: string;
   capturedAt: Date;
+  // Fractions of the full oriented image: origin top-left, bounds [0, 1].
   roi?: { x: number; y: number; width: number; height: number };
 }
 

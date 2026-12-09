@@ -90,12 +90,14 @@ export function AdminCameraForm({ beaches, camera: existingCamera, source }: Adm
       }
 
       setMessage(isEditing ? "Câmara atualizada." : "Câmara criada.");
-      router.refresh();
-
-      if (!isEditing) {
+      if (isEditing) {
+        router.refresh();
+      } else {
         const payload = (await response.json()) as { camera?: { id: string } };
         if (payload.camera?.id) {
-          router.push(`/admin/cameras/${payload.camera.id}`);
+          // A full document load avoids the stalled RSC navigation observed after creation.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+          window.location.assign(`/admin/cameras/${payload.camera.id}`);
         }
       }
     } catch (submitError) {

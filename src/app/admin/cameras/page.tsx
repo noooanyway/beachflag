@@ -23,6 +23,7 @@ export default async function AdminCamerasPage({ searchParams }: { searchParams:
       {result?.ok ? (
         <div className="grid gap-5">
           <div>
+            <Link className="mr-3 inline-flex h-10 items-center rounded-md border border-ocean-700 px-4 text-sm font-semibold text-ocean-700" href="/admin/cameras/ml-preparation">Preparação ML</Link>
             <Link className="mr-3 inline-flex h-10 items-center rounded-md border border-ocean-700 px-4 text-sm font-semibold text-ocean-700" href="/admin/cameras/discovery">Consultar fontes encontradas</Link>
             <Link
               className="inline-flex h-10 items-center rounded-md bg-ocean-700 px-4 text-sm font-semibold text-white"

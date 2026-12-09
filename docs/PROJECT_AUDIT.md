@@ -40,8 +40,8 @@ Referência da recolha em 8/12: 766 praias locais, 276 páginas de fontes, 89 ca
 
 As prioridades detalhadas estão em [OPEN_ISSUES.md](OPEN_ISSUES.md). Em particular:
 
-- Endurecer a captura remota de snapshots: destinos/redirecionamentos, timeout e limite durante a transferência. A pré-visualização tem proteções específicas, mas não cobre esse caminho.
-- Dataset autorizado, ROI formalizada, avaliação offline, modelo real e abstenção por qualidade.
+- Configurar os hosts autorizados para captura remota: o download já está protegido por HTTPS, allowlist, DNS público fixado, timeout, limite de bytes e recusa de redirects.
+- Dataset autorizado, medição/revisão das ROIs, avaliação offline, modelo real e abstenção por qualidade. Já existe formato normalizado validado pelo servidor.
 - Autenticação própria, idempotência e validação de origem de frames antes de um worker ML autónomo.
 - Monitorização contínua de câmaras, deteção de congelamento e extração controlada de frames HLS.
 - Piloto fechado, verificação de entidades e processo operacional no terreno.
@@ -65,7 +65,14 @@ Nesta revisão foram executados os comandos abaixo. Nenhum ensaio autoriza afirm
 | Ligações locais na documentação | 13 documentos verificados, sem destinos em falta |
 | Pesquisa de padrões de segredos | Sem correspondências nos ficheiros versionados e no histórico local ainda não publicado; não equivale a uma auditoria exaustiva |
 
-## Colaboração
+## Atualização: navegação, captura e preparação ML (9/12, 19:36–19:40 UTC)
+
+- Corrigidos dois fluxos de navegação: abrir praia usa navegação de documento; criar câmara deixou de competir com `router.refresh()` e abre o detalhe por navegação de documento. Editar continua a atualizar a página. Os oito testes gerais de navegação passaram.
+- Proteção de captura remota cobre lista explícita de hosts HTTPS, validação de todos os IPs DNS, ligação fixada aos IPs públicos, TLS obrigatório, rejeição de redirects/compressão/tipos inválidos, prazo total de 10 segundos e 8 MiB durante a leitura. A configuração vazia recusa captura remota.
+- Cinco candidatas para revisão em `/admin/cameras/ml-preparation`, comando `pnpm cameras:check-ml`, contrato de ROI normalizado com validação e guia de recolha/labels. Quatro playlists reconhecidas HTTP 200; Buarcos Estática inconclusiva. Não foram confirmadas visibilidade, hora real da imagem ou autorização; não há dataset real, treino, frames recolhidos ou observações publicadas.
+- Validação desta atualização: 321 testes unitários/API, 20 testes PostgreSQL, oito E2E gerais e dois E2E de administração local passaram. Tipos, lint sem avisos e build de produção também passaram. A página de preparação foi coberta pelo E2E local.
+
+## Colaboração em desenvolvimento
 
 O repositório é público. A participação de JotaFan é para desenvolvimento; não concede acesso à base local, fotografias, emails privados ou conta administrativa do proprietário. O estado do convite e da publicação no GitHub deve ser confirmado pela resposta do GitHub, sem confundir convite pendente com aceitação.
 

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { flagColorSchema } from "@/domain/flags/validation";
 import { cameraCatalogueIssues } from "@/domain/cameras/catalogue";
+import { roiMetadataSchema } from "@/domain/cameras/roi";
 
 export const adminBeachStatusSchema = z.enum(["active", "inactive"]);
 export const cameraModeSchema = z.enum(["fixed", "cyclic", "rotating", "unknown"]);
@@ -19,8 +20,7 @@ const optionalNotesSchema = z
   .optional()
   .transform((value) => (value === "" || value === null ? null : value));
 
-const optionalJsonObjectSchema = z
-  .record(z.string(), z.unknown())
+const optionalJsonObjectSchema = roiMetadataSchema
   .nullable()
   .optional();
 

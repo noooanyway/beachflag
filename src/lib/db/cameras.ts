@@ -14,6 +14,7 @@ import {
   storeCameraSnapshotFile
 } from "@/lib/cameras/snapshot-storage";
 import { prisma } from "./prisma";
+import { downloadCameraSnapshot } from "@/lib/cameras/snapshot-download";
 import { cameraCatalogueIssues } from "@/domain/cameras/catalogue";
 
 const SNAPSHOT_HISTORY_LIMIT = 50;
@@ -204,14 +205,7 @@ export async function captureCameraSnapshot(id: string) {
     badRequest("A câmara não tem snapshotUrl configurada.");
   }
 
-  const response = await fetch(snapshotUrl, { cache: "no-store" });
-
-  if (!response.ok) {
-    badRequest("Não foi possível obter snapshot da URL configurada.");
-  }
-
-  const mimeType = readImageMimeType(response.headers.get("content-type"));
-  const bytes = Buffer.from(await response.arrayBuffer());
+  const { bytes, mimeType } = await downloadCameraSnapshot(snapshotUrl);
   const stored = await storeCameraSnapshotBytes({ bytes, mimeType });
 
   if (!stored.validation.valid) {
@@ -384,16 +378,6 @@ async function hasDuplicateSnapshot(imageHash: string) {
   });
 
   return Boolean(existing);
-}
-
-function readImageMimeType(contentType: string | null) {
-  const mimeType = contentType?.split(";")[0]?.trim().toLowerCase();
-
-  if (!mimeType) {
-    badRequest("A resposta da snapshotUrl não indica um tipo de imagem.");
-  }
-
-  return mimeType;
 }
 
 function resolveCameraUpdateAction(wasActive: boolean, isActive: boolean) {

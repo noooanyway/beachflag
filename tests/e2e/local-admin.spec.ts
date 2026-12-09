@@ -14,6 +14,9 @@ test("painel sem login mostra o modo local nas páginas administrativas", async 
   await expect(page.getByText(/Administração local sem login/)).toBeVisible();
   await page.goto(`/admin/beaches/${beachId}`);
   await expect(page.getByText(/Administração local sem login/)).toBeVisible();
+  await page.goto("/admin/cameras/ml-preparation");
+  await expect(page.getByRole("heading", { name: "Preparação de câmaras para ML", exact: true })).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(5);
   expect((await context.cookies()).some((cookie) => cookie.name === "beachflag_session")).toBe(false);
 });
 

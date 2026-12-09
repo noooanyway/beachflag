@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { BeachSearchAndFilters } from "./beach-search-and-filters";
@@ -248,12 +247,12 @@ function BeachExplorerCard({
     <article className="rounded-lg border border-ocean-100 bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <Link
+          <a
             className="text-lg font-semibold text-ocean-900 hover:text-ocean-700"
             href={`/beaches/${beach.slug}`}
           >
             {beach.name}
-          </Link>
+          </a>
           <p className="mt-1 text-sm text-slate-600">
             {[beach.municipality, beach.country].filter(Boolean).join(", ")}
           </p>
@@ -289,12 +288,12 @@ function BeachExplorerCard({
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link
+        <a
           className="h-9 rounded-md bg-ocean-700 px-3 py-2 text-sm font-semibold text-white"
           href={`/beaches/${beach.slug}`}
         >
           Abrir praia
-        </Link>
+        </a>
         <FavoriteBeachButton
           isFavorite={isFavorite}
           onToggle={onToggleFavorite}

@@ -7,7 +7,7 @@ Este guia permite a um novo colaborador começar sem alterar o motor de confian�
 | Existe | Ainda não existe |
 | --- | --- |
 | Catálogo de fontes e leitor administrativo | Dataset de bandeiras com utilização confirmada e revisão humana |
-| Upload/captura de imagem e ROI JSON manual | Extração automática de frames HLS e seletor visual de ROI |
+| Upload/captura limitada de imagem e ROI JSON manual normalizada/validada | Extração automática de frames HLS e seletor visual de ROI |
 | `FlagVisionProvider`, tipos e `MockFlagVisionProvider` | Deteção real, classificador de cores ou treino |
 | `MLObservation` e apresentação de cor/confiança/idade | Worker de inferência e autenticação própria de serviço |
 | Publicação administrativa protegida e transacional | Deduplicação por frame/modelo e avaliação contínua |
@@ -19,8 +19,8 @@ Este guia permite a um novo colaborador começar sem alterar o motor de confian�
 1. Seguir [SETUP.md](SETUP.md) com uma base local própria.
 2. Executar `pnpm ml:demo`: gera uma imagem sintética e demonstra o contrato mock, sem base de dados, rede ou publicação.
 3. Ler `src/domain/ml/vision.ts`, `publication.ts`, `sourceType.ts` e respetivos testes.
-4. Abrir o admin com a conta de demonstração e importar as fontes depois de importar as praias.
-5. Escolher três a cinco câmaras com mastro visível, confirmar utilização e recolher amostras adequadas.
+4. Abrir o admin pelo modo local sem login (ou conta administrativa) e importar as fontes depois de importar as praias.
+5. Abrir `/admin/cameras/ml-preparation` e seguir [ML_CAMERAS.md](ML_CAMERAS.md): rever as cinco candidatas, confirmar utilização e recolher amostras adequadas. `pnpm cameras:check-ml` repete o diagnóstico técnico sem descarregar frames.
 6. Desenvolver um fornecedor que implemente a interface, inicialmente apenas em testes/offline.
 
 ## Contrato de fornecedor
@@ -33,7 +33,15 @@ interface FlagVisionProvider {
 }
 ```
 
-Entrada: `cameraId`, `imageUrl`, `capturedAt` e ROI opcional (`x`, `y`, `width`, `height`). O tipo da ROI existe, mas faltam unidades, validação e editor visual: formalizar isto antes de depender dela num serviço externo.
+Entrada: `cameraId`, `imageUrl`, `capturedAt` e ROI opcional (`x`, `y`, `width`, `height`). Coordenadas são frações da imagem completa, já orientada, entre 0 e 1, origem no canto superior esquerdo. Largura/altura positivas e retângulo inteiramente dentro da imagem. Em metadata administrativa, identificar `coordinateSystem: "normalized"`; o servidor valida esse formato com `normalizedFlagRoiSchema`. Metadata antiga sem unidade continua legível, mas exige revisão/conversão explícita antes de uso pelo fornecedor. Falta editor visual.
+
+Exemplo **de formato**, não uma ROI medida em qualquer câmara:
+
+```json
+{ "coordinateSystem": "normalized", "x": 0.3, "y": 0.2, "width": 0.1, "height": 0.2 }
+```
+
+Para medir: `x = esquerda / larguraImagem`, `y = topo / alturaImagem`, `width = larguraZona / larguraImagem`, `height = alturaZona / alturaImagem`. Guardar no campo ROI JSON do detalhe da câmara, com referência à amostra nas notas. Rever após mudança de zoom/enquadramento; numa câmara rotativa, uma ROI fixa pode ser inadequada. O fornecedor deve validar a metadata e passar apenas as quatro coordenadas ao contrato, sem presumir que um objeto antigo usa estas unidades.
 
 Saída: `flagColor`, `confidence` entre 0 e 1, `observedAt`, `modelVersion` e `simulated`. O fornecedor não deve escrever em Prisma nem publicar reports; deve poder ser substituído por mock.
 

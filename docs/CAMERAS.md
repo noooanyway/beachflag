@@ -26,11 +26,23 @@ Em **Administração → Câmaras → Consultar fontes encontradas**, pesquisa a
 
 ## Revisão
 
+A área [Preparação ML](http://localhost:3000/admin/cameras/ml-preparation) reúne cinco candidatas versionadas em `src/data/ml-camera-shortlist.json`, com ligação à revisão, estado real de utilização/visibilidade e número de amostras nesta base. Não ativa câmaras nem atribui permissões automaticamente. Para repetir o diagnóstico técnico: `pnpm cameras:check-ml`. O relatório fica em `.local/cameras/ml-shortlist-check.json`, sem tokens temporários, frames ou alterações na base.
+
+Diagnóstico pontual de 9/12/2026 às 19:36 UTC: playlists HLS HTTP 200 para Buarcos/Tamargueira, Matosinhos HD, Carcavelos e Nazaré HD. Buarcos Estática ficou inconclusiva. Playlist sem `ENDLIST` não comprova imagem atual, movimento ou bandeira visível. Todas continuam candidatas, com visibilidade e utilização por confirmar. Ver fontes e critérios em [ML_CAMERAS.md](ML_CAMERAS.md).
+
 Estados: **Por analisar → Em análise → Validada**, ou **Descartada**. Guarda separadamente visibilidade da bandeira e autorização de utilização. A validação exige ligação direta, bandeira visível e utilização autorizada. Só fontes ativas e validadas são apresentadas na consulta pública da praia.
 
 O acesso ao GitHub não atribui papel administrativo na aplicação. Cada instalação tem as suas contas.
 
 ## Leitor no admin
+
+### Captura de uma imagem direta
+
+O download de `snapshotUrl` pelo servidor é independente do leitor de vídeo. Exige HTTPS, certificado válido, porta 443 e hostname **exato** em `CAMERA_SNAPSHOT_ALLOWED_HOSTS` no `.env`, separado por vírgulas. A lista vazia desativa downloads remotos; não impede upload manual nem a pré-visualização do fornecedor.
+
+Exemplo de formato, a substituir pelo hostname autorizado real: `CAMERA_SNAPSHOT_ALLOWED_HOSTS="imagens.fornecedor.example,outro.fornecedor.example"`. Não escrever URLs completas, curingas ou IPs. Depois, reiniciar a aplicação. Acrescentar um hostname não concede direitos sobre as imagens.
+
+Todos os IPs devolvidos pelo DNS têm de ser públicos; a ligação usa apenas os IPs previamente validados, conservando o hostname para TLS. São recusados redirects (incluindo entre hosts autorizados), redes privadas/reservadas, conteúdo comprimido, tipos fora de JPEG/PNG/WebP e respostas maiores que 8 MiB. O prazo de 10 segundos inclui DNS e corpo; a imagem ainda passa por descodificação/normalização e armazenamento privado. Para um redirect legítimo, rever e configurar diretamente o destino final autorizado.
 
 No detalhe da câmara, usa **Abrir pré-visualização**:
 

@@ -1,0 +1,7 @@
+[
+  { "name": "Buarcos — Tamargueira", "sourcePageUrl": "https://beachcam.meo.pt/livecams/figueira-da-foz-tamargueira/", "reason": "Referência de reprodução já testada no painel; rever mastro e movimentos da câmara." },
+  { "name": "Buarcos — Estática", "sourcePageUrl": "https://beachcam.meo.pt/livecams/figueiradafozbuarcosestatica/", "reason": "Candidata a enquadramento fixo, a confirmar visualmente; pode facilitar uma ROI estável." },
+  { "name": "Matosinhos HD", "sourcePageUrl": "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/matosinhos-hd", "reason": "Segundo fornecedor para avaliar diferenças de enquadramento e acesso." },
+  { "name": "Carcavelos", "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-de-carcavelos/", "reason": "Praia urbana para comparar resolução e dimensão da bandeira à distância." },
+  { "name": "Nazaré HD", "sourcePageUrl": "https://www.surftotal.com/camaras-report/nazare/nazare-hd", "reason": "Candidata da praia central; confirmar a associação e evitar confundir com Praia Norte." }
+]
