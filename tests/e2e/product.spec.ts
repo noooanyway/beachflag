@@ -141,3 +141,47 @@ test("as fontes descobertas permitem associar uma praia sem ativar captura ou ML
   await page.goto("/admin/cameras/discovery?query=Rabaçal&status=all");
   await expect(page.getByRole("link", { name: "Rever câmara registada", exact: true })).toHaveAttribute("href", `/admin/cameras/${camera.id}`);
 });
+
+test("o painel reproduz vídeo, distingue pausa e mantém a análise ML em falta", async ({ page, context }) => {
+  await useFixtureSession(context, adminId);
+  const camera = await db.camera.create({ data: { beachId, name: "Pré-visualização E2E", isActive: false, streamUrl: "https://media.example.test/preview.webm" } });
+  await page.goto("/");
+  // Generate a genuine browser-decodable video with changing frames, without
+  // depending on a real webcam or publishing provider media in the test suite.
+  const bytes = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas"); canvas.width = 160; canvas.height = 90;
+    const ctx = canvas.getContext("2d")!;
+    const stream = canvas.captureStream(10);
+    const recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp8" });
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (event) => chunks.push(event.data);
+    let frame = 0;
+    const timer = setInterval(() => { ctx.fillStyle = frame++ % 2 ? "#009966" : "#006699"; ctx.fillRect(0, 0, 160, 90); }, 100);
+    recorder.start();
+    await new Promise((resolve) => setTimeout(resolve, 8000));
+    await new Promise<void>((resolve) => { recorder.onstop = () => resolve(); recorder.stop(); });
+    clearInterval(timer); stream.getTracks().forEach((track) => track.stop());
+    return Array.from(new Uint8Array(await new Blob(chunks, { type: "video/webm" }).arrayBuffer()));
+  });
+  await page.route("https://media.example.test/preview.webm", (route) => route.fulfill({ contentType: "video/webm", body: Buffer.from(bytes) }));
+  await page.goto(`/admin/cameras/${camera.id}`);
+  await expect(page.getByText("Sem análise ML", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Abrir pré-visualização", exact: true }).click();
+  await expect(page.getByText("Vídeo em reprodução · 160 × 90", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Atualidade da imagem não verificada/)).toBeVisible();
+  await page.getByLabel("Vídeo da câmara", { exact: true }).evaluate((element: HTMLVideoElement) => element.pause());
+  await expect(page.getByText("Reprodução em pausa · 160 × 90", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Parar pré-visualização" }).click();
+  await expect(page.getByLabel("Vídeo da câmara", { exact: true })).toHaveCount(0);
+  expect(await db.mLObservation.count({ where: { cameraId: camera.id } })).toBe(0);
+  expect(await db.cameraSnapshot.count({ where: { cameraId: camera.id } })).toBe(0);
+  await db.mLObservation.create({ data: { cameraId: camera.id, flagColor: "red", confidence: 0.9, observedAt: new Date(Date.now() - 3 * 60_000), rawPayload: { modelVersion: "future-provider-test" } } });
+  await page.reload();
+  await expect(page.getByText("Sem análise ML recente", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Última cor observada:/)).toContainText("Vermelha");
+  await db.mLObservation.create({ data: { cameraId: camera.id, flagColor: "green", confidence: 0.99, observedAt: new Date(), rawPayload: { modelVersion: "mock-provider", simulated: true } } });
+  await page.reload();
+  await expect(page.getByText("Simulação — sem deteção real", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Cor indicada pela análise:/)).toHaveCount(0);
+  await page.screenshot({ path: ".local/cameras/preview-e2e.png", fullPage: false });
+});

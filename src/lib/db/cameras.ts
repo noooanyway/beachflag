@@ -97,6 +97,10 @@ export async function getAdminCameraDetail(id: string) {
       snapshots: {
         orderBy: { capturedAt: "desc" },
         take: SNAPSHOT_HISTORY_LIMIT
+      },
+      mlObservations: {
+        orderBy: { observedAt: "desc" },
+        take: 1
       }
     }
   });
@@ -460,8 +464,11 @@ function serializeCameraDetail(
       beach: true;
       snapshots: true;
     };
-  }>
+  }> & { mlObservations?: Array<{ flagColor: string; confidence: number; observedAt: Date; rawPayload: Prisma.JsonValue }> }
 ) {
+  const observation = camera.mlObservations?.[0];
+  const payload = observation?.rawPayload && typeof observation.rawPayload === "object" && !Array.isArray(observation.rawPayload) ? observation.rawPayload : null;
+  const modelVersion = typeof payload?.modelVersion === "string" ? payload.modelVersion : null;
   return {
     id: camera.id,
     beachId: camera.beachId,
@@ -479,6 +486,10 @@ function serializeCameraDetail(
     notes: camera.notes,
     roiMetadata: camera.roiMetadata,
     lastSnapshotAt: camera.lastSnapshotAt,
+    latestVision: observation ? {
+      flagColor: observation.flagColor, confidence: observation.confidence, observedAt: observation.observedAt, modelVersion,
+      simulated: payload?.simulated === true || Boolean(modelVersion && /^(mock|demo|simulat)/i.test(modelVersion))
+    } : null,
     snapshots: camera.snapshots.map(serializeCameraSnapshot)
   };
 }

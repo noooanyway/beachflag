@@ -9,6 +9,7 @@ import { getAdminBeachOptions } from "@/lib/db/admin";
 import { getAdminCameraDetail } from "@/lib/db/cameras";
 import { formatRelativeTime } from "@/lib/ui/format";
 import { CAMERA_CATALOGUE_LABELS, CAMERA_VISIBILITY_LABELS, CAMERA_PERMISSION_LABELS } from "@/domain/cameras/catalogue";
+import { AdminCameraPreview } from "@/components/admin/admin-camera-preview";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,7 @@ export default async function AdminCameraDetailPage({
     >
       {result?.ok ? (
         <div className="grid gap-6">
+          <AdminCameraPreview key={result.camera.id} cameraId={result.camera.id} sourcePageUrl={result.camera.sourcePageUrl} usagePermission={result.camera.usagePermission} observation={result.camera.latestVision} />
           <section className="rounded-lg border border-ocean-100 bg-white p-5 text-sm text-slate-700 shadow-sm">
             <div className="grid gap-2">
               <p><span className="font-medium text-slate-900">Recolha:</span> {CAMERA_CATALOGUE_LABELS[result.camera.catalogueStatus]}</p>

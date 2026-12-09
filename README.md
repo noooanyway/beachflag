@@ -539,6 +539,39 @@ existe utilizador autenticado e recalcula o estado da praia.
 
 ## Câmaras e snapshots
 
+### Pré-visualização e diagnóstico (9/12/2026)
+
+No detalhe de uma câmara, **Abrir pré-visualização** abre um leitor compacto.
+São suportados vídeo direto do navegador, HLS com `hls.js` e imagem direta.
+Sem ligação configurada, um adaptador consulta a página pública de MEO Beachcam
+ou Surftotal e extrai a ligação do leitor. Esta operação não executa JavaScript
+do fornecedor nem descarrega imagens/vídeo no servidor. As ligações temporárias
+são resolvidas novamente a cada abertura e não são guardadas na base de dados.
+NetMadeira e outros fornecedores exigem atualmente uma ligação direta configurada.
+
+`POST /api/admin/cameras/:id/preview` exige administrador ativo, verifica a origem,
+limita a frequência e devolve resposta privada sem cache. A consulta de páginas
+aceita apenas domínios/caminhos conhecidos, tem timeout e limite de tamanho e não
+segue redirecionamentos. O vídeo é pedido pelo navegador diretamente ao fornecedor;
+não há proxy para contornar CORS, autenticação ou restrições de acesso.
+
+O diagnóstico distingue espera por imagem, reprodução, pausa, falta de avanço
+durante mais de 15 segundos, erro e atraso superior a dois minutos quando há
+`PROGRAM-DATE-TIME`. A classificação live/gravado vem do manifesto HLS quando
+acessível. Sem timestamp fiável, a atualidade fica por verificar. Reprodução não
+prova imagens atuais: um vídeo pode repetir imagens ou conter um relógio incorreto.
+Imagem carregada também não prova uma captura recente. O teste termina ao parar
+ou sair da página; não existe monitorização contínua fora do painel.
+
+A área **Bandeira observada pela câmara** mostra a última `MLObservation` guardada,
+com cor, confiança e idade, distinguindo observações antigas (mais de dois minutos)
+e simulações. **Atualizar observações** volta a consultar os dados guardados sem
+executar ML; o estado de antiguidade expira mesmo deixando o painel aberto.
+Ainda não há fornecedor real configurado. A interface
+`FlagVisionProvider` e `MockFlagVisionProvider` preparam essa integração; o mock
+devolve `unknown`, confiança zero e `simulated: true`, sem publicar reports.
+Abrir o leitor não executa análise nem muda o estado público da praia.
+
 O catálogo em `/admin/cameras` permite rever as fontes por praia. A página
 `/admin/cameras/discovery` mostra fontes encontradas, cobertura, sugestões de
 associação e ligações para registar uma fonte com os dados preenchidos.

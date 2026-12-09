@@ -4,6 +4,7 @@ export interface RateLimitRule {
 }
 
 export const RATE_LIMITS = {
+  cameraPreview: { limit: 20, windowSeconds: 60 },
   loginNetwork: { limit: 30, windowSeconds: 15 * 60 },
   loginEmail: { limit: 10, windowSeconds: 15 * 60 },
   registerNetwork: { limit: 5, windowSeconds: 60 * 60 },
