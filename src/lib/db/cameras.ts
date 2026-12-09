@@ -15,6 +15,7 @@ import {
 } from "@/lib/cameras/snapshot-storage";
 import { prisma } from "./prisma";
 import { downloadCameraSnapshot } from "@/lib/cameras/snapshot-download";
+import { cameraLocationSchema } from "@/domain/cameras/location";
 import { cameraCatalogueIssues } from "@/domain/cameras/catalogue";
 
 const SNAPSHOT_HISTORY_LIMIT = 50;
@@ -62,6 +63,8 @@ export async function createAdminCamera(input: unknown, actorUserId?: string) {
         name: data.name,
         provider: normalizeOptionalString(data.provider),
         sourcePageUrl: data.sourcePageUrl,
+        latitude: data.latitude, longitude: data.longitude,
+        locationVerified: data.locationVerified, locationNotes: data.locationNotes,
         catalogueStatus: data.catalogueStatus,
         flagVisibility: data.flagVisibility,
         usagePermission: data.usagePermission,
@@ -126,6 +129,11 @@ export async function updateAdminCamera(id: string, input: unknown, actorUserId?
     }
     const issues = cameraCatalogueIssues({ ...current, ...data });
     if (issues.length) badRequest(issues.join(" "));
+    cameraLocationSchema.parse({
+      latitude: data.latitude === undefined ? current.latitude : data.latitude,
+      longitude: data.longitude === undefined ? current.longitude : data.longitude,
+      locationVerified: data.locationVerified ?? current.locationVerified,
+    });
 
     if (data.beachId) {
       const beach = await tx.beach.findUnique({
@@ -144,6 +152,8 @@ export async function updateAdminCamera(id: string, input: unknown, actorUserId?
         beachId: data.beachId,
         name: data.name,
         sourcePageUrl: data.sourcePageUrl,
+        latitude: data.latitude, longitude: data.longitude,
+        locationVerified: data.locationVerified, locationNotes: data.locationNotes,
         catalogueStatus: data.catalogueStatus,
         flagVisibility: data.flagVisibility,
         usagePermission: data.usagePermission,
@@ -176,7 +186,9 @@ export async function updateAdminCamera(id: string, input: unknown, actorUserId?
         action: resolveCameraUpdateAction(current.isActive, camera.isActive),
         notes: "Câmara editada no painel admin.",
         metadata: { cameraId: camera.id, catalogueStatus: camera.catalogueStatus,
-          previousCatalogueStatus: current.catalogueStatus }
+          previousCatalogueStatus: current.catalogueStatus,
+          previousLocation: { latitude: current.latitude, longitude: current.longitude, verified: current.locationVerified, notes: current.locationNotes },
+          location: { latitude: camera.latitude, longitude: camera.longitude, verified: camera.locationVerified, notes: camera.locationNotes } }
       }
     });
 
@@ -438,7 +450,9 @@ function serializeCameraListItem(
     lastSnapshotAt: camera.lastSnapshotAt,
     latestSnapshot: camera.snapshots[0]
       ? serializeCameraSnapshot(camera.snapshots[0])
-      : null
+      : null,
+    latitude: camera.latitude, longitude: camera.longitude,
+    locationVerified: camera.locationVerified, locationNotes: camera.locationNotes,
   };
 }
 
@@ -474,6 +488,8 @@ function serializeCameraDetail(
       flagColor: observation.flagColor, confidence: observation.confidence, observedAt: observation.observedAt, modelVersion,
       simulated: payload?.simulated === true || Boolean(modelVersion && /^(mock|demo|simulat)/i.test(modelVersion))
     } : null,
+    latitude: camera.latitude, longitude: camera.longitude,
+    locationVerified: camera.locationVerified, locationNotes: camera.locationNotes,
     snapshots: camera.snapshots.map(serializeCameraSnapshot)
   };
 }

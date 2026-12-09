@@ -33,7 +33,7 @@ Em desenvolvimento local, `LOCAL_ADMIN_BYPASS="true"` permite abrir [o painel ad
 | Praias e mapa | Importação APA, pesquisa/filtros, Leaflet/OpenStreetMap, agrupamento de marcadores e regiões |
 | Reports e moderação | Confirmar/reportar no telemóvel, fotografias privadas, rejeição com motivo e correções temporárias auditadas |
 | Contas | Sessões HTTP-only, papéis, recuperação de password, confirmação de email e revogação de sessões; SMTP por configurar no alojamento |
-| Câmaras | Descoberta de fontes, associação a praias, revisão, pré-visualização HLS/vídeo/imagem e amostras manuais |
+| Câmaras | [Mapa administrativo](http://localhost:3000/admin/cameras/map) com filtros, origem das coordenadas e localização auditada; descoberta, revisão, pré-visualização e amostras |
 | Preparação ML | [Cinco candidatas para revisão](docs/ML_CAMERAS.md), diagnóstico de playlists, ROI normalizada validada, interface/mock e publicação protegida; sem modelo real |
 | Qualidade | Testes unitários/API, PostgreSQL isolado, Playwright, CI e backup/restauro locais |
 

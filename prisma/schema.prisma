@@ -434,6 +434,10 @@ model Camera {
   name           String
   provider       String?
   sourcePageUrl  String?
+  latitude       Float?
+  longitude      Float?
+  locationVerified Boolean        @default(false)
+  locationNotes  String?
   catalogueStatus CameraCatalogueStatus @default(candidate)
   flagVisibility CameraFlagVisibility @default(unknown)
   usagePermission CameraUsagePermission @default(unknown)

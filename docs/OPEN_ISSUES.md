@@ -18,6 +18,7 @@ Revisão: 9 de dezembro de 2026. Apenas limitações ainda relevantes; itens res
 | PILOT-01 | Falta piloto fechado e verificação de entidades no terreno | Uma ou duas praias, responsáveis, horários, mudanças e cobertura medidos |
 | CAM-02 | Diagnóstico só enquanto o painel está aberto; não deteta imagem congelada com vídeo a avançar | Worker com quotas, retentativas, data/qualidade e deteção de repetição sem falsos alertas |
 | CAM-03 | Parte das fontes não está associada/revista; não há disponibilidade garantida | Revisão humana de praia/enquadramento e fontes úteis priorizadas |
+| CAM-04 | O mapa distingue coordenadas próprias, fornecedor e aproximação pela praia, mas as posições físicas existentes continuam por confirmar; direção/campo de visão não estão medidos | Confirmar posição, fonte/data/método, direção e variações de zoom/rotação; não desenhar cobertura sem dados |
 | ML-02 | Não há modelo/dataset real, editor visual da ROI ou métricas de avaliação; já existe contrato normalizado validado para ROI | Entregas do [guia ML](ML_HANDOFF.md), com abstenção e testes por câmara/dia |
 | UI-01 | Câmaras/fontes não têm paginação de servidor; o catálogo cresce | Paginação/filtros consistentes e medição antes de escalar |
 | UI-02 | Favoritos só no browser; sem PWA, notificações ou sincronização | Definir necessidade com o piloto antes de implementar |

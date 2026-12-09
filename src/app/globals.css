@@ -88,6 +88,16 @@ body {
 }
 
 .beach-map-popup { min-width: 180px; }
+.camera-map-marker, .camera-map-legend { background: #d97706; color: white; border: 2px solid white; border-radius: 50%; box-shadow: 0 1px 5px #0f172a66; }
+.camera-map-marker { display: grid; place-items: center; font-size: 19px; }
+.camera-map-legend { display: inline-block; width: 15px; height: 15px; }
+.camera-map-marker--reviewing { background: #2563eb; }
+.camera-map-marker--validated { background: #0f766e; }
+.camera-map-marker--discarded { background: #64748b; }
+.camera-map-marker--unregistered { background: #9333ea; }
+.camera-map-marker--confirmed { outline: 3px solid #0f172a; outline-offset: 2px; }
+section:fullscreen .camera-map-canvas { height: calc(100dvh - 220px); }
+section:fullscreen { overflow: auto; }
 .beach-map-popup strong { font-size: 16px; }
 .beach-map-popup p { margin: 6px 0; color: #475569; }
 .beach-map-popup a {

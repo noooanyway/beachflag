@@ -26,6 +26,11 @@ Usar uma base local de desenvolvimento. As ações de report, moderação, revis
 
 ## 3. Câmaras
 
+- [ ] Abrir **Mapa de câmaras**; confirmar contadores de pontos localizáveis/sem coordenadas e a distinção fornecedor/praia/posição confirmada.
+- [ ] Pesquisar uma praia, filtrar fornecedor/região/revisão; selecionar fontes por associar e verificar que continuam acessíveis pela lista mesmo sem ponto.
+- [ ] Aproximar fontes coincidentes até se separarem, consultar detalhes, escala, coordenadas do cursor e ecrã inteiro. Verificar cartografia em desktop e telemóvel.
+- [ ] Só com uma localização conhecida, guardar o par WGS84, método/fonte/data e confirmação; verificar alteração no mapa e posição anterior/nova na auditoria. Para ensaios, usar a base E2E e coordenadas sintéticas.
+
 - [ ] Em fontes encontradas, procurar uma fonte e confirmar a associação geográfica.
 - [ ] Abrir o detalhe de uma câmara; a captura automática começa desativada numa candidata.
 - [ ] Usar **Abrir pré-visualização** numa fonte compatível. O vídeo pode falhar por rede, codec, token ou fornecedor sem que a câmara esteja offline.

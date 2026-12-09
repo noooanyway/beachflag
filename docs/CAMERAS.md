@@ -24,7 +24,25 @@ A importação associa automaticamente apenas correspondências únicas por nome
 
 Em **Administração → Câmaras → Consultar fontes encontradas**, pesquisa a fonte e usa **Associar praia e rever fonte**. Confirma a praia e o enquadramento; sugestões não comprovam que a câmara a mostre.
 
-## Revisão
+## Mapa administrativo
+
+Em **Administração → Câmaras → Mapa de câmaras** (`/admin/cameras/map`), o mapa reúne câmaras registadas e páginas descobertas ainda por associar. Pesquisa por nome, praia, concelho ou fornecedor; filtra por revisão, fornecedor, região, registo e origem das coordenadas. As fontes sem coordenadas aparecem na lista e no contador, sem um ponto inventado no mapa.
+
+Referência local de 9/12: 276 fontes no conjunto, 89 registadas, 186 com ponto do fornecedor, 20 aproximadas pela praia e 70 sem coordenadas. São pontos de referência, não 206 instalações físicas confirmadas nem emissões verificadas. Uma instalação nova depende dos catálogos importados.
+
+Há zoom até 19 (conforme a cartografia disponível), escala métrica, coordenadas do cursor, enquadramento dos resultados, ecrã inteiro e agrupamento de pontos. Ao aproximar, fontes na mesma posição separam-se através do agrupamento do Leaflet, sem alterar as coordenadas guardadas. As cores representam **revisão da fonte**, não bandeiras nem disponibilidade em direto. O contorno duplo identifica uma posição assinalada como confirmada por administração.
+
+Prioridade da localização: coordenadas próprias da câmara → coordenadas do fornecedor por confirmar → ponto aproximado da praia associada. O centro da imagem ou da praia não é necessariamente o local da instalação física. Coordenadas com seis casas decimais são um formato de apresentação, não uma garantia de precisão.
+
+No detalhe da câmara, o campo **Localização física da câmara** guarda latitude/longitude WGS84 em graus decimais, confirmação e notas sobre método/fonte/data. Latitude e longitude são obrigatoriamente um par; para remover, limpar ambos e desmarcar confirmação. Guardar regista o administrador e a posição anterior/nova na auditoria. As coordenadas iniciais de todas as câmaras existentes continuam vazias; nenhuma migração declarou uma posição como confirmada.
+
+Selecionar um ponto mostra praia/concelho, fornecedor, coordenadas e origem, revisão, enquadramento, visibilidade, utilização, ligações configuradas, amostras e notas. Fontes registadas têm leitor sob pedido e acesso à revisão; fontes não associadas têm ligação ao catálogo de associação. O leitor usa a observação ML mais recente quando existe, mas só verifica reprodução durante a sessão. Não há deteção automática de avarias ou monitorização em segundo plano.
+
+Por confirmar no terreno/fornecedor: posição física, direção e campo de visão, zoom/rotação e visibilidade real do mastro. O mapa não apresenta um cone de cobertura inventado. Imagens de satélite não foram acrescentadas; a cartografia usa o fornecedor/configuração já existente, com atribuição OpenStreetMap por omissão.
+
+Instalações existentes devem parar a app, executar `pnpm prisma:generate` e `pnpm exec prisma migrate deploy`, e voltar a iniciar. A migration `20261209203000_camera_location` só acrescenta campos e uma restrição de coordenadas válidas; preserva os registos existentes.
+
+## Revisão das fontes
 
 A área [Preparação ML](http://localhost:3000/admin/cameras/ml-preparation) reúne cinco candidatas versionadas em `src/data/ml-camera-shortlist.json`, com ligação à revisão, estado real de utilização/visibilidade e número de amostras nesta base. Não ativa câmaras nem atribui permissões automaticamente. Para repetir o diagnóstico técnico: `pnpm cameras:check-ml`. O relatório fica em `.local/cameras/ml-shortlist-check.json`, sem tokens temporários, frames ou alterações na base.
 

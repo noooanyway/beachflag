@@ -2,6 +2,7 @@ import { z } from "zod";
 import { flagColorSchema } from "@/domain/flags/validation";
 import { cameraCatalogueIssues } from "@/domain/cameras/catalogue";
 import { roiMetadataSchema } from "@/domain/cameras/roi";
+import { cameraLocationFields, cameraLocationSchema } from "@/domain/cameras/location";
 
 export const adminBeachStatusSchema = z.enum(["active", "inactive"]);
 export const cameraModeSchema = z.enum(["fixed", "cyclic", "rotating", "unknown"]);
@@ -78,6 +79,7 @@ export const cameraFlagVisibilitySchema = z.enum(["unknown", "visible", "not_vis
 export const cameraUsagePermissionSchema = z.enum(["unknown", "allowed", "denied"]);
 
 export const createAdminCameraSchema = z.object({
+  ...cameraLocationFields,
   beachId: z.string().trim().min(1),
   name: z.string().trim().min(2).max(120),
   provider: z.string().trim().max(120).nullable().optional(),
@@ -92,10 +94,12 @@ export const createAdminCameraSchema = z.object({
   notes: optionalNotesSchema,
   roiMetadata: optionalJsonObjectSchema
 }).superRefine((camera, context) => {
+  if (!cameraLocationSchema.safeParse(camera).success) context.addIssue({ code: "custom", message: "Indica latitude e longitude em conjunto antes de confirmar a posição." });
   for (const message of cameraCatalogueIssues(camera)) context.addIssue({ code: "custom", message });
 });
 
 export const updateAdminCameraSchema = z.object({
+  ...cameraLocationFields,
   beachId: z.string().trim().min(1).optional(),
   name: z.string().trim().min(2).max(120).optional(),
   provider: z.string().trim().max(120).nullable().optional(),

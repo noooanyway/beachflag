@@ -50,6 +50,12 @@ Os contadores são persistentes e atómicos. Sem proxy confiável configurado, o
 
 `GET /api/admin/beaches` aceita `query`, `status`, `page`, `pageSize` (máximo 100) e devolve `beaches` e `pagination`. A listagem de câmaras aceita pesquisa e estado de recolha; não tem paginação própria nesta versão.
 
+## Localização administrativa das câmaras
+
+Os objetos administrativos de câmara incluem `latitude`, `longitude`, `locationVerified` e `locationNotes`. `POST/PATCH` permitem editar estes campos: latitude entre -90 e 90, longitude entre -180 e 180, ambas em graus decimais WGS84. Um par incompleto ou confirmação sem coordenadas é recusado; para limpar, enviar ambas como `null` e `locationVerified: false`. O PATCH valida a combinação com os valores existentes. A auditoria da edição regista posição anterior/nova e o ator. Estes campos não são acrescentados à resposta pública de praia.
+
+O mapa em `/admin/cameras/map` combina no servidor os registos e o catálogo de fontes e identifica a origem de cada ponto. Coordenadas do fornecedor ou da praia nunca são promovidas a confirmação física automaticamente.
+
 ## Exemplo público sem escrita
 
 ```powershell

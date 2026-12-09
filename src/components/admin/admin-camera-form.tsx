@@ -25,6 +25,10 @@ interface CameraFormValue {
   isActive: boolean;
   notes: string | null;
   roiMetadata: unknown;
+  latitude?: number | null;
+  longitude?: number | null;
+  locationVerified?: boolean;
+  locationNotes?: string | null;
 }
 
 interface AdminCameraFormProps {
@@ -41,7 +45,7 @@ const CAMERA_MODES = [
 ];
 
 export function AdminCameraForm({ beaches, camera: existingCamera, source }: AdminCameraFormProps) {
-  const camera = existingCamera ?? (source ? { ...source, catalogueStatus: "candidate", flagVisibility: "unknown", usagePermission: "unknown", snapshotUrl: null, streamUrl: null, mode: "unknown", isActive: false, roiMetadata: null } : undefined);
+  const camera: CameraFormValue | undefined = existingCamera ?? (source ? { ...source, catalogueStatus: "candidate", flagVisibility: "unknown", usagePermission: "unknown", snapshotUrl: null, streamUrl: null, mode: "unknown", isActive: false, roiMetadata: null } : undefined);
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -65,6 +69,10 @@ export function AdminCameraForm({ beaches, camera: existingCamera, source }: Adm
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             beachId: formData.get("beachId"),
+            latitude: formData.get("latitude") === "" ? null : Number(formData.get("latitude")),
+            longitude: formData.get("longitude") === "" ? null : Number(formData.get("longitude")),
+            locationVerified: formData.get("locationVerified") === "on",
+            locationNotes: formData.get("locationNotes") || null,
             name: formData.get("name"),
             provider: formData.get("provider") || null,
             sourcePageUrl: formData.get("sourcePageUrl") || null,
@@ -118,6 +126,16 @@ export function AdminCameraForm({ beaches, camera: existingCamera, source }: Adm
       </h2>
       <p className="mt-2 text-sm leading-6 text-slate-600">Começa pela página onde encontraste a câmara. As ligações diretas e a zona da bandeira podem ser configuradas depois. Guardar uma fonte não inicia recolha automática nem análise ML.</p>
       <form className="mt-4 grid gap-4" onSubmit={handleSubmit}>
+        <fieldset className="grid gap-3 rounded-lg border p-4">
+          <legend className="px-2 font-semibold">Localização física da câmara</legend>
+          <p className="text-sm text-slate-600">Coordenadas WGS84 em graus decimais. Não copies o ponto da praia como se fosse a posição da câmara. Deixa vazio se não souberes.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-sm">Latitude da câmara<input className="rounded border p-2" type="number" step="any" min="-90" max="90" name="latitude" defaultValue={camera?.latitude ?? ""} /></label>
+            <label className="grid gap-1 text-sm">Longitude da câmara<input className="rounded border p-2" type="number" step="any" min="-180" max="180" name="longitude" defaultValue={camera?.longitude ?? ""} /></label>
+          </div>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="locationVerified" defaultChecked={camera?.locationVerified ?? false} />Posição física confirmada</label>
+          <label className="grid gap-1 text-sm">Como foi confirmada a localização?<input className="rounded border p-2" name="locationNotes" maxLength={500} defaultValue={camera?.locationNotes ?? ""} placeholder="Fonte, data e método de confirmação" /></label>
+        </fieldset>
         <label className="grid gap-2 text-sm font-medium text-slate-800">
           Praia
           <select

@@ -113,6 +113,11 @@ describe.skipIf(!databaseUrl)("moderation, private media and account lifecycle i
     const mlBefore = await db.mLObservation.count();
     const camera = await createAdminCamera({ beachId: beach.id, name: "Câmara candidata de teste", sourcePageUrl: "https://example.test/praia", provider: "Fornecedor de teste" }, moderator.id);
     expect(camera).toMatchObject({ catalogueStatus: "candidate", isActive: false, snapshotUrl: null });
+    await expect(updateAdminCamera(camera.id, { latitude: 38.7 }, moderator.id)).rejects.toThrow();
+    await updateAdminCamera(camera.id, { latitude: 38.7, longitude: -9.2, locationVerified: true, locationNotes: "Posição sintética do teste" }, moderator.id);
+    expect(await db.camera.findUniqueOrThrow({ where: { id: camera.id } })).toMatchObject({ latitude: 38.7, longitude: -9.2, locationVerified: true });
+    await expect(updateAdminCamera(camera.id, { latitude: null }, moderator.id)).rejects.toThrow();
+    await updateAdminCamera(camera.id, { latitude: null, longitude: null, locationVerified: false }, moderator.id);
     expect((await getBeachDetail(beach.id)).cameras).toHaveLength(0);
     expect(await db.moderationEvent.count({ where: { action: "camera_created", actorUserId: moderator.id, beachId: beach.id } })).toBe(1);
     await expect(updateAdminCamera(camera.id, { catalogueStatus: "validated" }, moderator.id)).rejects.toThrow();

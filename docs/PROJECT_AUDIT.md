@@ -72,7 +72,16 @@ Nesta revisão foram executados os comandos abaixo. Nenhum ensaio autoriza afirm
 - Cinco candidatas para revisão em `/admin/cameras/ml-preparation`, comando `pnpm cameras:check-ml`, contrato de ROI normalizado com validação e guia de recolha/labels. Quatro playlists reconhecidas HTTP 200; Buarcos Estática inconclusiva. Não foram confirmadas visibilidade, hora real da imagem ou autorização; não há dataset real, treino, frames recolhidos ou observações publicadas.
 - Validação desta atualização: 321 testes unitários/API, 20 testes PostgreSQL, oito E2E gerais e dois E2E de administração local passaram. Tipos, lint sem avisos e build de produção também passaram. A página de preparação foi coberta pelo E2E local.
 
-## Colaboração em desenvolvimento
+## Atualização: mapa administrativo de câmaras (9/12)
+
+- Nova área `/admin/cameras/map`, acessível pelo catálogo: 276 fontes no conjunto local, 206 com referência geográfica (186 do fornecedor e 20 da praia), 70 sem coordenadas e nenhuma posição física confirmada automaticamente.
+- Pesquisa/filtros, agrupamento e separação de pontos coincidentes, zoom até 19, escala, coordenadas do cursor, ecrã inteiro, lista acessível sem cartografia e painel de detalhe com leitor sob pedido. As cores indicam revisão e não bandeira/disponibilidade.
+- Campos opcionais de posição própria WGS84, confirmação e notas; validação de pares/limites no domínio e na base; edição auditada com localização anterior/nova. A migration acrescenta campos sem substituir dados existentes e já foi aplicada à instalação local. A resposta pública da praia não divulga os novos campos.
+- Validação: 338 testes unitários/API, 20 testes PostgreSQL, oito E2E gerais e quatro E2E locais passaram. Tipos, lint e build de produção passaram. Navegação e formulário foram verificados; um problema de nome acessível dos filtros foi corrigido e os testes repetidos com sucesso.
+- Inspeção visual em 1440 px e 390 px, sem overflow horizontal; cartografia OSM respondeu HTTP 200 e carregou, e o modo de ecrã inteiro foi verificado no Chromium. Capturas ficam apenas em `.local/cameras/admin-camera-map-*.png`. Não foram modificadas posições reais para a demonstração.
+- Pendente relevante: confirmar instalação física e direção/campo de visão das câmaras (`CAM-04`), sem inventar setores de cobertura ou posições para fontes sem dados. Não foi acrescentada camada de satélite ou monitorização contínua.
+
+## Colaboração e primeiro arranque
 
 Primeiro arranque Windows simplificado: `Preparar-BeachFlag.cmd` verifica Node 22/24 e Docker quando necessário, usa pnpm fixado pelo npm sem alterar a instalação global, preserva `.env`, recusa bases remotas, prepara PostgreSQL numa instalação Docker nova, aplica migrations existentes e importa catálogos. Depois chama o iniciador; nos arranques seguintes, o iniciador religa apenas o Compose marcado no `.env` pelo preparador. O Compose publica PostgreSQL só em loopback e tem healthcheck.
 
