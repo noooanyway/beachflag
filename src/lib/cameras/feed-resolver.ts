@@ -8,12 +8,42 @@ interface PreviewCamera {
   usagePermission: string;
 }
 
+// The public Beachcam player obtains this short-lived signature before opening
+// its HLS URL. Use that same access flow; never invent signatures or relay media.
+async function authorizeBeachcamFeed(value: string) {
+  const url = new URL(value);
+  if (!["video-auth1.iol.pt", "video-auth2.iol.pt"].includes(url.hostname) ||
+      !/^\/auth-beachcam\/[a-zA-Z0-9_-]+\/(?:playlist|chunklist|clip)\.m3u8$/.test(url.pathname)) return value;
+  for (const endpoint of ["/api/video-token", "/api/livecam/access"]) {
+    const response = await fetch(`https://beachcam.meo.pt${endpoint}`, {
+      redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10_000), headers: { Accept: "text/plain" },
+    }).catch(() => null);
+    if (!response?.ok || !response.body) { await response?.body?.cancel().catch(() => undefined); continue; }
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = []; let size = 0;
+    try {
+      while (true) {
+        const { done, value: chunk } = await reader.read();
+        if (done) break;
+        size += chunk.byteLength;
+        if (size > 8192) badRequest("A resposta de acesso do Beachcam excede o tamanho permitido.");
+        chunks.push(chunk);
+      }
+    } finally { await reader.cancel().catch(() => undefined); }
+    const token = Buffer.concat(chunks).toString("utf8").trim();
+    if (!/^[a-zA-Z0-9+/_=%-]{16,8192}$/.test(token)) continue;
+    url.searchParams.set("wmsAuthSign", token);
+    return url.toString();
+  }
+  badRequest("Não foi possível obter a autorização temporária do leitor Beachcam. A câmara pode continuar disponível na página do fornecedor.");
+}
+
 export async function resolveCameraFeed(camera: PreviewCamera) {
   if (camera.usagePermission === "denied") badRequest("Esta fonte está marcada como utilização não autorizada.");
   if (camera.streamUrl) {
     const url = safePreviewUrl(camera.streamUrl);
     if (!url) badRequest("Ligação de vídeo inválida.");
-    return { kind: "video" as const, url, origin: "configured" as const, resolvedAt: new Date().toISOString() };
+    return { kind: "video" as const, url: await authorizeBeachcamFeed(url), origin: "configured" as const, resolvedAt: new Date().toISOString() };
   }
   if (camera.snapshotUrl) {
     const url = safePreviewUrl(camera.snapshotUrl);
@@ -42,5 +72,5 @@ export async function resolveCameraFeed(camera: PreviewCamera) {
   } finally { await reader.cancel().catch(() => undefined); }
   const url = extractProviderFeed(page.toString(), html);
   if (!url) badRequest("A página respondeu, mas não foi encontrada uma ligação de vídeo compatível. Isto não confirma que a câmara esteja offline.");
-  return { kind: "video" as const, url, origin: "provider_page" as const, resolvedAt: new Date().toISOString() };
+  return { kind: "video" as const, url: await authorizeBeachcamFeed(url), origin: "provider_page" as const, resolvedAt: new Date().toISOString() };
 }

@@ -547,6 +547,11 @@ Sem ligação configurada, um adaptador consulta a página pública de MEO Beach
 ou Surftotal e extrai a ligação do leitor. Esta operação não executa JavaScript
 do fornecedor nem descarrega imagens/vídeo no servidor. As ligações temporárias
 são resolvidas novamente a cada abertura e não são guardadas na base de dados.
+No Beachcam, a resolução também pede a assinatura temporária pelo fluxo público
+do leitor (`/api/video-token`, com o fallback `/api/livecam/access`) e acrescenta
+`wmsAuthSign` à ligação IOL. Sem esta etapa, o servidor de vídeo pode responder
+403 mesmo quando a emissão funciona no site do fornecedor. Não são inventadas
+assinaturas, reutilizadas credenciais privadas ou contornadas recusas de acesso.
 NetMadeira e outros fornecedores exigem atualmente uma ligação direta configurada.
 
 `POST /api/admin/cameras/:id/preview` exige administrador ativo, verifica a origem,
