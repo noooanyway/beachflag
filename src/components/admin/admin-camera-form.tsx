@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { CAMERA_CATALOGUE_LABELS, CAMERA_VISIBILITY_LABELS, CAMERA_PERMISSION_LABELS } from "@/domain/cameras/catalogue";
 
 interface BeachOption {
@@ -44,9 +44,16 @@ const CAMERA_MODES = [
   { value: "unknown", label: "Desconhecida" }
 ];
 
+const subscribeToHydration = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+
 export function AdminCameraForm({ beaches, camera: existingCamera, source }: AdminCameraFormProps) {
   const camera: CameraFormValue | undefined = existingCamera ?? (source ? { ...source, catalogueStatus: "candidate", flagVisibility: "unknown", usagePermission: "unknown", snapshotUrl: null, streamUrl: null, mode: "unknown", isActive: false, roiMetadata: null } : undefined);
   const router = useRouter();
+  // The detail page is a new document after creation. Its HTML is visible before
+  // React attaches handlers; editing then can lose changes or submit a native GET.
+  const hydrated = useSyncExternalStore(subscribeToHydration, clientReady, serverReady);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -126,6 +133,7 @@ export function AdminCameraForm({ beaches, camera: existingCamera, source }: Adm
       </h2>
       <p className="mt-2 text-sm leading-6 text-slate-600">Começa pela página onde encontraste a câmara. As ligações diretas e a zona da bandeira podem ser configuradas depois. Guardar uma fonte não inicia recolha automática nem análise ML.</p>
       <form className="mt-4 grid gap-4" onSubmit={handleSubmit}>
+        <fieldset disabled={!hydrated || isSubmitting} className="contents">
         <fieldset className="grid gap-3 rounded-lg border p-4">
           <legend className="px-2 font-semibold">Localização física da câmara</legend>
           <p className="text-sm text-slate-600">Coordenadas WGS84 em graus decimais. Não copies o ponto da praia como se fosse a posição da câmara. Deixa vazio se não souberes.</p>
@@ -211,11 +219,12 @@ export function AdminCameraForm({ beaches, camera: existingCamera, source }: Adm
         {error ? <p className="text-sm text-red-700">{error}</p> : null}
         <button
           className="h-10 rounded-md bg-ocean-700 px-4 text-sm font-semibold text-white disabled:bg-slate-300"
-          disabled={isSubmitting}
+          disabled={!hydrated || isSubmitting}
           type="submit"
         >
-          {isSubmitting ? "A guardar..." : "Guardar câmara"}
+          {!hydrated ? "A preparar formulário…" : isSubmitting ? "A guardar..." : "Guardar câmara"}
         </button>
+        </fieldset>
       </form>
     </section>
   );

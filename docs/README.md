@@ -1,11 +1,11 @@
 # Documentação BeachFlag
 
-Referência atual: revisão de **9 de dezembro de 2026**. Os guias descrevem o código; os relatórios datados documentam o que foi observado numa ocasião e não são inventários atuais de funcionalidades.
+Referência atual: revisão de **10 de dezembro de 2026**. Os guias descrevem o código; os relatórios datados documentam o que foi observado numa ocasião e não são inventários atuais de funcionalidades.
 
 ## Percursos
 
-- **Novo colaborador:** [primeiro arranque Windows](COMECAR_WINDOWS.md) ou [instalação manual](SETUP.md) → [arquitetura](ARCHITECTURE.md) → [contribuir](../CONTRIBUTING.md) → [demonstrar](MANUAL_TEST_PLAN.md).
-- **Câmaras/ML:** [fontes e leitor](CAMERAS.md) → [cinco candidatas e revisão](ML_CAMERAS.md) → [contrato ML e tarefas](ML_HANDOFF.md) → [API](API.md).
+- **Novo colaborador:** [primeiro arranque Windows](COMECAR_WINDOWS.md) ou [instalação manual](SETUP.md) → [arquitetura](ARCHITECTURE.md) → [colaborar com JotaFan](COLABORAR_COM_JOTAFAN.md) → [contribuir](../CONTRIBUTING.md) → [demonstrar](MANUAL_TEST_PLAN.md).
+- **Câmaras/ML:** [fontes e leitor](CAMERAS.md) → [auditoria dos feeds e associações](CAMERA_AUDIT.md) → [cinco candidatas e revisão](ML_CAMERAS.md) → [contrato ML e tarefas](ML_HANDOFF.md) → [API](API.md).
 - **Responsável pelo projeto:** [revisão](PROJECT_AUDIT.md) → [problemas abertos](OPEN_ISSUES.md) → [prioridades](ROADMAP_REMAINING.md) → [operação](OPERATIONS.md).
 
 ## Histórico

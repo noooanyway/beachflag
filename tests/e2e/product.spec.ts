@@ -112,8 +112,12 @@ test("o catálogo guarda uma câmara candidata pela página de origem e permite 
   await expect(page).toHaveURL(/\/admin\/cameras\/(?!new)[^/]+$/);
   await expect(page.getByRole("link", { name: "Abrir página de origem" })).toBeVisible();
   await page.getByLabel("Estado da recolha", { exact: true }).selectOption("reviewing");
+  const saved = page.waitForResponse((response) => response.url().includes("/api/admin/cameras/") && response.request().method() === "PATCH");
   await page.getByRole("button", { name: "Guardar câmara", exact: true }).click();
+  expect((await saved).status()).toBe(200);
   await expect.poll(async () => (await db.camera.findFirstOrThrow({ where: { name: "Câmara candidata E2E" } })).catalogueStatus).toBe("reviewing");
+  await page.reload();
+  await expect(page.getByLabel("Estado da recolha", { exact: true })).toHaveValue("reviewing");
   await page.goto("/admin/cameras?query=Câmara candidata E2E&status=reviewing");
   await expect(page.getByRole("heading", { name: "Catálogo de câmaras" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Em análise", exact: true })).toBeVisible();
@@ -122,6 +126,18 @@ test("o catálogo guarda uma câmara candidata pela página de origem e permite 
   expect(camera.snapshotUrl).toBeNull();
   expect(camera.sourcePageUrl).toBe("https://example.test/praia-webcam");
   expect(await db.mLObservation.count({ where: { cameraId: camera.id } })).toBe(0);
+});
+
+test("o formulário de câmaras impede alterações antes de o JavaScript estar pronto", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    await useFixtureSession(context, adminId);
+    const page = await context.newPage();
+    await page.goto("/admin/cameras/new");
+    await expect(page.getByLabel("Estado da recolha", { exact: true })).toBeDisabled();
+    await expect(page.getByLabel("Nome", { exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "A preparar formulário…", exact: true })).toBeDisabled();
+  } finally { await context.close(); }
 });
 
 test("as fontes descobertas permitem associar uma praia sem ativar captura ou ML", async ({ page, context }) => {

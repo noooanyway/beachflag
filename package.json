@@ -21,6 +21,7 @@
     "beaches:import": "tsx scripts/importar-praias.ts",
     "cameras:discover": "tsx scripts/discover-cameras.ts",
     "cameras:check-ml": "tsx scripts/check-ml-cameras.ts",
+    "cameras:audit": "tsx scripts/audit-cameras.ts",
     "cameras:import": "tsx scripts/importar-camaras.ts",
     "ml:demo": "tsx scripts/demo-vision.ts"
   },

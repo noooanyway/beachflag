@@ -4,6 +4,8 @@ Começa por [instalar uma cópia local](docs/SETUP.md), ler [AGENTS.md](AGENTS.m
 
 No Windows, o percurso curto para novos colaboradores está em [COMECAR_WINDOWS.md](docs/COMECAR_WINDOWS.md): instalar Node 24/22, Docker Desktop e GitHub Desktop, clonar e abrir `Preparar-BeachFlag.cmd`. O resto da preparação é guiado; nos arranques seguintes usar `Iniciar-BeachFlag.cmd`.
 
+Guia prático com mensagem pronta a enviar: [Colaborar com o JotaFan](docs/COLABORAR_COM_JOTAFAN.md).
+
 ## Acesso e trabalho em equipa
 
 O repositório é `noooanyway/beachflag`. Um colaborador GitHub pode trabalhar no código depois de aceitar o convite; isso não cria uma conta nem concede permissões na aplicação. Cada pessoa usa o seu `.env`, PostgreSQL e contas locais.

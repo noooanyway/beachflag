@@ -51,6 +51,25 @@ export function distanceToCamera(source: DiscoveredCamera, beach: DiscoveryBeach
   return 6_371_000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+function compatibleCameraRegion(source: DiscoveredCamera, beach: DiscoveryBeach) {
+  const mainlandMunicipalities: Record<string, string[]> = {
+    minho: ["Caminha", "Viana do Castelo", "Esposende"],
+    "grande-porto-douro-litoral": ["Póvoa de Varzim", "Vila do Conde", "Matosinhos", "Porto", "Vila Nova de Gaia", "Espinho"],
+    aveiro: ["Ovar", "Aveiro", "Ílhavo", "Vagos", "Mira"],
+    "figueira-da-foz": ["Figueira da Foz"], nazare: ["Nazaré"], peniche: ["Peniche"],
+    "santa-cruz": ["Torres Vedras"], ericeira: ["Mafra"], sintra: ["Sintra"],
+    "linha-de-cascais-estoril": ["Cascais", "Oeiras"], "costa-da-caparica": ["Almada"],
+  };
+  const municipality = normalizeCameraName(beach.municipality ?? "");
+  if (source.provider === "NetMadeira" || source.region.toLowerCase() === "madeira") {
+    return beach.latitude > 30 && beach.latitude < 34 && beach.longitude > -18 && beach.longitude < -15;
+  }
+  const municipalities = mainlandMunicipalities[source.region];
+  if (municipalities) return municipalities.map(normalizeCameraName).includes(municipality);
+  if (source.region === "alentejo-algarve") return beach.latitude >= 36.9 && beach.latitude < 38.6 && beach.longitude > -10;
+  return false;
+}
+
 // Suggestions are never assignments. Automatic matching requires the entire beach
 // name (not a substring of a word), a unique result and compatible coordinates.
 export function suggestCameraBeaches(source: DiscoveredCamera, beaches: DiscoveryBeach[]) {
@@ -60,21 +79,13 @@ export function suggestCameraBeaches(source: DiscoveredCamera, beaches: Discover
     const named = Boolean(key) && name.includes(` ${key} `);
     const distance = distanceToCamera(source, beach);
     return { beach, named, distance };
-  }).filter(({ named, distance }) => named || (distance !== null && distance <= 2000))
+  }).filter(({ beach, named, distance }) => distance !== null ? distance <= 2000 : named && compatibleCameraRegion(source, beach))
     .sort((a, b) => Number(b.named) - Number(a.named) || (a.distance ?? Infinity) - (b.distance ?? Infinity));
 }
 
 export function matchCameraBeach(source: DiscoveredCamera, beaches: DiscoveryBeach[]) {
   const candidates = suggestCameraBeaches(source, beaches).filter(({ named, distance }) =>
     named && (distance === null || distance <= 2000));
-  const mainlandMunicipalities: Record<string, string[]> = {
-    minho: ["Caminha", "Viana do Castelo", "Esposende"],
-    "grande-porto-douro-litoral": ["Póvoa de Varzim", "Vila do Conde", "Matosinhos", "Porto", "Vila Nova de Gaia", "Espinho"],
-    aveiro: ["Ovar", "Aveiro", "Ílhavo", "Vagos", "Mira"],
-    "figueira-da-foz": ["Figueira da Foz"], nazare: ["Nazaré"], peniche: ["Peniche"],
-    "santa-cruz": ["Torres Vedras"], ericeira: ["Mafra"], sintra: ["Sintra"],
-    "linha-de-cascais-estoril": ["Cascais", "Oeiras"], "costa-da-caparica": ["Almada"],
-  };
   const safe = candidates.filter(({ beach }) => {
     const municipality = normalizeCameraName(beach.municipality ?? "");
     const parts = source.name.split("|").map(normalizeCameraName).filter(Boolean);
@@ -82,13 +93,7 @@ export function matchCameraBeach(source: DiscoveredCamera, beaches: DiscoveryBea
     if (parts.length > 1 && parts[0] === municipality) parts.shift();
     if (parts.join(" ") !== normalizeCameraName(beach.name)) return false;
     if (source.latitude !== null && source.longitude !== null) return true;
-    if (source.provider === "NetMadeira" || source.region === "madeira") {
-      return beach.latitude > 30 && beach.latitude < 34 && beach.longitude > -18 && beach.longitude < -15;
-    }
-    const municipalities = mainlandMunicipalities[source.region];
-    if (municipalities) return municipalities.map(normalizeCameraName).includes(municipality);
-    if (source.region === "alentejo-algarve") return beach.latitude >= 36.9 && beach.latitude < 38.6 && beach.longitude > -10;
-    return false; // No usable geographic evidence: manual association required.
+    return compatibleCameraRegion(source, beach);
   });
   return safe.length === 1 ? safe[0].beach : null;
 }

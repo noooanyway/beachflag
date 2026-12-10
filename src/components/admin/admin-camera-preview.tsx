@@ -46,10 +46,17 @@ export function AdminCameraPreview({ cameraId, sourcePageUrl, usagePermission, o
     async function open() {
       try {
         const isHls = new URL(feed!.url).pathname.toLowerCase().endsWith(".m3u8");
-        if (isHls && !video!.canPlayType("application/vnd.apple.mpegurl")) {
+        if (isHls) {
           const { default: Hls } = await import("hls.js");
           if (disposed) return;
-          if (!Hls.isSupported()) throw new Error("Este navegador não suporta este formato de transmissão.");
+          // A native "maybe" is not proof of working HLS (notably on Windows).
+          // Prefer the tested MSE player; retain native playback where MSE is absent.
+          if (!Hls.isSupported()) {
+            if (!video!.canPlayType("application/vnd.apple.mpegurl")) throw new Error("Este navegador não suporta este formato de transmissão.");
+            video!.src = feed!.url;
+            void video!.play().catch(() => undefined);
+            return;
+          }
           hls = new Hls({ maxBufferLength: 20, backBufferLength: 10 });
           hls.on(Hls.Events.LEVEL_LOADED, (_, data) => { isLive = data.details.live; });
           hls.on(Hls.Events.FRAG_CHANGED, (_, data) => {

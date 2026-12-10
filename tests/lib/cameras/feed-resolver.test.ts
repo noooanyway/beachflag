@@ -69,4 +69,8 @@ describe("bounded provider preview resolution", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network")));
     await expect(resolveCameraFeed(camera)).rejects.toThrow(/consultar/);
   });
+  it("explains an explicit unavailability notice from the provider", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<h4>Pedimos desculpa câmara temporariamente indisponível</h4>")));
+    await expect(resolveCameraFeed(camera)).rejects.toThrow(/O fornecedor indica/);
+  });
 });

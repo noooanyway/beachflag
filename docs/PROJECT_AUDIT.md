@@ -102,3 +102,19 @@ Verificação do preparador: sintaxe PowerShell validada, modo `-Verificar` exec
 O repositório é público. A participação de JotaFan é para desenvolvimento; não concede acesso à base local, fotografias, emails privados ou conta administrativa do proprietário. O estado do convite e da publicação no GitHub deve ser confirmado pela resposta do GitHub, sem confundir convite pendente com aceitação.
 
 Começar por [CONTRIBUTING.md](../CONTRIBUTING.md) e [ML_HANDOFF.md](ML_HANDOFF.md). Recomenda-se branches próprias, PRs pequenas e validação antes de merge. As regras de proteção de branches não foram configuradas automaticamente nesta revisão.
+
+## Revisão e auditoria completa de câmaras (10/12)
+
+Corrigida a interação prematura no formulário: o HTML da página de detalhe aparecia antes de os handlers React estarem prontos. Os campos e a submissão ficam agora desativados até à hidratação e durante a gravação. O E2E verifica explicitamente o PATCH, o estado `reviewing` na base e a persistência após reload; outro teste verifica o formulário sem JavaScript. A falha de revisão registada em 9/12 ficou resolvida na execução de nove E2E de 10/12.
+
+O leitor HLS prefere `hls.js` quando MediaSource é suportado, com alternativa nativa quando necessário. O anúncio nativo de suporte não bastava: Alvor e os dois feeds do Farol do Bugio reproduziram no ensaio HLS.js depois de falharem no leitor nativo. O painel também explica a mensagem explícita de indisponibilidade da Surftotal.
+
+Criado `pnpm cameras:audit --playback`, com consulta da base sem escritas, diagnóstico de vídeo em memória, limite de concorrência/prazo, retoma e repetição de inconclusivos. Resultados por fonte, fornecedor e associação estão em [CAMERA_AUDIT.md](CAMERA_AUDIT.md); o JSON local com IDs não entra no Git. Não foram associadas fontes por proximidade nem alterados estados ou autorizações. A ausência de bandeiras na época atual não foi usada como indicador de falha.
+
+Documentação reorganizada com ligações à auditoria e ao [guia de colaboração com JotaFan](COLABORAR_COM_JOTAFAN.md), incluindo mensagem pronta a enviar e fluxo de branches/PRs. Sem migrações novas, instalação de modelos ou limpeza destrutiva de dados/imagens.
+
+A auditoria final de 10/12 encontrou 176 vídeos reproduzidos, 28 páginas MEO sem ligação extraível, 28 páginas Surftotal a declarar indisponibilidade, 14 manifestos MEO com HTTP 404, uma incompatibilidade de codecs e 29 fontes NetMadeira sem adaptador (páginas HTTP 200). São observações pontuais; houve fontes intermitentes nas repetições. As 89 associações locais são coerentes pelo teste de nome/geografia; 187 fontes continuam sem associação. Isso não certifica o enquadramento real. As sugestões agora recusam nomes iguais geograficamente incompatíveis, incluindo regiões sem coordenadas, com dois testes de regressão.
+
+Validação funcional: 60 testes relevantes de câmaras/descoberta/API passaram e nove E2E passaram, incluindo a revisão que antes falhava e o bloqueio antes de a interface estar pronta. Lint completo, verificação de tipos e build passaram na versão final. O relatório por fonte inclui as ações necessárias. Os ficheiros gerados pelo Next e os diagnósticos privados não fazem parte das alterações funcionais.
+
+Ensaio final na interface local: Alvor abriu no mapa e reproduziu a 1280×720, com avanço confirmado; demonstração privada em `.local/cameras/alvor-hls-fixed.png`. A app voltou a ficar ligada na porta 3000.

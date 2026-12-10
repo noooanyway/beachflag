@@ -16,6 +16,15 @@ describe("camera discovery matching", () => {
   });
   it("matches whole names with compatible coordinates", () => expect(matchCameraBeach(source, [beach])?.id).toBe(beach.id));
   it("rejects same-name beaches far away", () => expect(matchCameraBeach(source, [{ ...beach, latitude: 32 }])).toBeNull());
+  it("does not suggest a same-name beach hundreds of kilometres away", () => {
+    expect(suggestCameraBeaches(source, [{ ...beach, latitude: 32 }])).toEqual([]);
+  });
+  it("restricts suggestions to the provider region when coordinates are absent", () => {
+    const camera = { ...source, name: "Baía", provider: "NetMadeira" as const, latitude: null, longitude: null, region: "Madeira" };
+    const madeira = { ...beach, id: "madeira", name: "Baía", latitude: 32.65, longitude: -16.9 };
+    expect(suggestCameraBeaches(camera, [{ ...beach, name: "Baía" }, madeira]).map((row) => row.beach.id)).toEqual(["madeira"]);
+    expect(suggestCameraBeaches({ ...source, latitude: null, longitude: null }, [beach])).toEqual([]);
+  });
   it("does not assign ambiguous beaches", () => expect(matchCameraBeach(source, [beach, { ...beach, id: "other" }])).toBeNull());
   it("keeps nearby beaches as suggestions without assigning them", () => {
     expect(matchCameraBeach({ ...source, name: "São Jacinto | Barra" }, [beach])).toBeNull();

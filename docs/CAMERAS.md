@@ -22,7 +22,7 @@ O primeiro comando consulta os índices públicos de MEO Beachcam, Surftotal e N
 
 A importação associa automaticamente apenas correspondências únicas por nome e evidência geográfica. Proximidade isolada não basta. Preserva revisões, evita duplicar a mesma página, cria candidatas inativas e regista auditoria. As restantes fontes ficam em `/admin/cameras/discovery` e `.local/cameras/import-report.json`.
 
-Em **Administração → Câmaras → Consultar fontes encontradas**, pesquisa a fonte e usa **Associar praia e rever fonte**. Confirma a praia e o enquadramento; sugestões não comprovam que a câmara a mostre.
+Em **Administração → Câmaras → Consultar fontes encontradas**, pesquisa a fonte e usa **Associar praia e rever fonte**. Confirma a praia e o enquadramento; sugestões não comprovam que a câmara a mostre. As sugestões usam distância ou região compatível e recusam praias homónimas noutras regiões; continuam a exigir escolha e revisão humana.
 
 ## Mapa administrativo
 
@@ -36,7 +36,7 @@ Prioridade da localização: coordenadas próprias da câmara → coordenadas do
 
 No detalhe da câmara, o campo **Localização física da câmara** guarda latitude/longitude WGS84 em graus decimais, confirmação e notas sobre método/fonte/data. Latitude e longitude são obrigatoriamente um par; para remover, limpar ambos e desmarcar confirmação. Guardar regista o administrador e a posição anterior/nova na auditoria. As coordenadas iniciais de todas as câmaras existentes continuam vazias; nenhuma migração declarou uma posição como confirmada.
 
-Selecionar um ponto mostra praia/concelho, fornecedor, coordenadas e origem, revisão, enquadramento, visibilidade, utilização, ligações configuradas, amostras e notas. O leitor da fonte selecionada aparece **diretamente por baixo do mapa** e tenta iniciar sem som ao selecionar, sem um botão intermédio para mostrar o leitor. O navegador pode exigir carregar em play. Podes parar ou renovar a ligação. Mudar de câmara ou filtrar a seleção para fora desmonta o leitor e termina o vídeo anterior; só existe um leitor ativo. As fontes ainda por associar também abrem o leitor, através de uma consulta administrativa à página exata do catálogo versionado. A associação só é necessária para guardar amostras e observações; testar vídeo não cria registos de câmara nem altera bandeiras. Nem todos os fornecedores têm uma ligação compatível: nesse caso o leitor explica a limitação e mantém a ligação ao fornecedor. Utilização marcada como não autorizada impede iniciar a pré-visualização.
+Selecionar um ponto mostra praia/concelho, fornecedor, coordenadas e origem, revisão, enquadramento, visibilidade, utilização, ligações configuradas, amostras e notas. O leitor da fonte selecionada aparece **diretamente por baixo do mapa** e tenta iniciar sem som ao selecionar, sem um botão intermédio para mostrar o leitor. Em HLS, prefere `hls.js` quando MediaSource é suportado e usa HLS nativo como alternativa; o anúncio nativo de suporte não garante reprodução. O navegador pode exigir carregar em play. Podes parar ou renovar a ligação. Mudar de câmara ou filtrar a seleção para fora desmonta o leitor e termina o vídeo anterior; só existe um leitor ativo. As fontes ainda por associar também abrem o leitor, através de uma consulta administrativa à página exata do catálogo versionado. A associação só é necessária para guardar amostras e observações; testar vídeo não cria registos de câmara nem altera bandeiras. Nem todos os fornecedores têm uma ligação compatível: nesse caso o leitor explica a limitação e mantém a ligação ao fornecedor. Utilização marcada como não autorizada impede iniciar a pré-visualização.
 
 O endpoint `POST /api/admin/cameras/discovery/preview` aceita apenas `sourcePageUrl` igual a uma entrada do catálogo. Exige administrador, origem válida e o mesmo limite de pedidos do leitor registado. Consulta configurações existentes e recusa a fonte se algum registo dessa página tiver utilização não autorizada. A resolução e autorização temporária do fornecedor são as mesmas do leitor registado; a resposta é privada e sem cache. Não permite fornecer URLs arbitrárias.
 
@@ -99,3 +99,26 @@ O upload manual e a captura de imagem direta guardam `CameraSnapshot` em armazen
 Cada amostra útil deve ter fonte, hora de captação, ROI, cor revista ou `no_flag_visible/unknown`, e uma avaliação de qualidade. Confirma condições de utilização antes de recolher um dataset. A disponibilização de um iframe não comprova autorização para treino ou recolha automática.
 
 Faltam monitorização periódica, extração controlada de frames HLS, deteção de congelamento, retentativas e gestão de quotas. O limite de captura remota de snapshots está identificado na [lista de problemas](OPEN_ISSUES.md).
+
+## Auditoria pontual de todos os feeds
+
+O [relatório por fonte](CAMERA_AUDIT.md) inclui reprodução no Chromium, associações atuais e sugestões sem as aplicar. A ausência de bandeira fora da época balnear não é classificada como avaria.
+
+```powershell
+pnpm exec playwright install chromium  # uma vez, para este diagnóstico
+pnpm cameras:audit --playback
+# Retomar uma execução interrompida:
+pnpm cameras:audit --playback --resume
+# Repetir apenas falhas/inconclusivos e fontes sem adaptador:
+pnpm cameras:audit --playback --resume --retry-failed
+# Repetir apenas ligações resolvidas que falharam na reprodução:
+pnpm cameras:audit --playback --resume --retry-playback
+```
+
+Sem `--playback`, apenas resolve as ligações; não confirma reprodução. O comando consulta a base local sem a alterar, testa até três fontes em paralelo, mantém resultados em `.local/cameras/catalogue-audit.json` e gera `docs/CAMERA_AUDIT.md`. Não guarda frames, vídeos, credenciais ou ligações assinadas. O relatório pode ser versionado depois de revisão; o JSON com IDs locais fica fora do Git. `--resume` reutiliza os testes anteriores e não é uma nova verificação completa; para medir novamente todas as fontes, omitir essa opção.
+
+O painel explica quando a Surftotal declara uma câmara temporariamente indisponível. Isso é diferente de página sem ligação compatível, erro de manifesto/segmentos ou falta de adaptador NetMadeira. Comparar sempre com a fonte antes de atribuir a causa ao fornecedor. Esta auditoria é pontual, não uma monitorização contínua.
+
+## Gravar revisões
+
+O formulário fica desativado enquanto o JavaScript inicializa e durante a gravação. Isso evita alterações perdidas ou submissões nativas antes de React ligar os handlers na página de detalhe. Uma revisão bem-sucedida mantém o estado ao recarregar e fica registada na auditoria administrativa; não ativa captura ou ML por si só.
