@@ -3,6 +3,7 @@ import { flagColorSchema } from "@/domain/flags/validation";
 import { cameraCatalogueIssues } from "@/domain/cameras/catalogue";
 import { roiMetadataSchema } from "@/domain/cameras/roi";
 import { cameraLocationFields, cameraLocationSchema } from "@/domain/cameras/location";
+import { BEACH_WATER_CATEGORIES } from "@/domain/beaches/visibility";
 
 export const adminBeachStatusSchema = z.enum(["active", "inactive"]);
 export const cameraModeSchema = z.enum(["fixed", "cyclic", "rotating", "unknown"]);
@@ -26,6 +27,7 @@ const optionalJsonObjectSchema = roiMetadataSchema
   .optional();
 
 export const createAdminBeachSchema = z.object({
+  waterCategory: z.enum(BEACH_WATER_CATEGORIES).default("unknown"),
   name: z.string().trim().min(2).max(120),
   municipality: z.string().trim().min(2).max(120).nullable().optional(),
   country: z.string().trim().min(2).max(80).default("Portugal"),
@@ -36,6 +38,7 @@ export const createAdminBeachSchema = z.object({
 });
 
 export const updateAdminBeachSchema = z.object({
+  waterCategory: z.enum(BEACH_WATER_CATEGORIES).optional(),
   name: z.string().trim().min(2).max(120).optional(),
   municipality: z.string().trim().min(2).max(120).nullable().optional(),
   country: z.string().trim().min(2).max(80).optional(),
@@ -79,6 +82,7 @@ export const cameraFlagVisibilitySchema = z.enum(["unknown", "visible", "not_vis
 export const cameraUsagePermissionSchema = z.enum(["unknown", "allowed", "denied"]);
 
 export const createAdminCameraSchema = z.object({
+  publicPlaybackEnabled: z.boolean().default(false),
   ...cameraLocationFields,
   beachId: z.string().trim().min(1),
   name: z.string().trim().min(2).max(120),
@@ -99,6 +103,7 @@ export const createAdminCameraSchema = z.object({
 });
 
 export const updateAdminCameraSchema = z.object({
+  publicPlaybackEnabled: z.boolean().optional(),
   ...cameraLocationFields,
   beachId: z.string().trim().min(1).optional(),
   name: z.string().trim().min(2).max(120).optional(),

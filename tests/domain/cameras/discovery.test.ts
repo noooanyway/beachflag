@@ -15,6 +15,28 @@ describe("camera discovery matching", () => {
     expect(normalizeCameraName("Praia Grande | Norte")).toBe("grande norte");
   });
   it("matches whole names with compatible coordinates", () => expect(matchCameraBeach(source, [beach])?.id).toBe(beach.id));
+  it("excludes inland/fluvial sources even with matching names and coordinates", () => {
+    expect(matchCameraBeach({ ...source, name: "Praia Fluvial da Barra" }, [beach])).toBeNull();
+    expect(suggestCameraBeaches({ ...source, name: "Praia Fluvial da Barra" }, [beach])).toEqual([]);
+    const cabril = cameraDiscoverySchema.parse(manifest).sources.find((s) => s.sourcePageUrl.endsWith("/praia-fluvial-do-cabril/"))!;
+    expect(matchCameraBeach(cabril, [{ ...beach, name: "Cabril", municipality: "Pedrógão Grande", latitude: cabril.latitude!, longitude: cabril.longitude! }])).toBeNull();
+  });
+  it("blocks the documented Boaventura homonym mismatch on Madeira", () => {
+    const camera = cameraDiscoverySchema.parse(manifest).sources.find((s) => s.sourcePageUrl.endsWith("/netmadeira/boaventura"))!;
+    const wrong = { ...beach, name: "Boaventura", municipality: "SANTA CRUZ", latitude: 32.68328, longitude: -16.79456 };
+    expect(matchCameraBeach(camera, [wrong])).toBeNull();
+    expect(suggestCameraBeaches(camera, [wrong])).toEqual([]);
+    expect(matchCameraBeach({ ...camera, sourcePageUrl: "https://www.netmadeira.com/webcams-madeira/boaventura" }, [wrong])).toBeNull();
+  });
+  it("applies a documented alias only within its distance and municipality limits", () => {
+    const luz = cameraDiscoverySchema.parse(manifest).sources.find((s) => s.sourcePageUrl === "https://beachcam.meo.pt/livecams/praia-da-luz/")!;
+    const target = { ...beach, id: "luz", name: "Luz (Lagos)", municipality: "LAGOS", latitude: luz.latitude!, longitude: luz.longitude! };
+    expect(matchCameraBeach(luz, [target])?.id).toBe("luz");
+    expect(matchCameraBeach(luz, [{ ...target, municipality: "Outro concelho" }])).toBeNull();
+    expect(matchCameraBeach(luz, [{ ...target, latitude: 38 }])).toBeNull();
+    expect(matchCameraBeach(luz, [target, { ...target, id: "duplicate" }])).toBeNull();
+    expect(matchCameraBeach({ ...luz, latitude: null, longitude: null }, [target])).toBeNull();
+  });
   it("rejects same-name beaches far away", () => expect(matchCameraBeach(source, [{ ...beach, latitude: 32 }])).toBeNull());
   it("does not suggest a same-name beach hundreds of kilometres away", () => {
     expect(suggestCameraBeaches(source, [{ ...beach, latitude: 32 }])).toEqual([]);

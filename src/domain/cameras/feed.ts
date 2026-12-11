@@ -36,7 +36,34 @@ export function providerPage(value: string | null) {
     if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return null;
     if (url.hostname === "beachcam.meo.pt" && /^\/livecams\/[a-z0-9-]+\/$/.test(url.pathname)) return url;
     if (["www.surftotal.com", "surftotal.com"].includes(url.hostname) && /^\/camaras-report\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(url.pathname)) return url;
+    if (url.hostname === "www.netmadeira.com" && !url.port) {
+      const legacy = /^\/webcams\/show\/netmadeira\/([a-z0-9-]+)\/?$/.exec(url.pathname);
+      if (legacy) return new URL(`https://www.netmadeira.com/webcams-madeira/${legacy[1]}`);
+      if (/^\/webcams-madeira\/[a-z0-9-]+\/?$/.test(url.pathname)) return url;
+    }
   } catch { /* Unsupported source. */ }
+  return null;
+}
+
+export function cameraProviderLink(value: string | null) {
+  return providerPage(value)?.toString() ?? value;
+}
+
+// NetMadeira's old share URLs can show a disabled placeholder while the public
+// detail page provides YouTube or a signed image. Use only its main player/image.
+export function extractNetMadeiraPreview(pageUrl: string, html: string) {
+  const page = providerPage(pageUrl);
+  if (page?.hostname !== "www.netmadeira.com") return null;
+  const id = /<div\b[^>]*\bclass=["'][^"']*\biframe-wrapper\b[^"']*["'][^>]*>\s*<iframe\b[^>]*\bsrc=["']https:\/\/(?:www\.)?youtube\.com\/embed\/([a-zA-Z0-9_-]{11})(?:\?[^"']*)?["']/i.exec(html)?.[1];
+  if (id) return { kind: "embed" as const, url: `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&rel=0` };
+  const image = /<img\b(?=[^>]*\bid=["']webcam_image["'])[^>]*\bsrc=["']([^"']+)["']/i.exec(html)?.[1];
+  if (!image) return null;
+  try {
+    const url = new URL(image, page);
+    const slug = page.pathname.replace(/\/$/, "").split("/").pop();
+    if (url.protocol === "https:" && url.hostname === page.hostname && !url.port && !url.username && !url.password && !url.search && !url.hash &&
+      new RegExp(`^/webcams-madeira/load/netmadeira/${slug}/[0-9]+/[a-f0-9]+$`).test(url.pathname)) return { kind: "image" as const, url: url.toString() };
+  } catch { /* Invalid provider image. */ }
   return null;
 }
 

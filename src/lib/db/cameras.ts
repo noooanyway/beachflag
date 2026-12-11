@@ -68,6 +68,7 @@ export async function createAdminCamera(input: unknown, actorUserId?: string) {
         catalogueStatus: data.catalogueStatus,
         flagVisibility: data.flagVisibility,
         usagePermission: data.usagePermission,
+        publicPlaybackEnabled: data.publicPlaybackEnabled,
         snapshotUrl: data.snapshotUrl,
         streamUrl: data.streamUrl,
         stillImageUrl: data.snapshotUrl,
@@ -85,7 +86,7 @@ export async function createAdminCamera(input: unknown, actorUserId?: string) {
         actorUserId,
         action: "camera_created",
         notes: "Câmara criada no painel admin.",
-        metadata: { cameraId: camera.id }
+        metadata: { cameraId: camera.id, publicPlaybackEnabled: camera.publicPlaybackEnabled }
       }
     });
 
@@ -117,7 +118,10 @@ export async function getAdminCameraDetail(id: string) {
 }
 
 export async function updateAdminCamera(id: string, input: unknown, actorUserId?: string) {
-  const data = updateAdminCameraSchema.parse(input);
+  const parsed = updateAdminCameraSchema.parse(input);
+  // Deactivation/revocation also stops public playback, including the quick action.
+  const revoked = parsed.isActive === false || parsed.usagePermission === "denied" || parsed.catalogueStatus === "discarded";
+  const data = { ...parsed, ...(revoked && parsed.publicPlaybackEnabled !== true ? { publicPlaybackEnabled: false } : {}) };
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Camera" WHERE id = ${id} FOR UPDATE`;
     const current = await tx.camera.findUnique({
@@ -157,6 +161,7 @@ export async function updateAdminCamera(id: string, input: unknown, actorUserId?
         catalogueStatus: data.catalogueStatus,
         flagVisibility: data.flagVisibility,
         usagePermission: data.usagePermission,
+        publicPlaybackEnabled: data.publicPlaybackEnabled,
         provider:
           data.provider === undefined
             ? undefined
@@ -186,6 +191,7 @@ export async function updateAdminCamera(id: string, input: unknown, actorUserId?
         action: resolveCameraUpdateAction(current.isActive, camera.isActive),
         notes: "Câmara editada no painel admin.",
         metadata: { cameraId: camera.id, catalogueStatus: camera.catalogueStatus,
+          previousPublicPlaybackEnabled: current.publicPlaybackEnabled, publicPlaybackEnabled: camera.publicPlaybackEnabled,
           previousCatalogueStatus: current.catalogueStatus,
           previousLocation: { latitude: current.latitude, longitude: current.longitude, verified: current.locationVerified, notes: current.locationNotes },
           location: { latitude: camera.latitude, longitude: camera.longitude, verified: camera.locationVerified, notes: camera.locationNotes } }
@@ -443,6 +449,7 @@ function serializeCameraListItem(
     catalogueStatus: camera.catalogueStatus,
     flagVisibility: camera.flagVisibility,
     usagePermission: camera.usagePermission,
+    publicPlaybackEnabled: camera.publicPlaybackEnabled,
     snapshotUrl: camera.snapshotUrl,
     streamUrl: camera.streamUrl,
     mode: camera.mode,
@@ -477,6 +484,7 @@ function serializeCameraDetail(
     catalogueStatus: camera.catalogueStatus,
     flagVisibility: camera.flagVisibility,
     usagePermission: camera.usagePermission,
+    publicPlaybackEnabled: camera.publicPlaybackEnabled,
     snapshotUrl: camera.snapshotUrl,
     streamUrl: camera.streamUrl,
     mode: camera.mode,

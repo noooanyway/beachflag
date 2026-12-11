@@ -1,3 +1,4 @@
+import { BEACH_WATER_CATEGORY_LABELS, type BeachWaterCategory } from "@/domain/beaches/visibility";
 import Link from "next/link";
 import { FlagStatusBadge } from "@/components/flag-status-badge";
 import { formatFlagColor } from "@/lib/ui/format";
@@ -9,6 +10,7 @@ interface AdminBeach {
   municipality: string | null;
   country: string;
   hasLifeguard: boolean;
+  waterCategory: BeachWaterCategory;
   status: string;
   currentState: {
     currentColor: string;
@@ -23,6 +25,7 @@ export function AdminBeachTable({ beaches }: { beaches: AdminBeach[] }) {
         <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
           <tr>
             <th className="px-4 py-3">Praia</th>
+            <th className="px-4 py-3">Categoria</th>
             <th className="px-4 py-3">Município</th>
             <th className="px-4 py-3">Estado</th>
             <th className="px-4 py-3">Bandeira</th>
@@ -36,6 +39,7 @@ export function AdminBeachTable({ beaches }: { beaches: AdminBeach[] }) {
               <td className="px-4 py-3 font-medium text-slate-900">
                 {beach.name}
               </td>
+              <td className="px-4 py-3 text-slate-600">{BEACH_WATER_CATEGORY_LABELS[beach.waterCategory]}</td>
               <td className="px-4 py-3 text-slate-600">
                 {beach.municipality ?? "N/D"}
               </td>

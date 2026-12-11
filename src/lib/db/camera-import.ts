@@ -1,9 +1,10 @@
+import { PUBLIC_BEACH_WHERE } from "@/domain/beaches/visibility";
 import type { PrismaClient } from "@prisma/client";
 import { cameraDiscoverySchema, canonicalCameraUrl, discoveryNotes, matchCameraBeach, suggestCameraBeaches } from "../../domain/cameras/discovery";
 
 export async function importDiscoveredCameras(prisma: PrismaClient, input: unknown, apply = false) {
   const data = cameraDiscoverySchema.parse(input);
-  const beaches = await prisma.beach.findMany({ where: { isActive: true } });
+  const beaches = await prisma.beach.findMany({ where: PUBLIC_BEACH_WHERE });
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(68124019)`;
     const cameras = await tx.camera.findMany({ select: { id: true, sourcePageUrl: true, beachId: true } });

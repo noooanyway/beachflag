@@ -56,7 +56,7 @@ export async function seedDevelopment(prisma: PrismaClient) {
     await prisma.beach.upsert({
       where: { slug: beach.slug },
       update: {},
-      create: beach
+      create: { ...beach, waterCategory: "coastal" }
     });
   }
 

@@ -5,6 +5,15 @@ import { resolveCameraFeed } from "@/lib/cameras/feed-resolver";
 const camera = { streamUrl: null, snapshotUrl: null, usagePermission: "unknown", sourcePageUrl: "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/matosinhos-hd" };
 afterEach(() => vi.unstubAllGlobals());
 describe("bounded provider preview resolution", () => {
+  it("resolves the current NetMadeira page without relaying or downloading media", async () => {
+    const request = vi.fn().mockResolvedValueOnce(new Response('<div class="iframe-wrapper"><iframe src="https://www.youtube.com/embed/abcDEF123_-"></iframe></div>'));
+    vi.stubGlobal("fetch", request);
+    const result = await resolveCameraFeed({ ...camera, sourcePageUrl: "https://www.netmadeira.com/webcams/show/netmadeira/ponta-do-sol" });
+    expect(result.kind).toBe("embed");
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls[0][0].toString()).toBe("https://www.netmadeira.com/webcams-madeira/ponta-do-sol");
+    expect(request.mock.calls[0][1]).toMatchObject({ redirect: "error", cache: "no-store" });
+  });
   const beachcam = { ...camera, sourcePageUrl: "https://beachcam.meo.pt/livecams/figueira-da-foz-tamargueira/" };
   const beachcamHtml = '<div data-video-url="https://video-auth1.iol.pt/auth-beachcam/bcfigueiradois/playlist.m3u8"></div>';
   it("obtains the public player's temporary authorization before returning a Beachcam URL", async () => {

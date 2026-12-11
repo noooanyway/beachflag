@@ -1,4 +1,5 @@
 "use client";
+import { BEACH_WATER_CATEGORY_LABELS } from "@/domain/beaches/visibility";
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -25,6 +26,7 @@ export function AdminCreateBeachForm() {
           country: formData.get("country") || "Portugal",
           latitude: Number(formData.get("latitude")),
           longitude: Number(formData.get("longitude")),
+          waterCategory: formData.get("waterCategory"),
           hasLifeguard: formData.get("hasLifeguard") === "on",
           status: "active"
         })
@@ -49,6 +51,12 @@ export function AdminCreateBeachForm() {
     <section className="rounded-lg border border-ocean-100 bg-white p-5 shadow-sm">
       <h2 className="text-lg font-semibold text-ocean-900">Criar praia</h2>
       <form className="mt-4 grid gap-3 md:grid-cols-6" onSubmit={handleSubmit}>
+        <label className="grid gap-1 text-sm text-slate-700">Categoria da praia
+          <select name="waterCategory" aria-label="Categoria da praia" className="h-10 rounded border px-3" defaultValue={"unknown"}>
+            {Object.entries(BEACH_WATER_CATEGORY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          <span className="text-xs">O site público mostra apenas praias costeiras e de estuário ativas. As interiores e por classificar continuam guardadas na administração.</span>
+        </label>
         <input
           className="h-10 rounded-md border border-slate-300 px-3 text-sm md:col-span-2"
           name="name"

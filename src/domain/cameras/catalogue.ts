@@ -15,10 +15,17 @@ export interface CameraCatalogueInput {
   snapshotUrl?: string | null;
   streamUrl?: string | null;
   isActive: boolean;
+  publicPlaybackEnabled?: boolean;
+  sourcePageUrl?: string | null;
 }
 
 export function cameraCatalogueIssues(camera: CameraCatalogueInput): string[] {
   const issues: string[] = [];
+  if (camera.publicPlaybackEnabled) {
+    if (!camera.isActive || camera.catalogueStatus === "discarded") issues.push("Para disponibilizar o leitor público, a câmara tem de estar ativa e não descartada.");
+    if (camera.usagePermission !== "allowed") issues.push("Confirma a autorização de visualização pública antes de disponibilizar o leitor.");
+    if (!camera.sourcePageUrl && !camera.streamUrl && !camera.snapshotUrl) issues.push("Indica uma página compatível ou ligação direta para o leitor público.");
+  }
   if (camera.catalogueStatus === "validated") {
     if (!camera.snapshotUrl && !camera.streamUrl) issues.push("Para validar, indica uma ligação direta de imagem ou vídeo.");
     if (camera.flagVisibility !== "visible") issues.push("Confirma que a bandeira é visível antes de validar a fonte.");

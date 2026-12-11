@@ -17,6 +17,9 @@ if (!["localhost", "127.0.0.1"].includes(target.hostname)) {
 
 const e2e = process.argv.includes("--e2e");
 const localAdmin = process.argv.includes("--local-admin");
+const grepIndex = process.argv.indexOf("--grep");
+const e2eGrep = grepIndex >= 0 ? process.argv[grepIndex + 1] : undefined;
+if (grepIndex >= 0 && (!e2e || !e2eGrep || e2eGrep.startsWith("--"))) throw new Error("Usa --grep seguido de uma expressão nos testes E2E.");
 const suites = e2e ? [{ name: "e2e", variable: "E2E_DATABASE_URL", file: "" }] : [
   { name: "rate_limit", variable: "RATE_LIMIT_TEST_DATABASE_URL", file: "tests/integration/rate-limit.test.ts" },
   { name: "flag_state", variable: "FLAG_STATE_TEST_DATABASE_URL", file: "tests/integration/flag-state.test.ts" },
@@ -38,7 +41,7 @@ try {
       ...(sandbox ? { PRIVATE_UPLOAD_DIR: sandbox, BEACHFLAG_E2E: "1", RATE_LIMIT_SECRET: randomUUID(),
         APP_URL: "http://127.0.0.1:3101", SMTP_HOST: "" } : {}) };
     try {
-      for (const args of [["exec", "prisma", "migrate", "deploy"], e2e ? ["exec", "playwright", "test", ...(localAdmin ? ["local-admin.spec.ts"] : ["product.spec.ts"])] : ["exec", "vitest", "run", suite.file]]) {
+      for (const args of [["exec", "prisma", "migrate", "deploy"], e2e ? ["exec", "playwright", "test", ...(localAdmin ? ["local-admin.spec.ts"] : ["product.spec.ts"]), ...(e2eGrep ? ["--grep", e2eGrep] : [])] : ["exec", "vitest", "run", suite.file]]) {
         const result = spawnSync(process.execPath, [pnpmPath, ...args], {
           env, stdio: "inherit"
         });

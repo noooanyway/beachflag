@@ -1,3 +1,4 @@
+import { cameraProviderLink } from "@/domain/cameras/feed";
 import Link from "next/link";
 import { AdminCameraActions } from "@/components/admin/admin-camera-actions";
 import { AdminCameraForm } from "@/components/admin/admin-camera-form";
@@ -38,7 +39,7 @@ export default async function AdminCameraDetailPage({
               <p><span className="font-medium text-slate-900">Recolha:</span> {CAMERA_CATALOGUE_LABELS[result.camera.catalogueStatus]}</p>
               <p><span className="font-medium text-slate-900">Bandeira:</span> {CAMERA_VISIBILITY_LABELS[result.camera.flagVisibility]}</p>
               <p><span className="font-medium text-slate-900">Utilização:</span> {CAMERA_PERMISSION_LABELS[result.camera.usagePermission]}</p>
-              {result.camera.sourcePageUrl && <p><a className="text-ocean-800 underline" href={result.camera.sourcePageUrl} target="_blank" rel="noreferrer">Abrir página de origem</a></p>}
+              {result.camera.sourcePageUrl && <p><a className="text-ocean-800 underline" href={cameraProviderLink(result.camera.sourcePageUrl)!} target="_blank" rel="noreferrer">Abrir página de origem</a></p>}
               <p>
                 <span className="font-medium text-slate-900">Praia:</span>{" "}
                 <Link

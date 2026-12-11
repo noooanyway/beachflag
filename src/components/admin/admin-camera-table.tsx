@@ -1,3 +1,4 @@
+import { cameraProviderLink } from "@/domain/cameras/feed";
 import Link from "next/link";
 import { formatRelativeTime } from "@/lib/ui/format";
 import { CAMERA_CATALOGUE_LABELS, CAMERA_VISIBILITY_LABELS } from "@/domain/cameras/catalogue";
@@ -60,7 +61,7 @@ export function AdminCameraTable({
                     {camera.name}
                   </Link>
                   {camera.provider && <p className="mt-1 text-xs text-slate-500">{camera.provider}</p>}
-                  {camera.sourcePageUrl && <a className="mt-1 block text-xs text-ocean-800 underline" href={camera.sourcePageUrl} target="_blank" rel="noreferrer">Abrir página de origem</a>}
+                  {camera.sourcePageUrl && <a className="mt-1 block text-xs text-ocean-800 underline" href={cameraProviderLink(camera.sourcePageUrl)!} target="_blank" rel="noreferrer">Abrir página de origem</a>}
                 </td>
                 <td className="px-4 py-3">{camera.beachName}</td>
                 <td className="px-4 py-3">{CAMERA_CATALOGUE_LABELS[camera.catalogueStatus]}</td>

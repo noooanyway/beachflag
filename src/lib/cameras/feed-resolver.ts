@@ -1,4 +1,4 @@
-import { extractProviderFeed, providerPage, safePreviewUrl } from "@/domain/cameras/feed";
+import { extractNetMadeiraPreview, extractProviderFeed, providerPage, safePreviewUrl } from "@/domain/cameras/feed";
 import { badRequest } from "@/lib/api/errors";
 
 interface PreviewCamera {
@@ -70,6 +70,11 @@ export async function resolveCameraFeed(camera: PreviewCamera) {
     }
     html += decoder.decode();
   } finally { await reader.cancel().catch(() => undefined); }
+  if (page.hostname === "www.netmadeira.com") {
+    const preview = extractNetMadeiraPreview(page.toString(), html);
+    if (!preview) badRequest("A página atual da NetMadeira não apresentou um leitor ou imagem compatível. Consulta o fornecedor; isto não confirma que a câmara esteja offline.");
+    return { ...preview, origin: "provider_page" as const, resolvedAt: new Date().toISOString() };
+  }
   const url = extractProviderFeed(page.toString(), html);
   if (!url && page.hostname.includes("surftotal.com") && /<h4[^>]*>\s*Pedimos desculpa c[aâ]mara temporariamente indispon[ií]vel\s*<\/h4>/i.test(html)) {
     badRequest("O fornecedor indica que esta câmara está temporariamente indisponível. Tenta novamente mais tarde ou consulta a página de origem.");

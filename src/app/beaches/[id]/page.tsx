@@ -1,6 +1,11 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ApiError } from "@/lib/api/errors";
 import { PublicAuthNav } from "@/components/auth/public-auth-nav";
 import { BeachDetailClient } from "@/components/beach-detail-client";
+import { BeachCameras } from "@/components/beach-cameras";
+import { BeachConditionsPanel } from "@/components/beach-conditions";
+import { BeachInformation } from "@/components/beach-information";
 import { ErrorState } from "@/components/error-state";
 import { SafetyDisclaimer } from "@/components/safety-disclaimer";
 import { getBeachDetail } from "@/lib/db/beaches";
@@ -59,6 +64,14 @@ export default async function BeachPage({ params }: BeachPageProps) {
         <SafetyDisclaimer />
       </header>
 
+      <nav aria-label="Nesta praia" className="flex flex-wrap gap-3 text-sm font-semibold text-ocean-800">
+        <a className="rounded-full border border-ocean-200 bg-white px-4 py-2" href="#bandeira">Bandeira e reports</a>
+        <a className="rounded-full border border-ocean-200 bg-white px-4 py-2" href="#camaras">Câmaras</a>
+        <a className="rounded-full border border-ocean-200 bg-white px-4 py-2" href="#condicoes">Tempo e mar</a>
+        <a className="rounded-full border border-ocean-200 bg-white px-4 py-2" href="#informacao">Informação da praia</a>
+      </nav>
+
+      <div id="bandeira">
       <BeachDetailClient
         beach={{
           id: result.beach.id,
@@ -70,6 +83,10 @@ export default async function BeachPage({ params }: BeachPageProps) {
         initialReports={result.reports}
         initialState={result.state}
       />
+      </div>
+      <BeachCameras beachId={result.beach.id} cameras={result.beach.cameras} />
+      <BeachConditionsPanel beachId={result.beach.id} />
+      <BeachInformation beach={{ id: result.beach.id, municipality: result.beach.municipality, latitude: result.beach.latitude, longitude: result.beach.longitude }} />
     </main>
   );
 }
@@ -85,7 +102,8 @@ async function loadBeachPageData(id: string) {
       state: serializePublicState(beach.currentState),
       reports: serializePublicReports(reports)
     };
-  } catch {
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
     return {
       ok: false as const,
       error:

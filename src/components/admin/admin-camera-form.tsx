@@ -11,6 +11,7 @@ interface BeachOption {
 }
 
 interface CameraFormValue {
+  publicPlaybackEnabled?: boolean;
   id?: string;
   beachId: string;
   name: string;
@@ -86,6 +87,7 @@ export function AdminCameraForm({ beaches, camera: existingCamera, source }: Adm
             catalogueStatus: formData.get("catalogueStatus"),
             flagVisibility: formData.get("flagVisibility"),
             usagePermission: formData.get("usagePermission"),
+            publicPlaybackEnabled: formData.get("publicPlaybackEnabled") === "on",
             snapshotUrl: formData.get("snapshotUrl") || null,
             streamUrl: formData.get("streamUrl") || null,
             mode: formData.get("mode"),
@@ -172,6 +174,11 @@ export function AdminCameraForm({ beaches, camera: existingCamera, source }: Adm
         <CatalogueSelect label="Estado da recolha" name="catalogueStatus" value={camera?.catalogueStatus ?? "candidate"} options={CAMERA_CATALOGUE_LABELS} />
         <CatalogueSelect label="Visibilidade da bandeira" name="flagVisibility" value={camera?.flagVisibility ?? "unknown"} options={CAMERA_VISIBILITY_LABELS} />
         <CatalogueSelect label="Autorização de utilização das imagens" name="usagePermission" value={camera?.usagePermission ?? "unknown"} options={CAMERA_PERMISSION_LABELS} />
+        <fieldset className="grid gap-2 rounded-lg border border-ocean-200 bg-ocean-50 p-4">
+          <legend className="px-2 font-semibold">Visualização pública</legend>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="publicPlaybackEnabled" defaultChecked={camera?.publicPlaybackEnabled ?? false} />Disponibilizar leitor na página pública da praia</label>
+          <p className="text-xs leading-5 text-slate-600">Ao ativar, confirma que a associação à praia está correta e que a autorização abrange a visualização pública. A câmara tem de estar ativa e com utilização autorizada. Não é necessário mostrar uma bandeira; esta opção não valida a fonte para ML.</p>
+        </fieldset>
         <p className="text-xs leading-5 text-slate-500">Para marcar como validada: confirma a visibilidade e a autorização e indica uma ligação direta de imagem ou vídeo. A validação da fonte não significa que um modelo já consiga reconhecer a bandeira.</p>
         <Textarea defaultValue={camera?.notes ?? ""} label="Notas da recolha e revisão" name="notes" rows={3} />
         <details>

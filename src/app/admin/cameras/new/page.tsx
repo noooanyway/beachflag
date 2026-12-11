@@ -1,3 +1,4 @@
+import { PUBLIC_BEACH_WHERE } from "@/domain/beaches/visibility";
 import { AdminCameraForm } from "@/components/admin/admin-camera-form";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { ErrorState } from "@/components/error-state";
@@ -14,7 +15,7 @@ export default async function NewAdminCameraPage({ searchParams }: { searchParam
   const result = authorized ? await loadBeaches() : null;
   const params = await searchParams;
   const found = authorized && typeof params.source === "string" ? cameraDiscovery.sources.find((source) => source.sourcePageUrl === params.source) : undefined;
-  const sourceBeaches = found && result?.ok ? await prisma.beach.findMany({ where: { isActive: true }, select: { id: true, name: true, municipality: true, latitude: true, longitude: true } }) : [];
+  const sourceBeaches = found && result?.ok ? await prisma.beach.findMany({ where: PUBLIC_BEACH_WHERE, select: { id: true, name: true, municipality: true, latitude: true, longitude: true } }) : [];
   const source = found ? { name: found.name, provider: found.provider, sourcePageUrl: found.sourcePageUrl,
     notes: discoveryNotes(found, cameraDiscovery.discoveredAt), beachId: matchCameraBeach(found, sourceBeaches)?.id ?? "" } : undefined;
 

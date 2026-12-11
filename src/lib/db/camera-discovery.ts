@@ -1,3 +1,4 @@
+import { PUBLIC_BEACH_WHERE } from "@/domain/beaches/visibility";
 import manifest from "@/data/camera-sources.json";
 import { cameraDiscoverySchema, canonicalCameraUrl, matchCameraBeach, normalizeCameraName, suggestCameraBeaches } from "@/domain/cameras/discovery";
 import { prisma } from "./prisma";
@@ -6,7 +7,7 @@ export const cameraDiscovery = cameraDiscoverySchema.parse(manifest);
 
 export async function getCameraDiscoveryCatalogue() {
   const [beaches, cameras] = await Promise.all([
-    prisma.beach.findMany({ where: { isActive: true }, select: { id: true, name: true, municipality: true, latitude: true, longitude: true } }),
+    prisma.beach.findMany({ where: PUBLIC_BEACH_WHERE, select: { id: true, name: true, municipality: true, latitude: true, longitude: true } }),
     prisma.camera.findMany({ select: { id: true, sourcePageUrl: true, beachId: true, catalogueStatus: true } }),
   ]);
   const known = new Map(cameras.flatMap((camera) => camera.sourcePageUrl ? [[canonicalCameraUrl(camera.sourcePageUrl), camera] as const] : []));

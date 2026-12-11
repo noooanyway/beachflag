@@ -4,9 +4,12 @@ import { slugify } from "@/lib/slug";
 import { prisma } from "./prisma";
 import { getOrCalculateBeachState } from "./flag-state";
 import { mapInBatches } from "./batches";
+import { PUBLIC_BEACH_WHERE } from "@/domain/beaches/visibility";
+import { canPlayPublicCamera, publicCameraLink } from "@/domain/cameras/public";
 
 export async function listBeaches() {
   const beaches = await prisma.beach.findMany({
+    where: PUBLIC_BEACH_WHERE,
     include: { flagState: true },
     orderBy: { name: "asc" }
   });
@@ -41,12 +44,13 @@ export async function createBeach(input: unknown) {
 export async function getBeachDetail(idOrSlug: string) {
   const beach = await prisma.beach.findFirst({
     where: {
+      ...PUBLIC_BEACH_WHERE,
       OR: [{ id: idOrSlug }, { slug: idOrSlug }]
     },
     include: {
       flagState: true,
       cameras: {
-        where: { isActive: true, catalogueStatus: "validated" },
+        where: { catalogueStatus: { not: "discarded" }, usagePermission: { not: "denied" } },
         orderBy: { name: "asc" }
       }
     }
@@ -67,20 +71,21 @@ export async function getBeachDetail(idOrSlug: string) {
     hasLifeguard: beach.hasLifeguard,
     isActive: beach.isActive,
     currentState: await getOrCalculateBeachState(beach.id, beach.flagState),
-    cameras: beach.cameras.map((camera) => ({
+    cameras: beach.cameras.filter((camera) => publicCameraLink(camera) || canPlayPublicCamera(camera)).map((camera) => ({
       id: camera.id,
       name: camera.name,
       provider: camera.provider,
-      streamUrl: camera.streamUrl,
-      stillImageUrl: camera.stillImageUrl,
-      isActive: camera.isActive
+      sourcePageUrl: publicCameraLink(camera),
+      canPlay: canPlayPublicCamera(camera),
+      associationReviewed: camera.publicPlaybackEnabled || camera.catalogueStatus === "validated"
     }))
   };
 }
 
-export async function resolveBeachId(idOrSlug: string): Promise<string> {
+export async function resolveBeachId(idOrSlug: string, options: { includeHidden?: boolean } = {}): Promise<string> {
   const beach = await prisma.beach.findFirst({
     where: {
+      ...(!options.includeHidden ? PUBLIC_BEACH_WHERE : {}),
       OR: [{ id: idOrSlug }, { slug: idOrSlug }]
     },
     select: { id: true }

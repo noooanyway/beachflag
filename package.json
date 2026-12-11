@@ -19,6 +19,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "prisma db seed",
     "beaches:import": "tsx scripts/importar-praias.ts",
+    "beaches:check-info": "tsx scripts/check-public-information.ts",
     "cameras:discover": "tsx scripts/discover-cameras.ts",
     "cameras:check-ml": "tsx scripts/check-ml-cameras.ts",
     "cameras:audit": "tsx scripts/audit-cameras.ts",

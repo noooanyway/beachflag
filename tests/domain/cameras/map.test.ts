@@ -22,6 +22,9 @@ describe("mapa administrativo de câmaras", () => {
     expect(buildCameraMapItems([camera], [])[0]).toMatchObject({ precision: "beach", latitude: 38.7 });
     expect(buildCameraMapItems([{ ...camera, beach: { ...camera.beach, latitude: NaN } }], [])[0]).toMatchObject({ precision: "missing", latitude: null, longitude: null });
   });
+  it("não posiciona uma fonte na praia cuja associação foi documentada como errada", () => {
+    expect(buildCameraMapItems([{ ...camera, sourcePageUrl: "https://www.netmadeira.com/webcams/show/netmadeira/boaventura" }], [])[0]).toMatchObject({ precision: "missing", latitude: null, longitude: null });
+  });
   it("filtra acentos, fornecedor, região, registo e precisão", () => {
     const items = buildCameraMapItems([camera], [source]);
     const filters = { query: "nazare", provider: "Fornecedor", status: "candidate", precision: "provider", region: "continent", scope: "registered" };

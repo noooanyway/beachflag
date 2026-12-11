@@ -37,7 +37,7 @@ async function main() {
   for (let offset = 0; offset < ids.length; offset += batchSize) {
     const batch = await query({
       objectIds: ids.slice(offset, offset + batchSize).join(","),
-      outFields: "codigo_praia,nome_praia,concelho",
+      outFields: "codigo_praia,nome_praia,concelho,categoria_agua_balnear",
       outSR: "4326",
       returnGeometry: "true"
     });

@@ -1,4 +1,5 @@
 "use client";
+import { BEACH_WATER_CATEGORY_LABELS, type BeachWaterCategory } from "@/domain/beaches/visibility";
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -12,6 +13,7 @@ interface AdminBeachFormProps {
     latitude: number;
     longitude: number;
     hasLifeguard: boolean;
+    waterCategory: BeachWaterCategory;
     status: string;
   };
 }
@@ -40,6 +42,7 @@ export function AdminBeachForm({ beach }: AdminBeachFormProps) {
           country: formData.get("country"),
           latitude: Number(formData.get("latitude")),
           longitude: Number(formData.get("longitude")),
+          waterCategory: formData.get("waterCategory"),
           hasLifeguard: formData.get("hasLifeguard") === "on",
           status: formData.get("status")
         })
@@ -68,6 +71,12 @@ export function AdminBeachForm({ beach }: AdminBeachFormProps) {
         Editar dados básicos
       </h2>
       <form className="mt-4 grid gap-4" onSubmit={handleSubmit}>
+        <label className="grid gap-1 text-sm text-slate-700">Categoria da praia
+          <select name="waterCategory" aria-label="Categoria da praia" className="h-10 rounded border px-3" defaultValue={beach.waterCategory}>
+            {Object.entries(BEACH_WATER_CATEGORY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          <span className="text-xs">O site público mostra apenas praias costeiras e de estuário ativas. As interiores e por classificar continuam guardadas na administração.</span>
+        </label>
         <TextInput defaultValue={beach.name} label="Nome" name="name" />
         <TextInput
           defaultValue={beach.municipality ?? ""}

@@ -33,8 +33,7 @@ export default async function Home() {
         <div>
           <h2 className="text-2xl font-semibold text-ocean-900">Praias</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            Escolhe uma praia para ver o estado atual, a confiança e o histórico
-            recente.
+            Praias do litoral e de estuário. Escolhe uma praia para ver o estado atual, a confiança e o histórico recente.
           </p>
         </div>
 

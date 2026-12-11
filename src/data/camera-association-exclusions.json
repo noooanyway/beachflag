@@ -1,0 +1,19 @@
+[
+  {
+    "sourcePageUrl": "https://www.netmadeira.com/webcams/show/netmadeira/boaventura",
+    "checkedOn": "2026-12-11",
+    "reason": "A câmara mostra Boaventura, em São Vicente, e a encosta da costa norte. Não corresponde à praia Boaventura, no concelho de Santa Cruz. Não associar automaticamente pela igualdade do nome.",
+    "evidence": [
+      "https://www.netmadeira.com/webcams-madeira/boaventura",
+      "https://cm-santacruz.pt/index.php/conhecer/visitar/praias"
+    ]
+  },
+  {
+    "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-fluvial-do-cabril/",
+    "checkedOn": "2026-12-11",
+    "reason": "Cabril é uma praia fluvial em Pedrógão Grande, no interior. Excluída do âmbito atual definido pelo proprietário: apenas praias do litoral.",
+    "evidence": [
+      "https://beachcam.meo.pt/livecams/praia-fluvial-do-cabril/"
+    ]
+  }
+]

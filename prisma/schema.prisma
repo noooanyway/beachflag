@@ -180,12 +180,20 @@ enum ModerationAction {
   reputation_adjusted
 }
 
+enum BeachWaterCategory {
+  coastal
+  transitional
+  inland
+  unknown
+}
+
 model Beach {
   id               String                @id @default(cuid())
   name             String
   slug             String                @unique
   officialCode     String?               @unique
   catalogueSource  String?
+  waterCategory BeachWaterCategory @default(unknown)
   catalogueUpdatedAt DateTime?
   municipality     String?
   country          String                @default("Portugal")
@@ -204,6 +212,8 @@ model Beach {
   moderationQueue  ModerationQueueItem[]
   adminOverrides   AdminOverride[]
   moderation       ModerationEvent[]
+
+  @@index([isActive, waterCategory])
 }
 
 model User {
@@ -441,6 +451,7 @@ model Camera {
   catalogueStatus CameraCatalogueStatus @default(candidate)
   flagVisibility CameraFlagVisibility @default(unknown)
   usagePermission CameraUsagePermission @default(unknown)
+  publicPlaybackEnabled Boolean @default(false)
   snapshotUrl    String?
   streamUrl      String?
   stillImageUrl  String?

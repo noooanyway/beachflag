@@ -25,7 +25,7 @@ export default async function AdminBeachesPage({ searchParams }: { searchParams:
             <label className="grid flex-1 gap-1 text-sm">Pesquisar praias
               <input className="h-10 rounded-md border px-3" name="query" defaultValue={result.pagination.query} maxLength={120} placeholder="Nome, município ou código APA" />
             </label>
-            <label className="grid gap-1 text-sm">Visibilidade
+            <label className="grid gap-1 text-sm">Estado administrativo
               <select className="h-10 rounded-md border px-3" name="status" defaultValue={result.pagination.status}>
                 <option value="all">Todas</option><option value="active">Ativas</option><option value="inactive">Inativas</option>
               </select>

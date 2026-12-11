@@ -4,8 +4,8 @@ import { createRequire } from "node:module";
 import { PrismaClient } from "@prisma/client";
 import { chromium, type Page } from "@playwright/test";
 import manifest from "../src/data/camera-sources.json";
-import { cameraDiscoverySchema, canonicalCameraUrl, distanceToCamera, matchCameraBeach, suggestCameraBeaches, type DiscoveredCamera } from "../src/domain/cameras/discovery";
-import { providerPage } from "../src/domain/cameras/feed";
+import { cameraAssociationExclusion, cameraDiscoverySchema, canonicalCameraUrl, distanceToCamera, matchCameraBeach, suggestCameraBeaches, type DiscoveredCamera } from "../src/domain/cameras/discovery";
+import { cameraProviderLink, providerPage } from "../src/domain/cameras/feed";
 import { resolveCameraFeed } from "../src/lib/cameras/feed-resolver";
 import { ApiError } from "../src/lib/api/errors";
 
@@ -21,7 +21,7 @@ const db = new PrismaClient();
 type Probe = { result: string; width?: number; height?: number; live?: boolean | null; error?: string; pageHttpStatus?: number | null };
 type Row = {
   name: string; provider: string; sourcePageUrl: string | null; checkedAt: string;
-  beach: string | null; municipality: string | null; association: string; distanceMetres: number | null;
+  beach: string | null; municipality: string | null; association: string; associationNote?: string; distanceMetres: number | null;
   suggestions: string[]; cameraIds: string[]; feed: Probe; nextAction: string;
   previousFeed?: Probe;
 };
@@ -58,15 +58,30 @@ async function probe(page: Page, url: string): Promise<Probe> {
   }, url);
 }
 
+async function probeImage(page: Page, url: string): Promise<Probe> {
+  return page.evaluate((url): Promise<Probe> => new Promise((resolve) => {
+    const img = document.createElement("img");
+    const finish = (result: Probe) => { clearTimeout(timer); img.onload = null; img.onerror = null; img.removeAttribute("src"); img.remove(); resolve(result); };
+    const timer = setTimeout(() => finish({ result: "image_failed", error: "Sem imagem em 15 segundos" }), 15_000);
+    img.onload = () => finish({ result: "image_loaded", width: img.naturalWidth, height: img.naturalHeight });
+    img.onerror = () => finish({ result: "image_failed", error: "Imagem recusada ou indisponível" });
+    document.body.append(img); img.src = url;
+  }), url);
+}
+
 const labels: Record<string, string> = {
+  embed_available: "Leitor oficial disponível; reprodução por confirmar", image_loaded: "Imagem carregada; atualidade por confirmar", image_failed: "Falhou ao carregar imagem",
   playing: "Vídeo reproduzido", resolved: "Ligação resolvida; reprodução não testada", playback_failed: "Falhou no leitor",
   resolution_failed: "Ligação não resolvida", integration_missing: "Integração em falta", denied: "Utilização recusada",
   image_only: "Só imagem configurada", manual: "Revisão técnica manual necessária",
-  missing: "Sem associação", consistent: "Coerente por nome e geografia", review: "Associação por confirmar",
+  excluded: "Associação inadequada — fonte descartada", missing: "Sem associação", consistent: "Coerente por nome e geografia", review: "Associação por confirmar",
   mismatch: "Distância incompatível (>2 km)", duplicate: "Associações múltiplas à mesma fonte",
 };
 function action(feed: Probe) {
   switch (feed.result) {
+    case "embed_available": return "Confirmar a reprodução no iframe oficial; não fornece imagens diretas para ML.";
+    case "image_loaded": return "Imagem pontual, sem atualização automática; confirmar conteúdo/data e renovar no painel.";
+    case "image_failed": return "Renovar a ligação da imagem e verificar no fornecedor.";
     case "playing": return "Rever enquadramento na época balnear; não comprova bandeira ou captação recente.";
     case "integration_missing": return "Implementar adaptador do fornecedor ou configurar ligação direta autorizada.";
     case "playback_failed": return "Comparar com o leitor do fornecedor; rever manifesto, segmentos, CORS e eventual indisponibilidade.";
@@ -83,7 +98,7 @@ function markdown(rows: Row[]) {
   };
   const providerCounts = [...new Set(rows.map((row) => row.provider))].map((provider) => {
     const sources = rows.filter((row) => row.provider === provider);
-    return `| ${provider} | ${sources.length} | ${sources.filter((row) => row.feed.result === "playing").length} | ${sources.filter((row) => row.feed.result === "resolution_failed").length} | ${sources.filter((row) => row.feed.result === "playback_failed").length} | ${sources.filter((row) => row.feed.result === "integration_missing").length} |`;
+    return `| ${provider} | ${sources.length} | ${sources.filter((row) => row.feed.result === "playing").length} | ${sources.filter((row) => row.feed.result === "resolution_failed").length} | ${sources.filter((row) => row.feed.result === "playback_failed").length} | ${sources.filter((row) => row.feed.result === "integration_missing").length} | ${sources.filter((row) => row.feed.result === "image_loaded").length} | ${sources.filter((row) => row.feed.result === "embed_available").length} |`;
   }).join("\n");
   const reasons = new Map<string, number>();
   for (const row of rows.filter((row) => row.feed.result !== "playing")) {
@@ -91,13 +106,13 @@ function markdown(rows: Row[]) {
   }
   const cell = (value: string | null) => (value ?? "—").replace(/\|/g, "/").replace(/[\r\n]/g, " ");
   const table = (list: Row[]) => !list.length ? "Nenhuma fonte nesta categoria." : "| Fonte | Fornecedor | Praia atual | Associação | Vídeo | Ação / sugestões |\n| --- | --- | --- | --- | --- | --- |\n" + list.map((row) =>
-    `| ${row.sourcePageUrl ? `[${cell(row.name)}](${row.sourcePageUrl})` : cell(row.name)} | ${cell(row.provider)} | ${cell(row.beach)}${row.municipality ? ` (${cell(row.municipality)})` : ""} | ${labels[row.association]}${row.distanceMetres !== null ? `; ${Math.round(row.distanceMetres)} m` : ""} | ${labels[row.feed.result]}${row.feed.width ? ` ${row.feed.width}×${row.feed.height}` : ""}${row.feed.error ? `: ${cell(row.feed.error)}` : ""}${row.feed.pageHttpStatus ? `; página HTTP ${row.feed.pageHttpStatus}` : ""}${row.previousFeed ? ` (repetido; antes: ${labels[row.previousFeed.result]})` : ""} | ${cell(row.nextAction)}${row.suggestions.length && row.association !== "consistent" ? ` Sugestões, sem atribuição automática: ${row.suggestions.map(cell).join("; ")}.` : ""} |`).join("\n");
+    `| ${row.sourcePageUrl ? `[${cell(row.name)}](${cameraProviderLink(row.sourcePageUrl)})` : cell(row.name)} | ${cell(row.provider)} | ${cell(row.beach)}${row.municipality ? ` (${cell(row.municipality)})` : ""} | ${labels[row.association]}${row.associationNote ? `: ${cell(row.associationNote)}` : ""}${row.distanceMetres !== null ? `; ${Math.round(row.distanceMetres)} m` : ""} | ${labels[row.feed.result]}${row.feed.width ? ` ${row.feed.width}×${row.feed.height}` : ""}${row.feed.error ? `: ${cell(row.feed.error)}` : ""}${row.feed.pageHttpStatus ? `; página HTTP ${row.feed.pageHttpStatus}` : ""}${row.previousFeed ? ` (repetido; antes: ${labels[row.previousFeed.result]})` : ""} | ${cell(row.nextAction)}${row.suggestions.length && row.association !== "consistent" ? ` Sugestões, sem atribuição automática: ${row.suggestions.map(cell).join("; ")}.` : ""} |`).join("\n");
   return `# Auditoria de câmaras — ${new Date().toLocaleDateString("pt-PT")}\n\n` +
-    `Verificação pontual de ${rows.length} fontes, terminada em ${new Date().toISOString()}. Base local do proprietário; um clone novo pode ter outras associações. Comando: \`pnpm cameras:audit --playback\`. Não altera a base.\n\n` +
+    `Relatório de ${rows.length} fontes atualizado em ${new Date().toISOString()}. Testes de reprodução entre ${rows.map((row) => row.checkedAt).sort()[0]} e ${rows.map((row) => row.checkedAt).sort().at(-1)}; retomas reutilizam resultados anteriores. Base local do proprietário; um clone novo pode ter outras associações. Comando: \`pnpm cameras:audit --playback\`. Não altera a base. Leitores incorporados e imagens são apresentados separadamente de vídeo reproduzido.\n\n` +
     "## Método e limites\n\nConsulta o mesmo resolvedor do painel e testa descodificação/avanço num Chromium, com som desligado e prazo de 20 segundos. Até três testes simultâneos, sem guardar vídeos, frames ou URLs assinadas. Vídeo reproduzido não comprova captação recente, imagem útil ou bandeira visível. Fora da época balnear, a ausência de bandeira não conta como avaria. Falha de reprodução é um resultado deste teste, não uma declaração de câmara offline. Fontes sem adaptador ficam explicitamente como integração em falta.\n\n" +
     "Associações são comparadas com nome e coordenadas do catálogo; estas coordenadas podem ser aproximadas. «Coerente» é verificação automática, não confirmação no terreno. Distância >2 km ou associação diferente da correspondência única exige revisão humana. Sugestões não foram aplicadas.\n\n" +
     `## Reprodução\n\n| Resultado | Fontes |\n| --- | --- |\n${count("feed")}\n\n## Associações\n\n| Resultado | Fontes |\n| --- | --- |\n${count("association")}\n\n` +
-    `## Resultado por fornecedor\n\n| Fornecedor | Total | Vídeo reproduzido | Ligação não resolvida | Falha no leitor | Sem adaptador |\n| --- | --- | --- | --- | --- | --- |\n${providerCounts}\n\n` +
+    `## Resultado por fornecedor\n\n| Fornecedor | Total | Vídeo reproduzido | Ligação não resolvida | Falha no leitor | Sem adaptador | Imagem carregada | Leitor incorporado |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n${providerCounts}\n\n` +
     `## Pendências técnicas\n\n| Diagnóstico | Fontes |\n| --- | --- |\n${[...reasons].map(([reason, count]) => `| ${cell(reason)} | ${count} |`).join("\n")}\n\n` +
     `## Associações existentes a rever\n\n${table(rows.filter((r) => !["missing", "consistent"].includes(r.association)))}\n\n` +
     `## Fontes sem associação\n\n${table(rows.filter((r) => r.association === "missing"))}\n\n` +
@@ -120,9 +135,10 @@ try {
     const camera = linked[0];
     const distance = camera ? distanceToCamera(source, camera.beach) : null;
     const match = matchCameraBeach(source, beaches);
-    const association = !camera ? "missing" : new Set(linked.map((c) => c.beachId)).size > 1 ? "duplicate" : distance !== null && distance > 2000 ? "mismatch" : match?.id === camera.beachId ? "consistent" : "review";
+    const exclusion = cameraAssociationExclusion(source.sourcePageUrl);
+    const association = !camera ? "missing" : exclusion ? "excluded" : new Set(linked.map((c) => c.beachId)).size > 1 ? "duplicate" : distance !== null && distance > 2000 ? "mismatch" : match?.id === camera.beachId ? "consistent" : "review";
     return { beach: camera?.beach.name ?? null, municipality: camera?.beach.municipality ?? null,
-      association, distanceMetres: distance === null ? null : Math.round(distance), cameraIds: linked.map((c) => c.id),
+      association, associationNote: exclusion?.reason, distanceMetres: distance === null ? null : Math.round(distance), cameraIds: linked.map((c) => c.id),
       suggestions: suggestCameraBeaches(source, beaches).slice(0, 3).map((s) => `${s.beach.name} (${s.beach.municipality ?? "concelho desconhecido"})`) };
   }
   const savedRows: Row[] = resume ? JSON.parse(await readFile(output, "utf8")).rows : [];
@@ -132,7 +148,7 @@ try {
     const source = sources.find((source) => source.sourcePageUrl === row.sourcePageUrl);
     if (source) Object.assign(row, associationFor(source, linksFor(source)));
   }
-  const retryResults = new Set(retryPlayback ? ["playback_failed"] : ["resolution_failed", "playback_failed", "integration_missing"]);
+  const retryResults = new Set(retryPlayback ? ["playback_failed"] : ["resolution_failed", "playback_failed", "integration_missing", "image_failed"]);
   const previous = new Map(savedRows.map((row) => [row.sourcePageUrl, row.feed]));
   const rows = retryFailed || retryPlayback ? savedRows.filter((row) => !retryResults.has(row.feed.result)) : savedRows;
   const done = new Set(rows.map((row) => row.sourcePageUrl));
@@ -180,7 +196,8 @@ try {
           else {
             const resolved = await resolveCameraFeed({ streamUrl: camera?.streamUrl ?? null, snapshotUrl: camera?.snapshotUrl ?? null, sourcePageUrl: source.sourcePageUrl, usagePermission: camera?.usagePermission ?? "unknown" });
             const target = new URL(resolved.url);
-            if (resolved.kind !== "video") feed = { result: "image_only" };
+            if (resolved.kind === "embed") feed = { result: "embed_available" };
+            else if (resolved.kind === "image") feed = page ? await probeImage(page, resolved.url) : { result: "image_only" };
             else if (target.protocol !== "https:" || !["video-auth1.iol.pt", "video-auth2.iol.pt", "stream.surftotal.com"].includes(target.hostname)) feed = { result: "manual" };
             else feed = page ? await probe(page, resolved.url) : { result: "resolved" };
           }

@@ -8,6 +8,8 @@ BeachFlag
 
 Build a Portuguese web application for reporting, validating, and displaying the current beach flag color for beaches.
 
+Current scope: coastal/maritime and estuary beaches only, as specified by the owner on 2026-12-11. Do not associate inland/fluvial cameras with beaches for this phase. Existing historical entries must not be deleted indiscriminately.
+
 This is not a normal social network. Treat reports as time-sensitive observations, not opinions or likes.
 
 The core product is a trust and scoring engine that aggregates observations from:

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { slugify } from "../../lib/slug";
+import { apaWaterCategory, type BeachWaterCategory } from "./visibility";
 
 export const APA_BEACH_LAYER =
   "https://sniambgeoogc.apambiente.pt/getogc/rest/services/SNIAmb/Praias/MapServer/0";
@@ -9,7 +10,8 @@ const apaFeatureSchema = z.object({
   attributes: z.object({
     codigo_praia: z.number().int().positive().safe(),
     nome_praia: z.string().trim().min(1).max(120),
-    concelho: z.string().trim().min(1).max(120)
+    concelho: z.string().trim().min(1).max(120),
+    categoria_agua_balnear: z.number().int().nullable().optional()
   }),
   geometry: z.object({
     x: z.number().min(-32).max(-6),
@@ -18,6 +20,7 @@ const apaFeatureSchema = z.object({
 });
 
 export interface CatalogueBeach {
+  waterCategory: BeachWaterCategory;
   officialCode: string;
   name: string;
   municipality: string;
@@ -36,6 +39,7 @@ export function parseApaBeaches(features: unknown[]): CatalogueBeach[] {
     }
     codes.add(officialCode);
     return {
+      waterCategory: apaWaterCategory(attributes.categoria_agua_balnear),
       officialCode,
       name: attributes.nome_praia,
       municipality: attributes.concelho,

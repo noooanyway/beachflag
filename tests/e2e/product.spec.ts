@@ -8,16 +8,24 @@ let beachId: string;
 let rejectedReportId: string;
 let moderatorId: string;
 let adminId: string;
+let publicCameraId: string;
 test.beforeAll(async () => {
   // The runner/config guarantee a disposable local schema, including worker restarts.
   await db.beach.deleteMany();
   await db.beach.createMany({ data: Array.from({ length: 55 }, (_, i) => ({
-    name: `Catálogo E2E ${String(i).padStart(3, "0")}`, slug: `catalogo-e2e-${i}`,
+    waterCategory: "coastal", name: `Catálogo E2E ${String(i).padStart(3, "0")}`, slug: `catalogo-e2e-${i}`,
     municipality: "Teste", latitude: 38.6 + i * 0.001, longitude: -9.3
   })) });
-  const beach = await db.beach.create({ data: { name: "Praia Principal E2E", slug: "praia-principal-e2e", municipality: "Teste", latitude: 38.68, longitude: -9.33 } });
+  const beach = await db.beach.create({ data: { waterCategory: "coastal", name: "Praia Principal E2E", slug: "praia-principal-e2e", municipality: "Teste", latitude: 38.68, longitude: -9.33 } });
   beachId = beach.id;
-  const oldBeach = await db.beach.create({ data: { name: "Praia Antiga E2E", slug: "praia-antiga-e2e", latitude: 38.7, longitude: -9.2 } });
+  publicCameraId = (await db.camera.create({ data: { beachId, name: "Panorama público E2E", provider: "Fornecedor E2E", sourcePageUrl: "https://beachcam.meo.pt/livecams/panorama-publico-e2e/", isActive: true, usagePermission: "allowed", publicPlaybackEnabled: true, flagVisibility: "not_visible" } })).id;
+  const oldBeach = await db.beach.create({ data: { waterCategory: "coastal", name: "Praia Antiga E2E", slug: "praia-antiga-e2e", latitude: 38.7, longitude: -9.2 } });
+  await db.beach.createMany({ data: [
+    { name: "Praia Interior E2E", slug: "praia-interior-e2e", latitude: 39.9, longitude: -8.1, waterCategory: "inland" },
+    { name: "Praia por Classificar E2E", slug: "praia-unknown-e2e", latitude: 38.7, longitude: -9.2 },
+    { name: "Praia Estuário E2E", slug: "praia-estuario-e2e", latitude: 38.69, longitude: -9.3, waterCategory: "transitional" },
+    { name: "Praia Inativa E2E", slug: "praia-inativa-e2e", latitude: 38.7, longitude: -9.2, waterCategory: "coastal", isActive: false },
+  ] });
   const owner = await db.user.create({ data: { displayName: "Observador de teste" } });
   const source = await db.source.create({ data: { type: "normal_user", userId: owner.id } });
   await db.flagReport.create({ data: { beachId: oldBeach.id, sourceId: source.id, userId: owner.id,
@@ -29,9 +37,81 @@ test.beforeAll(async () => {
   adminId = (await db.user.create({ data: { role: "admin" } })).id;
 });
 test.afterAll(async () => { await db.$disconnect(); });
+function officialInformationFixture() {
+  const now = Date.now();
+  const year = new Date(now).getUTCFullYear();
+  return { fetchedAt: new Date(now).toISOString(),
+    apa: { sourceUrl: "https://infoagua.apambiente.pt/pt/praias", waterCode: "PTCQ8X", seasonStart: `${year}-06-01`, seasonEnd: `${year}-09-30`, classification: "Excelente", equipment: [{ label: "Sanitários", available: true }, { label: "Praia acessível", available: null }], cliffRisk: true, works: false, restriction: null },
+    waterAnalysis: { result: "Adequada", sampledOn: new Date(now - 60 * 86400_000).toISOString().slice(0, 10) },
+    warnings: { state: "available", regions: ["Lisboa"], warnings: [{ region: "Lisboa", type: "Vento", text: "Aviso de teste E2E", level: "yellow", startsAt: now - 3600_000, endsAt: now + 3600_000 }] },
+    tide: { station: "Marégrafo E2E", latitude: 38.7, longitude: -9.4, distanceMeters: 5000, observedAt: now - 5 * 60_000, heightMeters: 1.25 },
+    flagAiState: "available", flagAiObservation: { temperature: 19.5, pressure: 1010, station: "Estação E2E", stationDistanceKm: 5, observedAt: now - 3600_000, collectedAt: now - 30 * 60_000, source: "https://api.ipma.pt/" }
+  };
+}
+
 test.beforeEach(async ({ page }) => {
+  await page.route(/\/api\/beaches\/[^/]+\/information$/, (route) => route.fulfill({ json: { information: officialInformationFixture() } }));
+  await page.route(/\/api\/beaches\/[^/]+\/conditions$/, (route) => {
+    const hour = Math.floor(Date.now() / 3600_000) * 3600_000;
+    return route.fulfill({ json: { conditions: { fetchedAt: new Date().toISOString(), timezone: "Europe/Lisbon", weatherAvailable: true, marineAvailable: true, weatherGrid: null, marineGrid: { latitude: 38.7, longitude: -9.4 }, hours: Array.from({ length: 25 }, (_, index) => ({ time: hour + index * 3600_000, airTemperature: 18, apparentTemperature: 17, windSpeed: 12, windGusts: 20, windDirection: 270, precipitationProbability: 0, uvIndex: 2, weatherCode: 0, seaTemperature: 16, waveHeight: 1.2, wavePeriod: 8, waveDirection: 315, swellHeight: 1, swellPeriod: 10 })) } } });
+  });
   // Map mechanics are real; tiles are replaced so tests do not depend on an external server.
   await page.route(/https:\/\/.*tile\.openstreetmap\.org\//, (route) => route.fulfill({ contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64") }));
+});
+
+test("a informação oficial distingue análises históricas, avisos regionais e observações", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const reportsBefore = await db.flagReport.count({ where: { beachId } });
+  await page.goto("/beaches/praia-principal-e2e");
+  await expect(page.getByText("Última análise publicada: Adequada", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Data da análise:.*Registo histórico/)).toBeVisible();
+  await expect(page.getByText("Vento · Amarelo · Em vigor", { exact: true })).toBeVisible();
+  await expect(page.getByText("1,25 m acima do Zero Hidrográfico", { exact: true })).toBeVisible();
+  await expect(page.getByText("19,5 °C", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Vigilância neste momento: confirma no local/)).toBeVisible();
+  await expect(page.getByText(/não é uma análise da água neste momento/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.locator("#informacao").screenshot({ path: ".local/ui/public-beach-official-mobile.png" });
+  expect(await db.flagReport.count({ where: { beachId } })).toBe(reportsBefore);
+  await page.route(/\/api\/beaches\/[^/]+\/information$/, (route) => route.fulfill({ status: 503, json: { error: "unavailable" } }));
+  await page.getByRole("button", { name: "Atualizar informação oficial" }).click();
+  await expect(page.getByText(/Informação da APA indisponível para esta praia/)).toBeVisible();
+  await expect(page.getByText("Última análise publicada: Adequada", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Vento · Amarelo · Em vigor", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("19,5 °C", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Praia Principal E2E", exact: true })).toBeVisible();
+});
+
+test("a informação oficial antiga deixa de ser apresentada como recente", async ({ page }) => {
+  await page.route(/\/api\/beaches\/[^/]+\/information$/, (route) => route.fulfill({ json: { information: { ...officialInformationFixture(), fetchedAt: new Date(Date.now() - 11 * 60_000).toISOString() } } }));
+  await page.goto("/beaches/praia-principal-e2e");
+  await expect(page.getByText(/Informação da APA indisponível para esta praia/)).toBeVisible();
+  await expect(page.getByText("Última análise publicada: Adequada", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("1,25 m acima do Zero Hidrográfico", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Avisos regionais por confirmar/)).toBeVisible();
+});
+
+test("o detalhe público reúne condições e câmaras sem exigir login nem analisar a bandeira", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route(`**/api/beaches/${beachId}/cameras/${publicCameraId}/preview`, (route) => route.fulfill({ json: { feed: { kind: "image", url: "https://camera.example.test/image.png", origin: "configured", resolvedAt: new Date().toISOString() } } }));
+  await page.route("https://camera.example.test/image.png", (route) => route.fulfill({ contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64") }));
+  await page.goto("/beaches/praia-principal-e2e");
+  await expect(page.getByRole("heading", { name: "Tempo e mar", exact: true })).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: /^18 °C$/ })).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: /^1,2 m$/ })).toBeVisible();
+  await page.getByText("Evolução nas próximas 24 horas", { exact: true }).click();
+  await expect(page.getByRole("table")).toBeVisible();
+  await page.locator("#condicoes").screenshot({ path: ".local/ui/public-beach-conditions-mobile.png" });
+  await page.getByRole("button", { name: "Abrir pré-visualização", exact: true }).click();
+  await expect(page.getByText("Imagem carregada", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bandeira observada pela câmara" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Parar pré-visualização", exact: true }).click();
+  await expect(page.getByRole("img", { name: /Imagem atual obtida/ })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.route(/\/api\/beaches\/[^/]+\/conditions$/, (route) => route.fulfill({ status: 503, json: { error: "unavailable" } }));
+  await page.getByRole("button", { name: "Atualizar condições" }).click();
+  await expect(page.getByText("Sem previsão recente disponível", { exact: true })).toBeVisible();
+  await expect(page.getByText("18 °C", { exact: true })).toHaveCount(0);
 });
 async function useFixtureSession(context: BrowserContext, userId: string) {
   const token = randomBytes(32).toString("hex");
@@ -57,6 +137,28 @@ test("uma observação antiga aparece como histórica e não como bandeira atual
   await expect(page.getByRole("heading", { name: "Sem dados recentes", exact: true })).toBeVisible();
   await expect(page.getByText(/Última observação: Verde/)).toBeVisible();
   await expect(page.getByText(/não substitui/).first()).toBeVisible();
+});
+
+test("o público mostra litoral e estuários, mantendo interiores e desconhecidas no admin", async ({ page, request, context }) => {
+  test.setTimeout(120_000); // Includes cold compilation of several distinct API routes in dev.
+  const { beaches } = await (await request.get("/api/beaches")).json();
+  const names = beaches.map((beach: { name: string }) => beach.name);
+  expect(names).toContain("Praia Principal E2E");
+  expect(names).toContain("Praia Estuário E2E");
+  for (const name of ["Praia Interior E2E", "Praia por Classificar E2E", "Praia Inativa E2E"]) expect(names).not.toContain(name);
+  for (const slug of ["praia-interior-e2e", "praia-unknown-e2e", "praia-inativa-e2e"]) {
+    for (const suffix of ["", "/state", "/reports", "/conditions", "/information", `/cameras/${publicCameraId}/preview`]) expect((await request.get(`/api/beaches/${slug}${suffix}`)).status()).toBe(404);
+  }
+  await page.goto("/");
+  await page.getByLabel("Pesquisar praia", { exact: true }).fill("Praia Interior E2E");
+  await expect(page.getByRole("link", { name: "Praia Interior E2E", exact: true })).toHaveCount(0);
+  expect((await page.goto("/beaches/praia-interior-e2e"))?.status()).toBe(404);
+  await useFixtureSession(context, adminId);
+  await page.goto("/admin/beaches?query=Praia Interior E2E");
+  await expect(page.getByRole("cell", { name: /Praia Interior E2E/ })).toBeVisible();
+  await page.goto("/admin/beaches/praia-interior-e2e");
+  await expect(page.getByLabel("Categoria da praia")).toHaveValue("inland");
+  expect((await db.beach.findUniqueOrThrow({ where: { slug: "praia-interior-e2e" } })).isActive).toBe(true);
 });
 
 test("no telemóvel é possível reportar uma mudança e anexar fotografia privada", async ({ page, request }) => {
@@ -156,6 +258,36 @@ test("as fontes descobertas permitem associar uma praia sem ativar captura ou ML
   expect(camera).toMatchObject({ beachId, catalogueStatus: "candidate", usagePermission: "unknown", isActive: false, snapshotUrl: null });
   await page.goto("/admin/cameras/discovery?query=Rabaçal&status=all");
   await expect(page.getByRole("link", { name: "Rever câmara registada", exact: true })).toHaveAttribute("href", `/admin/cameras/${camera.id}`);
+});
+
+test("a revisão abre uma fonte no mapa e distingue iframe oficial de imagem pontual", async ({ page, context }) => {
+  await useFixtureSession(context, adminId);
+  const before = await db.camera.count();
+  let useImage = false;
+  await page.route("https://www.youtube.com/embed/**", (route) => route.fulfill({ contentType: "text/html", body: "<title>Leitor oficial de teste</title>" }));
+  const bytes = await sharp({ create: { width: 120, height: 80, channels: 3, background: "blue" } }).png().toBuffer();
+  await page.route("https://media.example.test/netmadeira.png", (route) => route.fulfill({ contentType: "image/png", body: bytes }));
+  await page.route("**/api/admin/cameras/discovery/preview", async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ sourcePageUrl: "https://www.netmadeira.com/webcams/show/netmadeira/ponta-do-sol" });
+    await route.fulfill({ json: { feed: { kind: useImage ? "image" : "embed", url: useImage ? "https://media.example.test/netmadeira.png" : "https://www.youtube.com/embed/abcDEF123_-?autoplay=1&mute=1&rel=0", origin: "provider_page", resolvedAt: new Date().toISOString() } } });
+  });
+  await page.goto("/admin/cameras/discovery?query=Ponta do Sol&status=all");
+  await page.getByText("Como rever uma associação, passo a passo", { exact: true }).click();
+  await expect(page.getByText(/mantém por associar/)).toBeVisible();
+  await page.getByRole("link", { name: "Ver no mapa e abrir leitor", exact: true }).click();
+  const reader = page.getByRole("region", { name: "Transmissão da câmara selecionada" });
+  await expect(reader.getByTitle("Leitor oficial da câmara", { exact: true })).toBeVisible();
+  await expect(reader.getByText("Leitor oficial incorporado — reprodução por confirmar", { exact: true })).toBeVisible();
+  await expect(reader.getByLabel("Vídeo da câmara", { exact: true })).toHaveCount(0);
+  await expect(reader.getByRole("link", { name: "Abrir no fornecedor" })).toHaveAttribute("href", "https://www.netmadeira.com/webcams-madeira/ponta-do-sol");
+  useImage = true;
+  await reader.getByRole("button", { name: "Renovar ligação e testar" }).click();
+  await expect(reader.getByTitle("Leitor oficial da câmara", { exact: true })).toHaveCount(0);
+  await expect(reader.getByText("Imagem carregada", { exact: true })).toBeVisible();
+  await expect(reader.getByText(/Imagem pontual, sem atualização automática/)).toBeVisible();
+  expect(await db.camera.count()).toBe(before);
+  await reader.getByRole("button", { name: "Parar pré-visualização" }).click();
+  await expect(reader.getByRole("img")).toHaveCount(0);
 });
 
 test("o painel reproduz vídeo, distingue pausa e mantém a análise ML em falta", async ({ page, context }) => {

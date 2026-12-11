@@ -1,3 +1,5 @@
+import { cameraAssociationExclusion } from "./discovery";
+
 export type CameraPrecision = "confirmed" | "manual" | "provider" | "beach" | "missing";
 export const CAMERA_MAP_STATUS_LABELS: Record<string, string> = {
   candidate: "Por analisar", reviewing: "Em análise", validated: "Validada", discarded: "Descartada", unregistered: "Por associar",
@@ -36,7 +38,7 @@ export function buildCameraMapItems(cameras: CameraMapRecord[], sources: CameraM
     const source = sourceByUrl.get(key(camera.sourcePageUrl));
     const manual = validCameraPoint(camera.latitude, camera.longitude);
     const provider = source && validCameraPoint(source.latitude, source.longitude);
-    const beach = validCameraPoint(camera.beach.latitude, camera.beach.longitude);
+    const beach = !cameraAssociationExclusion(camera.sourcePageUrl) && validCameraPoint(camera.beach.latitude, camera.beach.longitude);
     const point = manual ? camera : provider ? source : beach ? camera.beach : null;
     const observation = camera.mlObservations?.[0];
     const raw = observation?.rawPayload && typeof observation.rawPayload === "object" && !Array.isArray(observation.rawPayload) ? observation.rawPayload as Record<string, unknown> : null;

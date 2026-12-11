@@ -7,9 +7,13 @@ const feature = (code = 123) => ({
 });
 
 describe("APA beach catalogue", () => {
+  it.each([[1, "coastal"], [2, "inland"], [3, "transitional"], [null, "unknown"], [99, "unknown"]])("maps APA category %s conservatively", (value, expected) => {
+    const row = feature();
+    expect(parseApaBeaches([{ ...row, attributes: { ...row.attributes, categoria_agua_balnear: value } }])[0].waterCategory).toBe(expected);
+  });
   it("uses the official identifier and preserves WGS84 longitude/latitude order", () => {
     expect(parseApaBeaches([feature()])[0]).toEqual({
-      officialCode: "123", name: "Praia de São João", municipality: "ALMADA",
+      waterCategory: "unknown", officialCode: "123", name: "Praia de São João", municipality: "ALMADA",
       longitude: -9.25, latitude: 38.65, slug: "praia-de-sao-joao-123"
     });
   });

@@ -33,7 +33,7 @@ describe.skipIf(!databaseUrl)("moderation, private media and account lifecycle i
   async function fixture() {
     const owner = await db.user.create({ data: { email: `${crypto.randomUUID()}@example.test`, displayName: "Conta de teste" } });
     const moderator = await db.user.create({ data: { role: "moderator" } });
-    const beach = await db.beach.create({ data: { name: "Praia de teste", slug: crypto.randomUUID(), latitude: 38, longitude: -9 } });
+    const beach = await db.beach.create({ data: { waterCategory: "coastal", name: "Praia de teste", slug: crypto.randomUUID(), latitude: 38, longitude: -9 } });
     const source = await db.source.create({ data: { type: "normal_user", userId: owner.id } });
     const report = await db.flagReport.create({ data: {
       beachId: beach.id, sourceId: source.id, userId: owner.id, flagColor: "green", reportedAt: new Date(), distanceMeters: 100
@@ -54,6 +54,19 @@ describe.skipIf(!databaseUrl)("moderation, private media and account lifecycle i
     await seedDevelopment(db);
     expect(await db.user.findUniqueOrThrow({ where: { id: existing.id } })).toMatchObject({ passwordHash: changedPassword, role: "trusted_user", status: "suspended" });
     expect(await db.beach.findUniqueOrThrow({ where: { slug: "carcavelos" } })).toMatchObject({ name: "Carcavelos editada", hasLifeguard: false });
+  });
+  it("hides inland beaches publicly without deleting their reports or cameras", async () => {
+    const { beach, report } = await fixture();
+    const { listBeaches, getBeachDetail, resolveBeachId } = await import("@/lib/db/beaches");
+    await db.camera.create({ data: { beachId: beach.id, name: "Câmara histórica interior" } });
+    await db.beach.update({ where: { id: beach.id }, data: { waterCategory: "inland" } });
+    expect((await listBeaches()).some((row) => row.id === beach.id)).toBe(false);
+    await expect(getBeachDetail(beach.slug)).rejects.toMatchObject({ status: 404 });
+    await expect(resolveBeachId(beach.id)).rejects.toMatchObject({ status: 404 });
+    expect(await resolveBeachId(beach.id, { includeHidden: true })).toBe(beach.id);
+    expect(await db.flagReport.findUnique({ where: { id: report.id } })).not.toBeNull();
+    expect(await db.camera.count({ where: { beachId: beach.id } })).toBe(1);
+    expect((await db.beach.findUniqueOrThrow({ where: { id: beach.id } })).isActive).toBe(true);
   });
   it("publishes ML and scoring atomically while rejecting mocks and unapproved sources", async () => {
     const { beach } = await fixture();
@@ -88,7 +101,7 @@ describe.skipIf(!databaseUrl)("moderation, private media and account lifecycle i
   });
   it("imports only unambiguous cameras, preserves reviews and deduplicates repeated imports", async () => {
     const { importDiscoveredCameras } = await import("@/lib/db/camera-import");
-    const beach = await db.beach.create({ data: { name: "Barra Importação", slug: crypto.randomUUID(), municipality: "Ílhavo", latitude: 40.64, longitude: -8.75 } });
+    const beach = await db.beach.create({ data: { waterCategory: "coastal", name: "Barra Importação", slug: crypto.randomUUID(), municipality: "Ílhavo", latitude: 40.64, longitude: -8.75 } });
     const source = { name: "Praia Barra Importação", provider: "MEO Beachcam", sourcePageUrl: "https://beachcam.meo.pt/livecams/import-test/", latitude: 40.64, longitude: -8.75, region: "centro" };
     const data = { discoveredAt: new Date().toISOString(), indexes: [{ url: "https://beachcam.meo.pt/livecams/", count: 2 }], sources: [source, { ...source, sourcePageUrl: "https://beachcam.meo.pt/livecams/import-ambiguous/", name: "Panorama sem praia definida" }] };
     const reports = await db.flagReport.count(); const ml = await db.mLObservation.count();
@@ -122,14 +135,33 @@ describe.skipIf(!databaseUrl)("moderation, private media and account lifecycle i
     expect(await db.moderationEvent.count({ where: { action: "camera_created", actorUserId: moderator.id, beachId: beach.id } })).toBe(1);
     await expect(updateAdminCamera(camera.id, { catalogueStatus: "validated" }, moderator.id)).rejects.toThrow();
     expect((await db.camera.findUniqueOrThrow({ where: { id: camera.id } })).catalogueStatus).toBe("candidate");
-    await updateAdminCamera(camera.id, { catalogueStatus: "validated", flagVisibility: "visible", usagePermission: "allowed", snapshotUrl: "https://example.test/frame.jpg", isActive: true }, moderator.id);
+    await updateAdminCamera(camera.id, { catalogueStatus: "validated", flagVisibility: "visible", usagePermission: "allowed", snapshotUrl: "https://example.test/frame.jpg", isActive: true, publicPlaybackEnabled: true }, moderator.id);
     expect((await getBeachDetail(beach.id)).cameras).toHaveLength(1);
     await expect(updateAdminCamera(camera.id, { snapshotUrl: null }, moderator.id)).rejects.toThrow();
     expect((await listAdminCameras({ status: "validated", query: "Fornecedor de teste" })).some((c) => c.id === camera.id)).toBe(true);
     await expect(updateAdminCamera(camera.id, { catalogueStatus: "discarded", isActive: true }, moderator.id)).rejects.toThrow();
-    await updateAdminCamera(camera.id, { catalogueStatus: "discarded", isActive: false }, moderator.id);
+    await updateAdminCamera(camera.id, { catalogueStatus: "discarded", isActive: false, publicPlaybackEnabled: false }, moderator.id);
     expect(await db.flagReport.count()).toBe(reportsBefore);
     expect(await db.mLObservation.count()).toBe(mlBefore);
+  });
+  it("publishes a panorama only after explicit review, preserving the ML gate and auditing changes", async () => {
+    const { beach, moderator } = await fixture();
+    const { createAdminCamera, updateAdminCamera } = await import("@/lib/db/cameras");
+    const { getBeachDetail } = await import("@/lib/db/beaches");
+    const camera = await createAdminCamera({ beachId: beach.id, name: "Panorama sem bandeira", sourcePageUrl: "https://beachcam.meo.pt/livecams/praia-da-gale/", flagVisibility: "not_visible" }, moderator.id);
+    expect((await getBeachDetail(beach.id)).cameras[0]).toMatchObject({ canPlay: false, associationReviewed: false });
+    await expect(updateAdminCamera(camera.id, { publicPlaybackEnabled: true }, moderator.id)).rejects.toThrow();
+    await updateAdminCamera(camera.id, { publicPlaybackEnabled: true, usagePermission: "allowed", isActive: true }, moderator.id);
+    const publicCamera = (await getBeachDetail(beach.id)).cameras[0];
+    expect(publicCamera).toMatchObject({ canPlay: true, associationReviewed: true });
+    expect(publicCamera).not.toHaveProperty("streamUrl");
+    expect(publicCamera).not.toHaveProperty("notes");
+    await expect(updateAdminCamera(camera.id, { catalogueStatus: "validated" }, moderator.id)).rejects.toThrow();
+    const event = await db.moderationEvent.findFirstOrThrow({ where: { beachId: beach.id, action: "camera_activated" } });
+    expect(event.actorUserId).toBe(moderator.id);
+    expect(event.metadata).toMatchObject({ previousPublicPlaybackEnabled: false, publicPlaybackEnabled: true });
+    await updateAdminCamera(camera.id, { publicPlaybackEnabled: false }, moderator.id);
+    expect((await getBeachDetail(beach.id)).cameras[0].canPlay).toBe(false);
   });
   it("rewards independent verified consensus once, including across recalculations and repeated observations", async () => {
     const { owner, beach, report } = await fixture();

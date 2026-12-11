@@ -40,7 +40,7 @@ export async function getAdminBeachPage(input: unknown = {}) {
   const results = [];
   for (const beach of beaches) results.push({
     id: beach.id, slug: beach.slug, name: beach.name, municipality: beach.municipality,
-    country: beach.country, hasLifeguard: beach.hasLifeguard, status: beach.isActive ? "active" : "inactive",
+    country: beach.country, hasLifeguard: beach.hasLifeguard, waterCategory: beach.waterCategory, status: beach.isActive ? "active" : "inactive",
     currentState: await getOrCalculateBeachState(beach.id, beach.flagState)
   });
   return { beaches: results, pagination };
@@ -193,7 +193,7 @@ export async function getAdminBeaches() {
     country: beach.country,
     latitude: beach.latitude,
     longitude: beach.longitude,
-    hasLifeguard: beach.hasLifeguard,
+    hasLifeguard: beach.hasLifeguard, waterCategory: beach.waterCategory,
     status: beach.isActive ? "active" : "inactive",
     currentState: serializePersistedState(beach.flagState)
   }));
@@ -210,6 +210,7 @@ export async function createAdminBeach(input: unknown) {
       latitude: data.latitude,
       longitude: data.longitude,
       hasLifeguard: data.hasLifeguard,
+      waterCategory: data.waterCategory,
       isActive: data.status === "active"
     }
   });
@@ -247,6 +248,7 @@ export async function updateAdminBeach(id: string, input: unknown) {
       latitude: data.latitude,
       longitude: data.longitude,
       hasLifeguard: data.hasLifeguard,
+      waterCategory: data.waterCategory,
       isActive: data.status ? data.status === "active" : undefined
     }
   });
@@ -318,7 +320,7 @@ export async function getAdminBeachDetail(id: string) {
     country: beach.country,
     latitude: beach.latitude,
     longitude: beach.longitude,
-    hasLifeguard: beach.hasLifeguard,
+    hasLifeguard: beach.hasLifeguard, waterCategory: beach.waterCategory,
     status: beach.isActive ? "active" : "inactive",
     currentState: state,
     breakdownReason: formatStateBreakdownReason(state),
@@ -363,7 +365,7 @@ export async function getAdminBeachDetail(id: string) {
 
 export async function applyAdminOverride(id: string, input: unknown, actorUserId: string) {
   const data = createAdminOverrideSchema.parse(input);
-  const beachId = await resolveBeachId(id);
+  const beachId = await resolveBeachId(id, { includeHidden: true });
   return withBeachStateLock(beachId, async (tx) => {
     const now = new Date();
     const endsAt = new Date(now.getTime() + data.durationMinutes * 60_000);
@@ -405,7 +407,7 @@ export async function applyAdminOverride(id: string, input: unknown, actorUserId
 }
 
 export async function removeAdminOverride(id: string, actorUserId: string) {
-  const beachId = await resolveBeachId(id);
+  const beachId = await resolveBeachId(id, { includeHidden: true });
   return withBeachStateLock(beachId, async (tx) => {
     const removed = await tx.adminOverride.updateMany({
       where: { beachId, isActive: true },

@@ -1,0 +1,34 @@
+[
+  {
+    "sourcePageUrl": "https://beachcam.meo.pt/livecams/praia-da-luz/",
+    "beachName": "Luz (Lagos)",
+    "municipality": "Lagos",
+    "maxDistanceMetres": 300,
+    "checkedOn": "2026-12-11",
+    "reason": "Mesmo nome com qualificador municipal; ponto publicado a cerca de 143 m da praia APA de Lagos."
+  },
+  {
+    "sourcePageUrl": "https://beachcam.meo.pt/livecams/odeceixe/",
+    "beachName": "Odeceixe - Mar",
+    "municipality": "Aljezur",
+    "maxDistanceMetres": 300,
+    "checkedOn": "2026-12-11",
+    "reason": "Nome Odeceixe e ponto costeiro publicado a cerca de 200 m da praia APA Odeceixe - Mar; não atribuir à zona fluvial."
+  },
+  {
+    "sourcePageUrl": "https://beachcam.meo.pt/livecams/vagueira-areao/",
+    "beachName": "Areão",
+    "municipality": "Vagos",
+    "maxDistanceMetres": 300,
+    "checkedOn": "2026-12-11",
+    "reason": "Areão identificado no nome e URL do fornecedor; ponto a cerca de 105 m da praia APA Areão, em Vagos."
+  },
+  {
+    "sourcePageUrl": "https://beachcam.meo.pt/livecams/carvalhal/",
+    "beachName": "Carvalhal (Odemira)",
+    "municipality": "Odemira",
+    "maxDistanceMetres": 300,
+    "checkedOn": "2026-12-11",
+    "reason": "Ponto publicado a cerca de 98 m de Carvalhal (Odemira); o qualificador municipal distingue praias homónimas."
+  }
+]

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BEACH_WATER_CATEGORIES } from "@/domain/beaches/visibility";
 
 export const flagColorSchema = z.enum([
   "green",
@@ -28,6 +29,7 @@ export const sourceTypeSchema = z.enum([
 export const evidenceSchema = z.enum(["none", "photo", "photo_validated"]);
 
 export const createBeachSchema = z.object({
+  waterCategory: z.enum(BEACH_WATER_CATEGORIES).default("unknown"),
   name: z.string().trim().min(2).max(120),
   municipality: z.string().trim().min(2).max(120).optional(),
   country: z.string().trim().min(2).max(80).default("Portugal"),

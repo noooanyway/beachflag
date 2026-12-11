@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyFeed, extractProviderFeed, providerPage, safePreviewUrl, type FeedSignals } from "@/domain/cameras/feed";
+import { cameraProviderLink, classifyFeed, extractNetMadeiraPreview, extractProviderFeed, providerPage, safePreviewUrl, type FeedSignals } from "@/domain/cameras/feed";
 import { MockFlagVisionProvider, visionDisplay } from "@/domain/ml/vision";
 
 const signals: FeedSignals = { now: 1_000_000, lastProgressAt: 999_000, paused: false, hasFrame: true, isLive: true, programDateTime: null };
@@ -21,6 +21,28 @@ describe("camera playback diagnostics", () => {
 });
 
 describe("provider player extraction", () => {
+  const net = "https://www.netmadeira.com/webcams/show/netmadeira/ponta-do-sol";
+  it("maps legacy NetMadeira sharing links to the current public page", () => {
+    expect(cameraProviderLink(net)).toBe("https://www.netmadeira.com/webcams-madeira/ponta-do-sol");
+    expect(providerPage(`${net}?target=secret`)).toBeNull();
+    expect(providerPage("https://www.netmadeira.com:444/webcams-madeira/test")).toBeNull();
+    expect(providerPage("https://www.netmadeira.com.evil.test/webcams-madeira/test")).toBeNull();
+  });
+  it("accepts only a YouTube iframe on an allowlisted NetMadeira page", () => {
+    const html = '<div class="iframe-wrapper"><iframe src="https://www.youtube.com/embed/abcDEF123_-?rel=0"></iframe></div>';
+    expect(extractNetMadeiraPreview(net, html)).toEqual({ kind: "embed", url: "https://www.youtube.com/embed/abcDEF123_-?autoplay=1&mute=1&rel=0" });
+    expect(extractNetMadeiraPreview("https://evil.test/webcams-madeira/test", html)).toBeNull();
+    expect(extractNetMadeiraPreview(net, html.replace("youtube.com", "youtube.com.evil.test"))).toBeNull();
+    expect(extractNetMadeiraPreview(net, "https://www.youtube.com/embed/abcDEF123_-")).toBeNull();
+  });
+  it("extracts only the signed primary image for the same NetMadeira camera", () => {
+    const html = '<img id="webcam_image" src="//www.netmadeira.com/webcams-madeira/load/netmadeira/ponta-do-sol/12345/abcdef1234" />';
+    expect(extractNetMadeiraPreview(net, html)?.kind).toBe("image");
+    expect(extractNetMadeiraPreview(net, html.replace('id="webcam_image"', 'id="thumbnail"'))).toBeNull();
+    expect(extractNetMadeiraPreview(net, html.replace("/ponta-do-sol/12345", "/another-camera/12345"))).toBeNull();
+    expect(extractNetMadeiraPreview(net, html.replace("//www.netmadeira.com", "http://127.0.0.1"))).toBeNull();
+    expect(extractNetMadeiraPreview(net, '<img src="https://www.netmadeira.com/assets/images/services/webcams/netmadeira/disable.jpg">')).toBeNull();
+  });
   const surf = "https://www.surftotal.com/camaras-report/grande-porto-douro-litoral/matosinhos-hd";
   const meo = "https://beachcam.meo.pt/livecams/praia-de-carcavelos/";
   it("extracts public HLS links with temporary query parameters", () => {

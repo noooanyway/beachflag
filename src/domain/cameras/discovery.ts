@@ -1,4 +1,6 @@
 import { z } from "zod";
+import associationRules from "@/data/camera-association-rules.json";
+import associationExclusions from "@/data/camera-association-exclusions.json";
 
 const sourceUrl = z.string().url().refine((value) => {
   const url = new URL(value);
@@ -73,6 +75,8 @@ function compatibleCameraRegion(source: DiscoveredCamera, beach: DiscoveryBeach)
 // Suggestions are never assignments. Automatic matching requires the entire beach
 // name (not a substring of a word), a unique result and compatible coordinates.
 export function suggestCameraBeaches(source: DiscoveredCamera, beaches: DiscoveryBeach[]) {
+  if (/\bfluvial\b/i.test(normalizeCameraName(source.name))) return [];
+  if (cameraAssociationExclusion(source.sourcePageUrl)) return [];
   const name = ` ${normalizeCameraName(source.name)} `;
   return beaches.map((beach) => {
     const key = normalizeCameraName(beach.name);
@@ -84,6 +88,15 @@ export function suggestCameraBeaches(source: DiscoveredCamera, beaches: Discover
 }
 
 export function matchCameraBeach(source: DiscoveredCamera, beaches: DiscoveryBeach[]) {
+  if (/\bfluvial\b/i.test(normalizeCameraName(source.name))) return null;
+  if (cameraAssociationExclusion(source.sourcePageUrl)) return null;
+  const reviewed = reviewedCameraAssociation(source);
+  if (reviewed) {
+    const matches = beaches.filter((beach) => normalizeCameraName(beach.name) === normalizeCameraName(reviewed.beachName) &&
+      normalizeCameraName(beach.municipality ?? "") === normalizeCameraName(reviewed.municipality) &&
+      distanceToCamera(source, beach) !== null && distanceToCamera(source, beach)! <= reviewed.maxDistanceMetres);
+    return matches.length === 1 ? matches[0] : null;
+  }
   const candidates = suggestCameraBeaches(source, beaches).filter(({ named, distance }) =>
     named && (distance === null || distance <= 2000));
   const safe = candidates.filter(({ beach }) => {
@@ -98,9 +111,22 @@ export function matchCameraBeach(source: DiscoveredCamera, beaches: DiscoveryBea
   return safe.length === 1 ? safe[0].beach : null;
 }
 
+export function reviewedCameraAssociation(source: DiscoveredCamera) {
+  return associationRules.find((rule) => canonicalCameraUrl(rule.sourcePageUrl) === canonicalCameraUrl(source.sourcePageUrl));
+}
+
+export function cameraAssociationExclusion(sourcePageUrl: string | null) {
+  if (!sourcePageUrl) return undefined;
+  const key = (url: string) => canonicalCameraUrl(url).replace("https://www.netmadeira.com/webcams/show/netmadeira/", "https://www.netmadeira.com/webcams-madeira/");
+  try { return associationExclusions.find((rule) => key(rule.sourcePageUrl) === key(sourcePageUrl)); }
+  catch { return undefined; }
+}
+
 export function discoveryNotes(source: DiscoveredCamera, discoveredAt: string) {
+  const reviewed = reviewedCameraAssociation(source);
   return `Fonte encontrada no catálogo público de ${source.provider} em ${discoveredAt}. ` +
     `Página de origem: ${source.sourcePageUrl}. Região indicada: ${source.region || "não indicada"}. ` +
     (source.latitude === null ? "" : `Coordenadas da fonte: ${source.latitude}, ${source.longitude}. `) +
-    "Por verificar: emissão em direto, enquadramento da bandeira, ligação técnica e autorização para recolha/análise de imagens. A página responder não confirma que a emissão esteja disponível.";
+    "Por verificar: emissão em direto, enquadramento da bandeira, ligação técnica e autorização para recolha/análise de imagens. A página responder não confirma que a emissão esteja disponível." +
+    (reviewed ? ` Associação documental revista em ${reviewed.checkedOn}: ${reviewed.reason} Isto não confirma o enquadramento físico nem a visibilidade da bandeira.` : "");
 }

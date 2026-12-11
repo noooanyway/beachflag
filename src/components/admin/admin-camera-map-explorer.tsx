@@ -4,11 +4,13 @@ import { useMemo, useState } from "react";
 import { CAMERA_PRECISION_LABELS, CAMERA_MAP_STATUS_LABELS, filterCameraMapItems, type CameraMapItem } from "@/domain/cameras/map";
 import { AdminCameraPreview } from "./admin-camera-preview";
 import { formatRelativeTime } from "@/lib/ui/format";
+import { cameraProviderLink } from "@/domain/cameras/feed";
+import { cameraAssociationExclusion } from "@/domain/cameras/discovery";
 
 const CameraMap = dynamic(() => import("./admin-camera-map"), { ssr: false, loading: () => <p role="status">A carregar mapa de câmaras…</p> });
-export function AdminCameraMapExplorer({ items }: { items: CameraMapItem[] }) {
+export function AdminCameraMapExplorer({ items, initialSelectedId = null }: { items: CameraMapItem[]; initialSelectedId?: string | null }) {
   const [filters, setFilters] = useState({ query: "", provider: "", status: "", precision: "", region: "", scope: "" });
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   const filtered = useMemo(() => filterCameraMapItems(items, filters), [items, filters]);
   const providers = useMemo(() => [...new Set(items.map((item) => item.provider))].sort(), [items]);
   const selected = filtered.find((item) => item.id === selectedId);
@@ -32,7 +34,8 @@ export function AdminCameraMapExplorer({ items }: { items: CameraMapItem[] }) {
     <section id="camera-map-detail" className="grid min-w-0 scroll-mt-4 gap-3" aria-label="Transmissão da câmara selecionada">
       <h2 className="text-xl font-semibold text-ocean-900">{selected ? `Câmara selecionada: ${selected.name}` : "Câmara selecionada"}</h2>
       {selected ? <>
-        {!selected.cameraId && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Fonte por associar: podes testar o vídeo aqui. Para guardar amostras e observações, <a className="underline" href={`/admin/cameras/discovery?query=${encodeURIComponent(selected.name)}`}>associa a fonte à praia correta</a>. A pré-visualização não cria uma associação nem altera a bandeira.</p>}
+        {cameraAssociationExclusion(selected.sourcePageUrl) && <p className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-900">Associação inadequada: {cameraAssociationExclusion(selected.sourcePageUrl)!.reason} O registo histórico deve manter-se inativo.</p>}
+        {!selected.cameraId && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Fonte por associar: podes testar o vídeo aqui. Para guardar amostras e observações, <a className="underline" href={`/admin/cameras/new?source=${encodeURIComponent(selected.sourcePageUrl ?? "")}`}>associa a fonte à praia correta</a>. A pré-visualização não cria uma associação nem altera a bandeira.</p>}
         <AdminCameraPreview key={selected.id} cameraId={selected.cameraId ?? undefined} sourcePageUrl={selected.sourcePageUrl} usagePermission={selected.usagePermission} observation={selected.vision ?? null} autoStart />
       </> : <div className="rounded-xl border bg-white p-5 text-sm text-slate-600">Seleciona uma câmara no mapa ou na lista. O vídeo aparece aqui e tenta iniciar sem som; podes parar ou renovar a ligação.</div>}
     </section>
@@ -59,8 +62,8 @@ export function AdminCameraMapExplorer({ items }: { items: CameraMapItem[] }) {
           {selected.locationNotes && <p className="whitespace-pre-wrap text-sm">Confirmação da localização: {selected.locationNotes}</p>}
           {selected.notes && <details className="text-sm"><summary className="cursor-pointer font-semibold">Notas da recolha e revisão</summary><p className="mt-2 whitespace-pre-wrap break-words">{selected.notes}</p></details>}
           <div className="flex flex-wrap gap-3 text-sm text-ocean-800 underline">
-            <a href={selected.cameraId ? `/admin/cameras/${selected.cameraId}` : `/admin/cameras/discovery?query=${encodeURIComponent(selected.name)}`}>{selected.cameraId ? "Editar localização e rever câmara" : "Associar fonte a uma praia"}</a>
-            {selected.sourcePageUrl && <a href={selected.sourcePageUrl} target="_blank" rel="noreferrer">Abrir no fornecedor</a>}
+            <a href={selected.cameraId ? `/admin/cameras/${selected.cameraId}` : `/admin/cameras/new?source=${encodeURIComponent(selected.sourcePageUrl ?? "")}`}>{selected.cameraId ? "Editar localização e rever câmara" : "Associar fonte a uma praia"}</a>
+            {selected.sourcePageUrl && <a href={cameraProviderLink(selected.sourcePageUrl)!} target="_blank" rel="noreferrer">Abrir no fornecedor</a>}
             {selected.latitude !== null && selected.longitude !== null && <a href={`https://www.openstreetmap.org/?mlat=${selected.latitude}&mlon=${selected.longitude}#map=18/${selected.latitude}/${selected.longitude}`} target="_blank" rel="noreferrer">Abrir ponto no OpenStreetMap</a>}
           </div>
         </div>}
