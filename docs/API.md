@@ -17,7 +17,7 @@ Fonte de verdade: handlers em `src/app/api` e schemas em `src/domain`. As rotas 
 | Registo | 5/rede e 3/email por hora |
 | Report | 40/rede em 10 min; 20/conta por hora; cooldown por fonte |
 | Upload | 6/rede e 6/conta em 10 min |
-| Pré-visualização | 20/admin por minuto |
+| Pré-visualização | 20/admin por minuto; leitor público: 20/rede por minuto |
 | Publicação ML | 30/admin por minuto |
 
 Os contadores são persistentes e atómicos. Sem proxy confiável configurado, o orçamento de rede é partilhado; não confundir isto com identificação individual por IP.
@@ -30,6 +30,9 @@ Os contadores são persistentes e atómicos. Sem proxy confiável configurado, o
 | `GET /api/beaches/:id` | Detalhe por identificador/slug |
 | `GET /api/beaches/:id/state` | Estado com recálculo quando expira |
 | `GET /api/beaches/:id/reports` | Histórico recente |
+| `GET /api/beaches/:id/conditions` | Previsões do tempo e do mar para as coordenadas do catálogo público; falhas parciais explícitas |
+| `GET /api/beaches/:id/information` | Informação APA, análise publicada com data, avisos regionais IPMA, observação de marégrafo e ponte opcional FLAG AI; campos em falta explícitos |
+| `GET /api/beaches/:id/cameras/:cameraId/preview` | Leitor público apenas após revisão e autorização; verifica pertença/atividade, sem cache e com limite de frequência |
 | `POST /api/beaches/:id/reports` | Observação humana JSON ou multipart com foto |
 | `POST /api/beaches` | Criar praia, admin |
 | `POST /api/auth/login`, `/register`, `/logout` | Sessões |
@@ -47,6 +50,8 @@ Os contadores são persistentes e atómicos. Sem proxy confiável configurado, o
 | `PATCH /api/admin/camera-snapshots/:id` | Revisão da amostra e cor observada |
 | `GET /api/media/:kind/:file` | Imagem privada, só autor/moderação conforme o tipo |
 | `POST /api/ml/observations` | Publicação ML real controlada; ver [contrato ML](ML_HANDOFF.md) |
+
+O detalhe público devolve apenas metadados das câmaras, ligação oficial e disponibilidade do leitor. As ligações diretas não fazem parte do catálogo público. A opção administrativa `publicPlaybackEnabled` é independente da validação para ML; ver [condições ambientais e revisão pública](PUBLIC_BEACH_DETAIL.md).
 
 `GET /api/admin/beaches` aceita `query`, `status`, `page`, `pageSize` (máximo 100) e devolve `beaches` e `pagination`. A listagem de câmaras aceita pesquisa e estado de recolha; não tem paginação própria nesta versão.
 

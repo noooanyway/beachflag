@@ -1,11 +1,17 @@
 # Documentação BeachFlag
 
-Referência atual: revisão de **10 de dezembro de 2026**. Os guias descrevem o código; os relatórios datados documentam o que foi observado numa ocasião e não são inventários atuais de funcionalidades.
+Referência atual: revisão de **11 de dezembro de 2026**. Os guias descrevem o código; os relatórios datados documentam o que foi observado numa ocasião e não são inventários atuais de funcionalidades.
+
+Consultar o [âmbito público: litoral e estuários](PUBLIC_BEACH_SCOPE.md) para perceber quais praias aparecem no site e quais ficam apenas na administração.
+
+A [página pública da praia](PUBLIC_BEACH_DETAIL.md) reúne bandeira, câmaras e previsões do tempo e do mar; inclui o guia para autorizar um leitor público e as limitações dos dados.
+
+A [informação oficial e ponte FLAG AI](OFFICIAL_BEACH_INFORMATION.md) explica os dados APA/IPMA/IH, a cobertura, a validade e a configuração opcional do outro projeto.
 
 ## Percursos
 
 - **Novo colaborador:** [primeiro arranque Windows](COMECAR_WINDOWS.md) ou [instalação manual](SETUP.md) → [arquitetura](ARCHITECTURE.md) → [colaborar com JotaFan](COLABORAR_COM_JOTAFAN.md) → [contribuir](../CONTRIBUTING.md) → [demonstrar](MANUAL_TEST_PLAN.md).
-- **Câmaras/ML:** [fontes e leitor](CAMERAS.md) → [auditoria dos feeds e associações](CAMERA_AUDIT.md) → [cinco candidatas e revisão](ML_CAMERAS.md) → [contrato ML e tarefas](ML_HANDOFF.md) → [API](API.md).
+- **Câmaras/ML:** [fontes e leitor](CAMERAS.md) → [rever associações, passo a passo](REVER_ASSOCIACOES.md) → [auditoria dos feeds e associações](CAMERA_AUDIT.md) → [cinco candidatas e revisão](ML_CAMERAS.md) → [contrato ML e tarefas](ML_HANDOFF.md) → [API](API.md).
 - **Responsável pelo projeto:** [revisão](PROJECT_AUDIT.md) → [problemas abertos](OPEN_ISSUES.md) → [prioridades](ROADMAP_REMAINING.md) → [operação](OPERATIONS.md).
 
 ## Histórico

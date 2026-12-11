@@ -1,5 +1,11 @@
 # Revisão atual do BeachFlag
 
+Atualização de 11/12/2026: a [página pública da praia](PUBLIC_BEACH_DETAIL.md) reúne câmaras, previsão meteorológica e marítima, evolução horária e [informação oficial APA/IPMA/IH](OFFICIAL_BEACH_INFORMATION.md). Inclui época/equipamentos do catálogo, classificação anual, última análise publicada com data, avisos regionais e observação recente de marégrafo. A visualização pública de câmaras tem autorização própria e auditoria, sem depender de bandeira visível ou ativar ML. Faltam horários automáticos de preia-mar/baixa-mar, confirmação de serviços no dia e validação real da ponte FLAG AI com esse serviço ligado.
+
+Validação da entrega inicial da página: lint, typecheck e build aprovados; 374 testes unitários e 22 testes PostgreSQL aprovados em esquemas isolados. Os 12 cenários E2E foram verificados: nove passaram na execução inicial e três passaram na repetição após corrigir seletores, colisão de fixtures e prazo de compilação. A vista móvel foi inspecionada por captura de ecrã. Na base local principal, Murtinheira respondeu HTTP 200, com uma ligação de câmara, previsões meteorológica e marítima disponíveis e 25 pontos horários. O leitor incorporado permanece desativado até revisão explícita; nenhuma autorização foi presumida.
+
+Complemento de fontes oficiais: 21 testes direcionados aprovados, três cenários E2E aprovados e captura móvel inspecionada; typecheck/build aprovados. Auditoria apenas de leitura às 11:22 UTC: 607 praias públicas, 602 com código e informação APA correspondentes, cinco registos de demonstração sem código, zero códigos oficiais sem correspondência, 607 com região IPMA identificada/disponível e 470 com marégrafo recente até 30 km. Estas contagens são uma observação desse momento, não disponibilidade garantida. A página HTML da última análise não foi testada nas 602 praias: foi validado o parser e o caso real da Murtinheira, que devolveu análise de 07/09/2026, histórica. A API FLAG AI local estava desligada; a ponte foi validada com respostas controladas, sem presumir dados reais disponíveis. Não foram alterados registos históricos nem feitas novas associações de câmaras nesta entrega.
+
 Data: **9 de dezembro de 2026**. Âmbito: código e guias do repositório, instalação local, confiança/moderação, câmaras, fronteira ML e preparação de colaboração. Esta revisão não substitui uma auditoria independente, um piloto no terreno ou testes em produção.
 
 ## Conclusão
@@ -118,3 +124,31 @@ A auditoria final de 10/12 encontrou 176 vídeos reproduzidos, 28 páginas MEO s
 Validação funcional: 60 testes relevantes de câmaras/descoberta/API passaram e nove E2E passaram, incluindo a revisão que antes falhava e o bloqueio antes de a interface estar pronta. Lint completo, verificação de tipos e build passaram na versão final. O relatório por fonte inclui as ações necessárias. Os ficheiros gerados pelo Next e os diagnósticos privados não fazem parte das alterações funcionais.
 
 Ensaio final na interface local: Alvor abriu no mapa e reproduziu a 1280×720, com avanço confirmado; demonstração privada em `.local/cameras/alvor-hls-fixed.png`. A app voltou a ficar ligada na porta 3000.
+
+## Associações documentais e integração NetMadeira (11/12)
+
+Aplicadas cinco novas associações candidatas: Luz (Lagos), Odeceixe - Mar, Areão (Vagos), Carvalhal (Odemira) e Cabril (Pedrógão Grande). A evidência combina nomes/qualificadores e pontos do fornecedor até 300 m da praia APA, com regras versionadas por fonte e concelho. A simulação identificou exatamente cinco casos; a aplicação criou cinco candidatas inativas com notas/auditoria e uma nova simulação confirmou zero duplicações. São agora 94 fontes associadas a 78 praias e 182 por associar. Visibilidade/autorização continuam por confirmar; nenhuma cor pública foi alterada.
+
+NetMadeira deixou de ser tratada apenas como integração em falta: o resolvedor consulta a página pública atual e extrai o leitor principal YouTube (10 fontes) ou a imagem principal assinada (19 carregadas no ensaio). A imagem não atualiza automaticamente; o iframe não permite medir progresso ou extrair frames pela app. A incorporação não comprova disponibilidade do vídeo, atualidade ou permissão para ML. As respostas e tokens de imagem não são persistidos no catálogo.
+
+O painel recebeu instruções de associação e ligações que abrem a fonte já selecionada no mapa. [REVER_ASSOCIACOES.md](REVER_ASSOCIACOES.md) descreve a Galé, zonas ambíguas, notas, estados e o que fazer sem bandeiras nesta época. A repetição dos resultados inconclusivos recuperou Franquia e Nazaré / Porto de Abrigo: o relatório contém 178 vídeos reproduzidos, 19 imagens carregadas, 10 leitores oficiais por confirmar e 69 pendências técnicas (56 sem ligação e 13 falhas de reprodução). Os resultados reutilizados continuam datados de 10/12, com intervalo explicitado no relatório.
+
+Verificação: 64 testes unitários/API relevantes passaram; dez E2E passaram, incluindo deep link de revisão, iframe, imagem, renovação/paragem e ausência de criação automática de câmara. No painel local, Boaventura carregou a 2560×1440; Ponta do Sol montou o iframe sem afirmar reprodução confirmada. Sem treino, serviço ML ou migração de schema.
+
+Na inspeção visual apareceu um erro antigo que o critério amplo «mesmo nome na Madeira» não detetava: NetMadeira Boaventura refere São Vicente, enquanto a praia associada era Boaventura, em Santa Cruz. Confirmado na [descrição do fornecedor](https://www.netmadeira.com/webcams-madeira/boaventura) e no [catálogo municipal de Santa Cruz](https://cm-santacruz.pt/index.php/conhecer/visitar/praias). O registo foi descartado/inativado pela API administrativa, com motivo e auditoria, preservando a relação histórica. Uma exclusão versionada impede a associação/sugestão automática tanto no URL antigo como no atual; o mapa deixa de usar o ponto dessa praia. O relatório separa agora 93 associações documentais coerentes, uma inadequada/descartada e 182 fontes por associar. Os testes incluem a homonímia e a ausência do marcador na praia errada.
+
+Controlos finais desta alteração: 64 testes relevantes, dez E2E, lint completo, tipos e build passaram. A app foi reiniciada em localhost:3000.
+
+## Correção de âmbito: apenas litoral (11/12)
+
+O proprietário esclareceu que esta fase só inclui praias do litoral. Cabril, praia fluvial de Pedrógão Grande, foi descartado/inativado pela API com motivo e auditoria, retirado das regras positivas e acrescentado às exclusões documentadas. A importação e sugestões recusam fontes explicitamente fluviais, mesmo com nome/coordenadas compatíveis. Ficam quatro novas candidatas costeiras (Luz, Odeceixe - Mar, Areão e Carvalhal de Odemira), 92 associações coerentes e dois registos descartados. O catálogo APA histórico não foi apagado em massa.
+
+## Filtro público de litoral e estuários (11/12)
+
+Acrescentado `Beach.waterCategory` (costeira, transição/estuário, interior, desconhecida), com migração de metadados baseada nos 761 códigos APA consultados em 11/12 e reconhecimento restrito dos cinco registos costeiros de demonstração. O proprietário confirmou a inclusão dos estuários. A base conserva 766 praias: 575 costeiras, 32 de transição e 159 interiores; ficam 607 elegíveis publicamente. Não houve apagamento de praias/dados relacionados nem alterações ao estado ativo das interiores.
+
+O filtro é aplicado na base de dados à lista que alimenta pesquisa/mapa e aos resolvers públicos por ID/slug, incluindo estado e reports. O detalhe web de uma praia oculta apresenta uma página de indisponibilidade em português. A administração mantém acesso completo, etiqueta a categoria e permite editá-la. Novas praias sem classificação ficam ocultas; importações futuras APA guardam a categoria oficial. As resoluções internas de moderação preservam acesso a registos ocultos. Ver [guia de âmbito](PUBLIC_BEACH_SCOPE.md).
+
+Validação do filtro: 14 testes unitários de catálogo/validação, 21 testes PostgreSQL e 11 E2E passaram. O teste de persistência confirma que ocultar a praia preserva reports, câmaras e o estado ativo; o E2E confirma pesquisa/lista/API/404 e acesso administrativo ao registo interior. Um fixture antigo de importação precisou de classificação costeira explícita para refletir a nova política de não publicar registos por classificar.
+
+Lint completo, verificação de tipos e build passaram na versão final do filtro. A migração foi aplicada à instalação local e a app reiniciada na porta 3000.

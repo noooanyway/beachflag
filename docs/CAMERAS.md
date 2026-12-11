@@ -1,5 +1,7 @@
 # Câmaras: catálogo, transmissão e amostras
 
+Para mostrar câmaras aos utilizadores, consultar [página pública e autorização de visualização](PUBLIC_BEACH_DETAIL.md). O leitor público é independente da validação para ML e começa desativado até revisão explícita.
+
 ## Três coisas diferentes
 
 | Elemento | O que demonstra |
@@ -117,8 +119,20 @@ pnpm cameras:audit --playback --resume --retry-playback
 
 Sem `--playback`, apenas resolve as ligações; não confirma reprodução. O comando consulta a base local sem a alterar, testa até três fontes em paralelo, mantém resultados em `.local/cameras/catalogue-audit.json` e gera `docs/CAMERA_AUDIT.md`. Não guarda frames, vídeos, credenciais ou ligações assinadas. O relatório pode ser versionado depois de revisão; o JSON com IDs locais fica fora do Git. `--resume` reutiliza os testes anteriores e não é uma nova verificação completa; para medir novamente todas as fontes, omitir essa opção.
 
-O painel explica quando a Surftotal declara uma câmara temporariamente indisponível. Isso é diferente de página sem ligação compatível, erro de manifesto/segmentos ou falta de adaptador NetMadeira. Comparar sempre com a fonte antes de atribuir a causa ao fornecedor. Esta auditoria é pontual, não uma monitorização contínua.
+O painel explica quando a Surftotal declara uma câmara temporariamente indisponível. Isso é diferente de página sem ligação compatível, erro de manifesto/segmentos ou leitor incorporado/imagem pontual da NetMadeira. Comparar sempre com a fonte antes de atribuir a causa ao fornecedor. Esta auditoria é pontual, não uma monitorização contínua.
 
 ## Gravar revisões
 
 O formulário fica desativado enquanto o JavaScript inicializa e durante a gravação. Isso evita alterações perdidas ou submissões nativas antes de React ligar os handlers na página de detalhe. Uma revisão bem-sucedida mantém o estado ao recarregar e fica registada na auditoria administrativa; não ativa captura ou ML por si só.
+
+## Revisão assistida e NetMadeira (11/12)
+
+[Passo a passo para rever associações](REVER_ASSOCIACOES.md), também disponível em **Fontes encontradas → Como rever uma associação, passo a passo**. A ação **Ver no mapa e abrir leitor** seleciona a fonte através de `?source=...`; só aceita fontes presentes nos itens do mapa, sem resolver endereços arbitrários. A associação pode ser aberta diretamente a partir do mapa.
+
+Cinco correspondências documentais foram acrescentadas ao catálogo de regras (`src/data/camera-association-rules.json`), com nome da praia, concelho, data/motivo e limite de 300 m. A importação recusa coordenadas em falta, mudança de concelho ou resultado ambíguo. Foram aplicadas como candidatas inativas e auditadas, sem alterar associações anteriores nem confirmar enquadramento, visibilidade ou autorização. `pnpm cameras:import` continua a simular antes de `--apply`.
+
+As páginas antigas NetMadeira `/webcams/show/netmadeira/...` são resolvidas pela página pública atual `/webcams-madeira/...`. Os botões de abrir fornecedor apontam para essa página. Quando existe, o leitor principal YouTube é incorporado com URL de domínio/formato fixos; não se extrai nem contorna o stream do YouTube. O painel identifica que a reprodução é por confirmar e que não consegue obter frames desse iframe para ML. Caso a página apresente a imagem principal `webcam_image`, só se aceita HTTPS no hostname exato NetMadeira e caminho assinado da mesma câmara, nunca miniaturas laterais ou a imagem `disable.jpg`. Essa ligação fica apenas na resposta de pré-visualização, sem ser guardada como `snapshotUrl` ou usada para captura.
+
+A imagem é pontual: não há atualização automática nem garantia de atualidade. Renovar a ligação volta a consultar o fornecedor. Na verificação de 11/12, 19 imagens carregaram e 10 páginas forneceram iframe oficial; isso não corresponde a 29 vídeos live confirmados. O resolvedor mantém os limites de resposta/prazo, não segue redirects nem faz download servidor de vídeos/imagens.
+
+Uma exclusão documental (`src/data/camera-association-exclusions.json`) bloqueia a homonímia NetMadeira Boaventura / praia Boaventura em Santa Cruz. O registo histórico foi descartado/inativado e o mapa não usa o ponto da praia inadequada. A câmara do fornecedor está em São Vicente. Este caso fica separado das 93 associações documentais coerentes e das 182 fontes sem associação; não se escolheu outra praia por proximidade.

@@ -1,5 +1,7 @@
 # Instalação e contas locais
 
+Informação pública de praias: APA, IPMA e Instituto Hidrográfico são consultados sem chaves nesta integração. A ponte opcional `FLAG_AI_URL` fica vazia por omissão; se quiseres usar o teu FLAG AI local, inicia esse serviço, configura `http://127.0.0.1:8000` e reinicia o BeachFlag. Ver [fontes, validade e ligação ao FLAG AI](OFFICIAL_BEACH_INFORMATION.md). Não é necessário iniciar esse serviço para usar a aplicação.
+
 No Windows, o percurso guiado está em [COMECAR_WINDOWS.md](COMECAR_WINDOWS.md): instalar Node 24/22, Docker Desktop e GitHub Desktop; clonar e executar `Preparar-BeachFlag.cmd`. O pnpm é fornecido automaticamente pelo npm. Os passos abaixo são a alternativa manual ou para instalações existentes com PostgreSQL próprio.
 
 ## 1. Obter o projeto
@@ -117,3 +119,7 @@ O primeiro comando de cada par simula; o segundo guarda. O manifesto de câmaras
 | Feed Beachcam dá erro | Renovar a ligação; assinatura temporária, rede, codecs e fornecedor podem falhar; ver [câmaras](CAMERAS.md) |
 
 `localhost` aponta para o computador de quem abre a página. O JotaFan não acede ao teu servidor local através desse endereço: deve arrancar uma cópia própria ou usar um ambiente de colaboração publicado e preparado para isso.
+
+## Visibilidade do catálogo
+
+O site público inclui apenas praias costeiras e de estuário ativas. As interiores e por classificar mantêm-se na administração. Instalações existentes devem aplicar a migração de categorias antes de iniciar esta versão; ver [PUBLIC_BEACH_SCOPE.md](PUBLIC_BEACH_SCOPE.md).
